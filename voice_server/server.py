@@ -4,7 +4,8 @@
 
 It needs its own environment, because it uses another version of torch than the demo:
     pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-    pip install omnivoice soundfile fastapi uvicorn
+    pip install omnivoice soundfile fastapi uvicorn transformers==5.3.0
+    pip uninstall kernels                      # its current version breaks that transformers
 
 A processor takes several seconds for a sentence, so every sentence is kept on disk once it is made. Run
 `python -m evals.prepare_voice` before a demo to make them all. That store holds made-up customers only: switch it off
