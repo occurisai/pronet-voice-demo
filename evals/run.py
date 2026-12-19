@@ -29,6 +29,7 @@ from voice.redactor import Redactor, normalize
 from voice.replies import Speaker, plain
 
 HERE = Path(__file__).parent
+GATE_RESULT = HERE / "gate.json"  # written by evals.demo_gate
 SPEECH_RESULT = HERE / "speech" / "result.json"  # written by evals.speech, which takes minutes
 
 
@@ -112,19 +113,27 @@ def background(kind: str, customer: str, steps: str, expected: str) -> str:
     return f"said: {said}" if wrong else ""
 
 
-def raised_voice() -> list[tuple[str, bool, bool]]:
-    """(name, should notice, noticed) for computer voices made higher and louder, or just different phrases."""
+def raised_voice() -> dict:
+    """Computer voices made higher and louder must be noticed, and ones made only louder must not."""
     from voice.speech import RATE, decode
 
     from .audio import resample, spoken_cases
-    clips = [decode(clip) for case, clip in spoken_cases() if case.fields[0] == "mixed"]
-    out = []
-    for i in range(len(clips) - 4):  # phrases four apart have the same voice
-        calm, other = clips[i], clips[i + 4]
-        upset = resample(other, RATE, int(RATE / 1.35)) * 1.8
-        out += [(f"pair {i} raised", True, sounds_raised(measure(upset), measure(calm))),
-                (f"pair {i} louder only", False, sounds_raised(measure(other * 1.6), measure(calm)))]
-    return out
+    row = {"name": "Noticing a raised voice by its sound (a rough guess)", "mark": 0.9, "dev": [0, 0], "held": [0, 0],
+           "failures": []}
+    for held, half, voices in ((False, "dev", 2), (True, "held", 3)):
+        clips = [decode(clip) for case, clip in spoken_cases()
+                 if case.held_out == held and case.fields[0] in ("urdu", "mixed")]
+        for i, (first, later) in enumerate(zip(clips, clips[voices:])):  # the same voice, saying something else
+            usual = measure(first)
+            for kind, sound, expected in (("raised", resample(later, RATE, int(RATE / 1.35)) * 1.8, True),
+                                          ("only louder", later * 1.6, False)):
+                right = sounds_raised(measure(sound), usual) == expected
+                row[half][0] += right
+                row[half][1] += 1
+                if not right:
+                    row["failures"].append((held, f"clip {i}, {kind}", "missed" if expected else "false alarm"))
+    row["pass"] = row["held"][0] >= row["mark"] * row["held"][1]
+    return row
 
 
 def redaction(kind: str, language: str, text: str, secrets: str) -> str:
@@ -220,7 +229,23 @@ def score(dev_only: bool) -> list[dict]:
         row["pass"] = all(right >= mark * total for right, total in halves)
         if not dev_only or row["dev"][1]:
             rows.append(row)
-    return rows
+    return rows if dev_only else [*rows, raised_voice()]
+
+
+# Which switch in voice/features.json each feature belongs to
+SWITCHES = {"several_requests": "Several requests", "memory": "Remembering", "proactive": "Bringing up",
+            "distress": "Noticing an upset", "voice_cues": "Noticing a raised", "accessibility": "Asking for a person"}
+
+
+def switch(rows: list[dict]) -> None:
+    """A feature that misses its pass mark is hidden. The build is ready only when everything passes."""
+    flags = {flag: all(r["pass"] for r in rows if r["name"].startswith(name)) for flag, name in SWITCHES.items()}
+    speech = SPEECH_RESULT.exists() and "FAIL" not in SPEECH_RESULT.read_text(encoding="utf8")
+    gate = GATE_RESULT.exists() and json.loads(GATE_RESULT.read_text(encoding="utf8"))["passed"]
+    hidden = {name for flag, name in SWITCHES.items() if not flags[flag]}
+    shown = all(r["pass"] for r in rows if not r["name"].startswith(tuple(hidden) or ("-",)))
+    FEATURES_FILE.write_text(json.dumps({**flags, "ready": shown and speech and gate}, indent=1) + "\n",
+                             encoding="utf8", newline="\n")
 
 
 def share(half: list[int]) -> str:
@@ -235,6 +260,10 @@ def report(rows: list[dict]) -> str:
     for r in rows:
         out.append(f"| {r['name']} | {r['dev'][1] + r['held'][1]} | {share(r['dev'])} | {share(r['held'])} "
                    f"| {r['mark']:.0%} | {'PASS' if r['pass'] else '**FAIL**'} |")
+    flags = json.loads(FEATURES_FILE.read_text(encoding="utf8"))
+    off = [SWITCHES[f] for f, on in flags.items() if f in SWITCHES and not on]
+    out += ["", f"**{'Ready to show' if flags['ready'] else 'NOT ready for Zia'}.** Switched off until they pass: "
+            + (", ".join(next(r["name"] for r in rows if r["name"].startswith(n)) for n in off) or "nothing") + "."]
     if SPEECH_RESULT.exists():
         speech = json.loads(SPEECH_RESULT.read_text(encoding="utf8"))
         out += ["", "## Speech to text", "", speech["label"], "", *speech["table"]]
@@ -255,6 +284,7 @@ def main() -> int:
             for _, text, problem in r["failures"]:
                 print(f"      {text}: {problem}")
     if not dev_only:
+        switch(rows)
         (HERE / "REPORT.md").write_text(report(rows), encoding="utf8", newline="\n")
     return 0 if all(r["pass"] for r in rows) else 1
 

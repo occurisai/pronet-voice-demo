@@ -15,7 +15,7 @@ from pathlib import Path
 
 from voice.engines import heard_yes_or_no
 from voice.redactor import normalize
-from voice.speech import MODELS_DIR, SpeechToText, Whisper, decode
+from voice.speech import MODELS_DIR, URDU_EARS, SpeechToText, Whisper, decode
 
 from .audio import spoken_cases
 from .run import SPEECH_RESULT, Case, barrier
@@ -23,7 +23,8 @@ from .run import SPEECH_RESULT, Case, barrier
 MARKS = {"short urdu": 0.98, "short english": 0.98, "short mixed": 0.98, "urdu": 0.9, "english": 0.9, "mixed": 0.9}
 LABEL = ("**Computer voices only.** No real caller has been tested yet. The held-out half uses voices that the tuning "
          "half never heard, three speeds, and added noise, at 8 kHz phone quality. These held-out clips have been scored "
-         "three times during development, so new ones are needed before trusting small differences.")
+         "several times during development, so new ones are needed before trusting small differences. Two models read "
+         "each yes or no, and a yes needs two readings that agree.")
 
 
 REAL = Path(__file__).parent / "speech" / "real"
@@ -94,7 +95,7 @@ def main() -> None:
     args.add_argument("--kind", default="", help="only kinds of speech containing this")
     args.add_argument("--real", action="store_true", help="recordings of real people in evals/speech/real")
     options = args.parse_args()
-    ears = Whisper(options.model)
+    ears = Whisper(options.model, second=Whisper(URDU_EARS) if options.model == "small" else None)
     ears.warm_up()
     right, total, harmful, seconds = defaultdict(int), defaultdict(int), defaultdict(int), []
     clips = real_recordings() if options.real else spoken_cases()

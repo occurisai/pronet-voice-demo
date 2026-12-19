@@ -32,6 +32,7 @@ REVISIONS = {
     "Systran/faster-whisper-tiny": "d90ca5fe260221311c53c58e660288d3deb8d356",
     "Systran/faster-whisper-base": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
     "Systran/faster-whisper-small": "536b0662742c02347bc0e980a01041f333bce120",
+    "Khubaib01/whisper-small-urdu-int8-ct2": "eb2d05747589907cb15eb26815997e06e2e41499",  # Apache-2.0
     "Systran/faster-whisper-medium": "08e178d48790749d25932bbc082711ddcfdfbc4f",
 }
 
@@ -177,16 +178,21 @@ FLOOR_YES = -0.9  # stricter, because a wrong yes does harm
 FLOOR_NO = -1.4  # looser, because no is the safe answer
 
 
+URDU_EARS = "Khubaib01/whisper-small-urdu-int8-ct2"
+
+
 class Whisper:
     """Reads every recording twice, as Urdu and as English, because callers mix the two in one sentence.
 
     The slow part (listening) is done once. The English reading of Urdu speech is often a translation, which is a
-    useful second opinion."""
+    useful second opinion. A yes or no is also read by `second`, a model trained on more Urdu, because a single short
+    word is the hardest thing to hear."""
 
-    def __init__(self, size: str = "small", hint: bool = True) -> None:
+    def __init__(self, size: str = "small", hint: bool = True, second: Whisper | None = None) -> None:
         from faster_whisper import WhisperModel
         from faster_whisper.tokenizer import Tokenizer
-        name = f"Systran/faster-whisper-{size}"
+        self._second = second
+        name = size if size in REVISIONS else f"Systran/faster-whisper-{size}"
         known = name in REVISIONS
         self._model = WhisperModel(name if known else size, device="cpu", compute_type="int8",  # or a folder
                                    **(dict(download_root=MODELS_DIR, revision=REVISIONS[name]) if known else {}))
@@ -200,6 +206,8 @@ class Whisper:
 
     def warm_up(self) -> None:
         self.readings(np.zeros(RATE, dtype=np.float32))
+        if self._second:
+            self._second.warm_up()
 
     def transcribe(self, audio: bytes, answer: bool = False) -> list[str]:
         from faster_whisper.vad import VadOptions, get_speech_timestamps
@@ -210,7 +218,10 @@ class Whisper:
             return []
         margin = int(RATE * 0.3)
         samples = samples[max(0, speech[0]["start"] - margin):speech[-1]["end"] + margin]
-        return best_readings(self.readings(samples, answer), answer)
+        found = self.readings(samples, answer)
+        if answer and self._second:
+            found += self._second.readings(samples, answer)
+        return best_readings(found, answer)
 
     def readings(self, samples: np.ndarray, answer: bool = False) -> list[tuple[str, float]]:
         """(text, score) in each language. The score is the average log probability of a word piece."""

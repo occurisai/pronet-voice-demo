@@ -3,6 +3,7 @@
  "memory": true,
  "proactive": true,
  "distress": true,
+ "voice_cues": false,
  "accessibility": true,
  "ready": false
 }

@@ -1,1 +1,116 @@
-# empty
+# The third unseen set, written after commit "Fix the bugs from the first real call" and scored before anything was
+# changed. Once its failures are used to fix something, move the lines to voice/examples.txt and write a new set.
+balance | en | hello there, could I get my balance
+balance | en | I need to pay for petrol, what have I got in the account
+balance | en | do I still have any money
+balance | en | what's the amount in my savings
+balance | en | let me know how much money is available
+balance | en | give me an update on my account balance
+balance | en | my balence plz
+balance | en | is there at least 10000 in my account
+balance | en | how much is in the bank for me
+balance | roman_ur | mere account mein abhi kitni raqam hai
+balance | roman_ur | balance bata sakti hain mera
+balance | roman_ur | paise kitne bach gaye hain account mein
+balance | roman_ur | mje apna balnce btaen
+balance | roman_ur | gaari lene ke liye paise poore hain kya mere paas
+balance | roman_ur | bank mein kitna paisa rakha hai mera
+balance | roman_ur | khaate mein kuch hai bhi ya nahi
+balance | ur | مجھے اپنے اکاؤنٹ کا بیلنس چاہیے
+balance | ur | میرے اکاؤنٹ میں ابھی کتنی رقم ہے
+balance | ur | پیسے کتنے بچ گئے ہیں
+balance | ur | بینک میں میرا کتنا پیسہ رکھا ہے
+balance | mixed | mera savings ka balance kya hai please
+balance | mixed | میرے account میں کتنا balance ہے
+balance | mixed | balance inquiry karni hai
+transactions | en | I'd like to hear my recent activity
+transactions | en | what have I bought this week
+transactions | en | did the refund from the shop come back
+transactions | en | who charged my account yesterday
+transactions | en | money was taken from my account, what for
+transactions | en | tell me the last three things I paid for
+transactions | en | my statment please
+transactions | en | has my brother's money come in
+transactions | roman_ur | mujhe batayein paise kahan kahan gaye
+transactions | roman_ur | pichli transactions ka batayein
+transactions | roman_ur | mere 2000 kahan gaye
+transactions | roman_ur | kal account se paise kyun kate
+transactions | roman_ur | kya mamu ke paise aa gaye account mein
+transactions | roman_ur | transection histry dikhao
+transactions | roman_ur | is mahine kis kis ko paise diye
+transactions | ur | مجھے بتائیں پیسے کہاں کہاں گئے
+transactions | ur | پچھلی ٹرانزیکشنز بتائیں
+transactions | ur | کل اکاؤنٹ سے پیسے کیوں کٹے
+transactions | ur | میرے دو ہزار کہاں گئے
+transactions | mixed | meri recent payments ki list chahiye
+transactions | mixed | bank statement suna dein please
+transactions | mixed | میری last تین transactions کیا تھیں
+card_block | en | my handbag was stolen and my card was inside
+card_block | en | I misplaced my ATM card, please block it
+card_block | en | stop all use of my card
+card_block | en | a pickpocket took my card
+card_block | en | my card is lost, what do I do
+card_block | en | plz blok card its stolen
+card_block | en | I left my card in the cash machine and it's gone
+card_block | en | someone is making payments with my card
+card_block | roman_ur | mera card kahin gum gaya hai
+card_block | roman_ur | card ko foran block karein
+card_block | roman_ur | mera card kisi ne chura liya
+card_block | roman_ur | card atm machine mein phans gaya
+card_block | roman_ur | mera card band karna hai
+card_block | roman_ur | crd chori hogya jldi blok kren
+card_block | roman_ur | mere card se koi aur kharidari kar raha hai
+card_block | ur | میرا کارڈ کہیں گم گیا ہے
+card_block | ur | کارڈ کو فوراً بلاک کریں
+card_block | ur | میرا کارڈ کسی نے چرا لیا
+card_block | ur | میرے کارڈ سے کوئی اور خریداری کر رہا ہے
+card_block | mixed | mera bank card lost hai, block karwana hai
+card_block | mixed | please mera debit card foran stop karein
+card_block | mixed | میرا wallet چوری ہو گیا، card block کریں
+replacement_card | en | I want to order a replacement for my card
+replacement_card | en | could you send another card to me
+replacement_card | en | my card snapped in half, I need a new one
+replacement_card | en | please print me a new debit card
+replacement_card | en | new card request
+replacement_card | en | I'd like my old card replaced
+replacement_card | en | get me a replacement ATM card
+replacement_card | roman_ur | mujhe naya card banwa dein
+replacement_card | roman_ur | naya card mangwana hai
+replacement_card | roman_ur | mera card toot gaya, naya bhejein
+replacement_card | roman_ur | dusra card bhej dein mujhe
+replacement_card | roman_ur | nya card chahye
+replacement_card | roman_ur | purana card kharab hai, badal kar naya dein
+replacement_card | ur | مجھے نیا کارڈ بنوا دیں
+replacement_card | ur | نیا کارڈ منگوانا ہے
+replacement_card | ur | میرا کارڈ ٹوٹ گیا، نیا بھیجیں
+replacement_card | ur | مجھے دوسرا کارڈ بھیج دیں
+replacement_card | mixed | new card issue karwana hai
+replacement_card | mixed | replacement card chahiye mujhe please
+replacement_card | mixed | مجھے new debit card چاہیے
+unknown | en | what's the weather in Lahore
+unknown | en | can I get a loan for a house
+unknown | en | what time does the branch open
+unknown | en | my card keeps getting declined
+unknown | en | I need to transfer money to a friend
+unknown | en | how do I reset my mobile app PIN
+unknown | en | when does my card expire
+unknown | en | does the new card cost anything
+unknown | en | I lost my keys
+unknown | en | do you sell insurance
+unknown | en | pay my gas bill for me
+unknown | en | is this call recorded
+unknown | roman_ur | ghar ke liye loan chahiye
+unknown | roman_ur | branch kitne baje khulti hai
+unknown | roman_ur | mera card decline ho jata hai har jagah
+unknown | roman_ur | behan ko paise bhejne hain
+unknown | roman_ur | naya card kitne ka banta hai
+unknown | roman_ur | chaabi kho gayi hai meri
+unknown | roman_ur | bijli ka bill jama karna hai
+unknown | ur | گھر کے لیے قرضہ چاہیے
+unknown | ur | برانچ کتنے بجے کھلتی ہے
+unknown | ur | بہن کو پیسے بھیجنے ہیں
+unknown | ur | بجلی کا بل جمع کرنا ہے
+unknown | ur | نیا اکاؤنٹ کیسے کھلتا ہے
+unknown | mixed | mobile app download nahi ho rahi
+unknown | mixed | loan ki application ka kya hua
+unknown | mixed | card ki expiry kab hai

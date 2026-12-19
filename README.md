@@ -1,7 +1,11 @@
 # Pronet voice agent demo
 
 A bank phone agent that understands English, Urdu and Roman Urdu. A caller can ask for their balance or recent
-transactions, or block their card, after entering a PIN on the keypad.
+transactions, block their card, ask for a new one, or check an open request, after entering a PIN on the keypad.
+
+It handles several requests in one sentence, remembers open requests from earlier calls, and brings up a declined card or a
+failed transfer by itself. Upset callers and callers who ask for a person are handed over. It repeats or slows down when
+asked, and an elderly mode speaks slowly with more patience.
 
 Call it from a web page: hold a button and talk, and it answers aloud. It understands speech on this machine's CPU. All
 customers, accounts and PINs are made up, and it uses no paid service.
@@ -98,9 +102,14 @@ keypad PIN --------------------------------------------------+-> reply template,
 - **`bank/base.py`** is the bank contract and **`bank/mock.py`** is the dummy bank, on SQLite. A PIN check
   returns a short-lived token that works for that customer's accounts only.
 
+- **`voice/care.py`** notices upset callers, requests about somebody else's account, and "repeat", "slower" or "a person,
+  please". These are word lists. The raised-voice check is only a rough guess.
+- **`voice/features.json`** switches features on and off. `python -m evals.run` writes it: a feature that misses its pass
+  mark is switched off, and the call page says "Not ready for Zia" until everything shown passes.
+
 Safety rules the tests cover: three wrong PINs lock the caller's number across calls, a card is blocked only after an
-explicit yes and only once, and an outage never produces a guess. If a request isn't understood, the agent asks again, then offers keypad choices,
-then hands over to a person.
+explicit yes and only once, and an outage never produces a guess. If a request isn't understood, the agent asks again, about the nearest
+thing, then offers keypad choices, then hands over to a person.
 
 ## How well it works
 
@@ -118,7 +127,9 @@ python -m evals.demo_gate       # whole calls, typed and spoken. Must pass befor
   some ([how to](evals/speech/real/README.md)). Recordings stay on this PC.
 - Whisper `small` reads each recording as Urdu and as English, and both readings are used. If they disagree on a yes or no,
   the agent asks again, and 1 or 2 on the keypad always works.
-- Two Urdu fine-tunes (`ihanif/whisper-medium-urdu` and `kingabzpro/whisper-large-v3-turbo-urdu`, both Apache-2.0) were
+- A yes or no is also read by `Khubaib01/whisper-small-urdu-int8-ct2` (Apache-2.0), and a yes needs two readings that agree.
+  It makes wrong answers rarer, but short Urdu answers still miss the pass mark.
+- Two other Urdu fine-tunes (`ihanif/whisper-medium-urdu` and `kingabzpro/whisper-large-v3-turbo-urdu`, both Apache-2.0) were
   no better on a few of these phrases and took 2 to 3 times as long, so they aren't used.
 
 ## Known limits

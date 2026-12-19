@@ -277,8 +277,13 @@ def heard_yes_or_no(readings: list[str], strict: bool = True) -> Literal["yes", 
     """Speech arrives as several possible transcripts. If they disagree, nobody guesses: the caller is asked again."""
     answers = {yes_or_no(text, strict) for text in readings} - {"unclear"}
     answer = answers.pop() if len(answers) == 1 else "unclear"
-    # The second-best reading is never enough for a yes: an unclear "nahi" can read as "Okay" in English.
-    return "unclear" if answer == "yes" and yes_or_no(readings[0], strict) != "yes" else answer
+    # One yes among several readings isn't enough: an unclear "nahi" can read as "Okay" in English.
+    alone = len(readings) > 1 and [yes_or_no(text, strict) for text in readings].count("yes") == 1
+    return "unclear" if answer == "yes" and alone else answer
+
+
+# "Kar dein" alone is how many people say yes to "do you want to block it?".
+_DO_IT = re.compile(r"\W*(?:(?:please|card|پلیز|کارڈ) )?(?:block |بلاک )?(?:kar ?d(?:ein|o|ijiye)|do it|go ahead|کر ?(?:دیں|دو|دیجیے|دیجئے))(?: (?:please|پلیز))?\W*")
 
 
 def yes_or_no(text: str, strict: bool = True) -> Literal["yes", "no", "unclear"]:
@@ -288,5 +293,7 @@ def yes_or_no(text: str, strict: bool = True) -> Literal["yes", "no", "unclear"]
         return "unclear"
     if _NO.search(text):
         return "no"
+    if _DO_IT.fullmatch(text):
+        return "yes"
     words = set(re.findall(r"[^\W_]+", text))
     return "yes" if words & _YES and (not strict or words <= _YES | _YES_FILLER) else "unclear"

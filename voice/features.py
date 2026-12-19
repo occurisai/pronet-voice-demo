@@ -14,6 +14,7 @@ class Features:
     memory: bool = True
     proactive: bool = True
     distress: bool = True
+    voice_cues: bool = True
     accessibility: bool = True
     ready: bool = False  # everything shown has passed, so the demo may be shown to a customer
 

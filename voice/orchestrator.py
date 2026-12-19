@@ -113,7 +113,7 @@ class Orchestrator:
 
     def hear(self, call: Call, sound: Sound | None) -> None:
         """A rough guess from the sound of the voice. It only makes the agent hand over sooner."""
-        if not self.features.distress or sound is None:
+        if not self.features.voice_cues or sound is None:
             return
         if call.usual is None:
             call.usual = sound

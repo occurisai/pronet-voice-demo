@@ -30,7 +30,7 @@ from voice.meaning import MeaningEngine
 from voice.orchestrator import Call, CallBusy, CallEnded, Event, Orchestrator, Step
 from voice.redactor import Redactor
 from voice.replies import Segment, Speaker, plain
-from voice.speech import MmsVoice, SpeechToText, TextToSpeech, Whisper, decode
+from voice.speech import URDU_EARS, MmsVoice, SpeechToText, TextToSpeech, Whisper, decode
 
 MAX_CALLS = 500
 MAX_RECORDING = 2_000_000  # bytes, over a minute of speech
@@ -221,7 +221,7 @@ def load_voice() -> Voice:
         tts = AzureVoice(key, region, tts)
     elif provider != "mms":
         raise ValueError("TTS_PROVIDER must be azure or mms")
-    stt = Whisper(os.getenv("WHISPER_SIZE") or "small")
+    stt = Whisper(os.getenv("WHISPER_SIZE") or "small", second=Whisper(URDU_EARS))
     stt.warm_up()
     return Voice(stt, tts)
 

@@ -14,20 +14,20 @@ from fastapi.testclient import TestClient
 
 from bank.mock import MockBank
 from server import Voice, create_app
-from voice.speech import MmsVoice, Whisper
+from voice.speech import URDU_EARS, MmsVoice, Whisper
 
 from .audio import spoken_cases
-from .run import engine
+from .run import GATE_RESULT, engine
 
 AYESHA = "03000000001"
 # (caller, PIN, what they say, what the answer must contain)
 BALANCES = [
-    (AYESHA, "4821", "mera balance bata dein", "1,84,250"), ("03000000002", "7305", "what is my balance", "52,900"),
+    (AYESHA, "4821", "mera balance bata dein", "1,84,250"), ("03000000002", "7305", "what is my balance", "52,900.*TK4D-91C2"),
     ("03000000003", "1968", "میرا بیلنس بتا دیں", "9,475"), ("03000000004", "6240", "balance please", "1,28,47,300"),
     ("03000000005", "3517", "mere account mein kitne paise hain", "Rs"),
     ("03000000006", "5182", "mera current balance check karo", "2160"),
     ("03000000007", "2746", "last transactions dikhao", "installment|qist|قسط"),
-    ("03000000008", "8093", "balance batao", "فعال"), ("03000000009", "6471", "recent transactions", "received"),
+    ("03000000008", "8093", "balance batao", "فعال"), ("03000000009", "6471", "recent transactions", "received.*transfer of Rs 25,000"),
     ("03000000010", "9356", "mujhe statement chahiye", "Rs"),
 ]
 
@@ -101,6 +101,25 @@ def long_call() -> None:
     assert "4821" not in trace and "1,84,250" not in trace and "Khan" not in trace, "private data in the trace"
 
 
+def step_three() -> None:
+    web = fresh()
+    caller = Caller(web, "03000000010")
+    caller.say("what is my balance and my recent transactions")
+    caller.press("9356")
+    caller.expect("73,820.*Daraz shopping.*declined at Daraz", "anything_else")
+    caller.say("please speak slowly")
+    caller.expect("speak slowly.*declined at Daraz", "anything_else")
+    caller.say("balance, no, block my card and tell me my balance")
+    caller.expect("9104", "confirm_block")
+    caller.say("no")
+    caller.expect("not blocked.*73,820", "anything_else")
+    caller.say("khuda ke liye meri madad karein, main bohat pareshan hoon")
+    caller.expect("نمائندے", "ended")
+    caller = Caller(web, AYESHA)
+    caller.say("mujhe kisi insaan se baat karni hai")
+    caller.expect("نمائندے", "ended")
+
+
 def things_go_wrong() -> None:
     web = fresh()
     caller = Caller(web, AYESHA)
@@ -119,7 +138,7 @@ def things_go_wrong() -> None:
 
 
 def spoken_call() -> None:
-    ears = Whisper()
+    ears = Whisper(second=Whisper(URDU_EARS))
     ears.warm_up()
     mouth = MmsVoice()
     mouth.warm_up()
@@ -140,13 +159,14 @@ def spoken_call() -> None:
 
 def main() -> int:
     failed = 0
-    for check in (every_customer, long_call, things_go_wrong, spoken_call):
+    for check in (every_customer, long_call, step_three, things_go_wrong, spoken_call):
         try:
             check()
             print(f"PASS  {check.__name__.replace('_', ' ')}", flush=True)
         except Exception as e:  # noqa: BLE001 - report every check
             failed += 1
             print(f"FAIL  {check.__name__.replace('_', ' ')}: {type(e).__name__}: {e}", flush=True)
+    GATE_RESULT.write_text(json.dumps({"passed": not failed}) + "\n", encoding="utf8", newline="\n")
     print("NOT demo-ready" if failed else "Demo gate passed")
     return failed
 
