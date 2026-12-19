@@ -10,12 +10,47 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from getpass import getpass
 
 from bank.mock import MockBank
 from server import build_orchestrator
 from voice.orchestrator import Step
 from voice.replies import plain
+
+try:
+    import msvcrt
+except ImportError:  # not Windows
+    msvcrt = None
+
+PIN_PROMPT = "Keypad PIN (4 digits, then Enter): "
+
+
+def read_pin(getch: Callable[[], str]) -> str:
+    """Read up to 4 digits, showing a * for each. The digits themselves are never shown."""
+    print(PIN_PROMPT, end="", flush=True)
+    pin = ""
+    while (key := getch()) not in "\r\n":
+        if key == "\x03":  # Ctrl+C
+            raise KeyboardInterrupt
+        if key in "\x00\xe0":  # arrow and function keys arrive as two characters
+            getch()
+        elif key in "\b\x7f" and pin:  # Backspace, Ctrl+Backspace
+            pin = pin[:-1]
+            print("\b \b", end="", flush=True)
+        elif key in "0123456789" and len(pin) < 4:
+            pin += key
+            print("*", end="", flush=True)
+    print()
+    return pin
+
+
+def ask_pin() -> str:
+    if not sys.stdin.isatty():
+        return input(PIN_PROMPT)
+    if msvcrt:
+        return read_pin(msvcrt.getwch)
+    return getpass("Keypad PIN (4 digits, then Enter; nothing shows while you type): ")
 
 
 def main() -> None:
@@ -32,10 +67,8 @@ def main() -> None:
     print("Agent:", plain(reply, roman))
     while call.step is not Step.ended:
         at_pin = call.step is Step.pin
-        prompt = "Keypad PIN: " if at_pin else "You: "
         try:
-            # getpass hides the PIN, but needs a real terminal
-            line = (getpass(prompt) if at_pin and sys.stdin.isatty() else input(prompt)).strip()
+            line = (ask_pin() if at_pin else input("You: ")).strip()
         except (EOFError, KeyboardInterrupt):
             break
         if line == "/quit":

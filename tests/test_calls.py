@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from cli import read_pin
 from server import create_app
 from voice.orchestrator import CallBusy, CallEnded, Step
 from voice.replies import plain
@@ -393,3 +394,23 @@ def test_cli_shows_roman_urdu_unless_asked(options, shown, hidden):
     assert run.returncode == 0, run.stderr
     assert shown in run.stdout and hidden not in run.stdout
     assert options or run.stdout.isascii()
+
+
+@pytest.mark.parametrize("keys, pin, stars", [
+    ("4821\r", "4821", "****"),
+    ("48a 2-1\r", "4821", "****"),  # only digits count
+    ("482199\r", "4821", "****"),  # extra digits are ignored
+    ("49\b821\r", "4821", "**\b \b***"),
+    ("49\x7f821\r", "4821", "**\b \b***"),  # Ctrl+Backspace
+    ("\b4\b\b4821\r", "4821", "*\b \b****"),  # backspace never eats the prompt
+    ("\xe0H4821\r", "4821", "****"),  # arrow key
+    ("\r", "", ""),
+])
+def test_pin_prompt_shows_stars_only(capsys, keys, pin, stars):
+    assert read_pin(iter(keys).__next__) == pin
+    assert capsys.readouterr().out == f"Keypad PIN (4 digits, then Enter): {stars}\n"
+
+
+def test_ctrl_c_at_the_pin_prompt_hangs_up():
+    with pytest.raises(KeyboardInterrupt):
+        read_pin(iter("48\x03").__next__)

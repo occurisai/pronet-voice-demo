@@ -56,8 +56,8 @@ REPLIES = {
     },
     "wrong_pin": {
         "en": "That PIN is not correct. Tries left: {tries}. Please try again on the keypad.",
-        "ur": "یہ پن درست نہیں ہے۔ باقی کوششیں {tries}۔ براہ کرم کی پیڈ پر دوبارہ درج کریں۔",
-        "roman": "Yeh PIN durust nahi hai. Baqi koshishein {tries}. Barah-e-karam keypad par dobara darj karein.",
+        "ur": "یہ پن درست نہیں ہے۔ آپ {tries} بار اور کوشش کر سکتے ہیں۔ براہ کرم کی پیڈ پر دوبارہ درج کریں۔",
+        "roman": "Yeh PIN durust nahi hai. Aap {tries} baar aur koshish kar sakte hain. Barah-e-karam keypad par dobara darj karein.",
     },
     "locked": {
         "en": "For your security, phone banking is now locked for this number after too many wrong PINs. "
