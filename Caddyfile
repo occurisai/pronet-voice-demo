@@ -1,0 +1,4 @@
+# Placeholder for the hosted demo. Add a login (basic_auth) before this faces the internet.
+{$DEMO_DOMAIN} {
+	reverse_proxy app:8000
+}
