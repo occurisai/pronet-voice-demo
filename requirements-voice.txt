@@ -1,0 +1,6 @@
+# Speech engines. On Linux servers without a GPU, install torch from the CPU index first (see Dockerfile).
+-r requirements.txt
+av==16.1.0
+faster-whisper==1.2.1
+torch==2.16.0
+transformers==5.27.1

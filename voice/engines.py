@@ -28,12 +28,13 @@ class IntentEngine(Protocol):
         """Return {intent, language, confidence}. The result is untrusted until validated."""
 
 
-_CARD = r"\b(?:card|atm|debit)\b|کارڈ|اے ٹی ایم"
+# Speech to text often writes the last letter of کارڈ wrong. A card is only blocked after a PIN and a clear yes.
+_CARD = r"\b(?:card|atm|debit)\b|\bکار[ڈدلت]\b|اے ٹی ایم"
 _BLOCK = (r"\b(?:block|band|freeze|cancel|deactivate|lost|stolen|kho\w*|gum|ghum|chori)\b"
           r"|بلاک|\bبند\b|\bگم\b|\bکھو|چوری")
 _UNBLOCK = r"\bun-?\s?block|\bactivate\b|\bkhol|ان بلاک|کھول"
 _BALANCE = (r"\bbalance\b|\bbaqaya\b|how much money|\bkitn\w+ (?:pais|pes|raqam)|\b(?:pais\w*|pes\w*|raqam) kitn"
-            r"|بیلنس|بیلینس|بقایا|کتن\w+ (?:پیس|رقم)|(?:پیس\w+|رقم) کتن")
+            r"|\bبیل\w{0,2}س\b|بقایا|کتن\w+ (?:پیس|رقم)|(?:پیس\w+|رقم) کتن|اکاؤنٹ.*پیس")
 _TRANSACTIONS = (r"\btransactions?\b|\bstatement\b|\bhistory\b|\blen ?den\b|recent (?:payments|activity)"
                  r"|ٹرانز\w*کشن|لین دین|سٹیٹمنٹ|اسٹیٹمنٹ")
 _ROMAN = set("""mera meri mere mujhe mujhay apna apni bata batao batayen batain bataen dein dain dijiye kar karo karna
