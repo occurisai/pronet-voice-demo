@@ -202,7 +202,7 @@ def load_voice() -> Voice:
         key, region = os.getenv("AZURE_SPEECH_KEY") or "", os.getenv("AZURE_SPEECH_REGION") or ""
         if not (key and region):
             log.warning("No Azure key in .env, so the MMS voice speaks.")
-        tts = AzureVoice(key, region, tts, os.getenv("AZURE_NUMBERS") or "words")
+        tts = AzureVoice(key, region, tts)
     elif provider != "mms":
         raise ValueError("TTS_PROVIDER must be azure or mms")
     stt = Whisper(os.getenv("WHISPER_SIZE") or "small")

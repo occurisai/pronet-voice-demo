@@ -17,8 +17,7 @@ from xml.sax.saxutils import escape
 from .replies import Segment, join
 from .speech import TextToSpeech, fixed_parts, sentences
 
-URDU, ENGLISH = "ur-PK-UzmaNeural", "en-IN-NeerjaNeural"
-NUMBERS = ("words", "digits", "english voice")  # how an Urdu reply says its English values
+VOICE = "ur-PK-UzmaNeural"  # also reads English
 REST = 60  # seconds without Azure after a failure, so a caller doesn't wait for it on every reply
 SMALL_NUMBERS = {("en", text) for text in ("one", "two", "three", "four digits")}  # menus, not customer data
 
@@ -36,23 +35,30 @@ def load_env(file: Path = Path(__file__).parents[1] / ".env") -> None:
                 os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
 
 
-def ssml(segments: list[Segment], numbers: str = "words") -> str:
-    """One request for the whole reply, so it sounds like one person. Uzma also reads the English inside Urdu."""
-    if all(s.lang == "en" for s in segments):
-        parts = [(ENGLISH, " ".join(s.spoken for s in segments))]
-    elif numbers == "english voice":
-        parts = [(URDU if s.lang == "ur" else ENGLISH, s.spoken) for s in segments]
-    else:
-        parts = [(URDU, " ".join(s.display if numbers == "digits" else s.spoken for s in segments))]
-    voices = "".join(f'<voice name="{name}">{escape(text)}</voice>' for name, text in parts)
+def ssml(segments: list[Segment]) -> str:
+    """One request for the whole reply, so it sounds like one person. Numbers are English words, as everywhere else."""
+    text = escape(" ".join(s.spoken for s in segments))
     return ('<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
-            f'xml:lang="{parts[0][0][:5]}">{voices}</speak>')
+            f'xml:lang="{VOICE[:5]}"><voice name="{VOICE}">{text}</voice></speak>')
+
+
+_open: list[http.client.HTTPSConnection] = []  # idle connections; list pop and append are safe between threads
+
+
+def _take() -> http.client.HTTPSConnection | None:
+    try:
+        return _open.pop()
+    except IndexError:
+        return None
 
 
 def ask_azure(key: str, region: str, body: str) -> bytes:
     if not re.fullmatch(r"[a-z0-9]+", region):
         raise AzureFailed("bad_region")
-    connection = http.client.HTTPSConnection(f"{region}.tts.speech.microsoft.com", timeout=6)
+    connection = _take()  # reusing one halves the delay
+    fresh = connection is None
+    if fresh:
+        connection = http.client.HTTPSConnection(f"{region}.tts.speech.microsoft.com", timeout=6)
     try:
         connection.request("POST", "/cognitiveservices/v1", body.encode(), {
             "Ocp-Apim-Subscription-Key": key, "Content-Type": "application/ssml+xml", "User-Agent": "tts-client",
@@ -60,9 +66,12 @@ def ask_azure(key: str, region: str, body: str) -> bytes:
         response = connection.getresponse()
         audio = response.read()
     except (OSError, http.client.HTTPException, ValueError) as e:  # ValueError: a key with odd characters in it
-        raise AzureFailed(type(e).__name__) from None
-    finally:
         connection.close()
+        if not fresh and not isinstance(e, TimeoutError):  # Azure had closed it while it was idle
+            _open.clear()
+            return ask_azure(key, region, body)
+        raise AzureFailed(type(e).__name__) from None
+    _open.append(connection)
     if response.status != 200:
         raise AzureFailed(f"http_{response.status}")
     if not audio.startswith(b"RIFF"):
@@ -82,18 +91,16 @@ def holds_no_customer_data(segments: list[Segment]) -> bool:
 class AzureVoice:
     """Speaks with Azure, or with `backup` if that fails."""
 
-    def __init__(self, key: str, region: str, backup: TextToSpeech, numbers: str = "words",
+    def __init__(self, key: str, region: str, backup: TextToSpeech,
                  ask: Callable[[str, str, str], bytes] = ask_azure) -> None:
-        if numbers not in NUMBERS:
-            raise ValueError(f"AZURE_NUMBERS must be one of {', '.join(NUMBERS)}")
-        self._key, self._region, self._backup, self._numbers, self._ask = key, region, backup, numbers, ask
+        self._key, self._region, self._backup, self._ask = key, region, backup, ask
         self._kept: dict[str, bytes] = {}  # fixed sentences only, so nothing about a customer is kept
         self._used, self._lock = 0, threading.Lock()
         self._rest_until, self._problem = 0.0, ""
 
     def speak(self, segments: list[Segment]) -> tuple[bytes, dict]:
         segments = join(segments)
-        body = ssml(segments, self._numbers)
+        body = ssml(segments)
         if body in self._kept:
             return self._kept[body], {"voice": "azure", "characters": 0, "characters_since_start": self._used}
         problem = "" if self._key and self._region else "no_key"

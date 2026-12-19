@@ -6,7 +6,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from voice.azure import ENGLISH, REST, URDU, AzureFailed, AzureVoice, ask_azure, load_env, ssml
+from voice.azure import REST, VOICE, AzureFailed, AzureVoice, ask_azure, load_env, ssml
 from voice.replies import Segment, Speaker, code
 
 SAY = Speaker()
@@ -45,14 +45,12 @@ def voices(body):
 
 def test_one_voice_says_the_whole_reply():
     [(name, text)] = voices(ssml(BALANCE))
-    assert name == URDU and "one lakh eighty-four thousand two hundred fifty rupees" in text and "بیلنس" in text
-    assert "Rs 1,84,250" in voices(ssml(BALANCE, "digits"))[0][1]
-    assert [name for name, _ in voices(ssml(BALANCE, "english voice"))] == [URDU, ENGLISH, URDU]
-    assert [name for name, _ in voices(ssml(SAY.say("ask_pin", "en")))] == [ENGLISH]
+    assert name == VOICE and "one lakh eighty-four thousand two hundred fifty rupees" in text and "بیلنس" in text
+    assert voices(ssml(SAY.say("filler", "en"))) == [(VOICE, "One moment, let me check.")]
 
 
 def test_text_cannot_break_the_request():
-    assert voices(ssml([Segment("en", "A & B </voice><voice name='x'>")])) == [(ENGLISH, "A & B </voice><voice name='x'>")]
+    assert voices(ssml([Segment("en", "A & B </voice><voice name='x'>")])) == [(VOICE, "A & B </voice><voice name='x'>")]
 
 
 def test_fixed_sentences_are_paid_for_once_and_balances_never_kept(voice, azure):
@@ -84,6 +82,32 @@ def test_no_key_never_calls_azure(azure):
 def test_the_region_cannot_point_somewhere_else():
     with pytest.raises(AzureFailed, match="bad_region"):
         ask_azure("k", "evil.example/", "")
+
+
+def test_a_connection_closed_while_idle_is_replaced(monkeypatch):
+    class Connection:
+        def __init__(self, *_, broken=False, **__):
+            self.broken, self.status = broken, 200
+
+        def request(self, *_):
+            if self.broken:
+                raise ConnectionResetError
+
+        def getresponse(self):
+            return self
+
+        def read(self):
+            return b"RIFF"
+
+        def close(self):
+            pass
+    monkeypatch.setattr("voice.azure._open", [Connection(broken=True)])
+    monkeypatch.setattr("voice.azure.http.client.HTTPSConnection", Connection)
+    assert ask_azure("k", "eastus", "") == b"RIFF"
+    monkeypatch.setattr("voice.azure._open", [])
+    monkeypatch.setattr("voice.azure.http.client.HTTPSConnection", lambda *_, **__: Connection(broken=True))
+    with pytest.raises(AzureFailed, match="ConnectionResetError"):
+        ask_azure("k", "eastus", "")
 
 
 def test_settings_file(tmp_path, monkeypatch):

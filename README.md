@@ -33,13 +33,13 @@ sentences, which takes several minutes. Later starts take under a minute. For te
 
 ### The natural voice (Azure, free tier)
 
-Without this, a robotic voice on this machine speaks. With it, Microsoft's Uzma voice speaks Urdu, and **the text of every
+Without this, a robotic voice on this machine speaks. With it, Microsoft's Uzma voice speaks every reply, and **the text of every
 reply, made-up balances included, goes to Microsoft**. What callers say stays here.
 
 1. In the [Azure portal](https://portal.azure.com), create a **Speech** resource with pricing tier **Free F0**.
 2. Open its **Keys and Endpoint** page. Copy `.env.example` to `.env` and fill in `AZURE_SPEECH_KEY` with KEY 1 and
    `AZURE_SPEECH_REGION` with the region, such as `eastus`. Git ignores `.env`. Never share the key.
-3. Run `python -m evals.hear_voice` to hear samples in `evals/voice-samples/`, then start the server again.
+3. Start the server again.
 
 The free tier allows 500,000 characters a month and 20 replies a minute. If Azure is slow, full or down, the robotic voice
 takes over for a minute and the trace shows `fallback`. The trace also counts the characters used. Fixed sentences are
