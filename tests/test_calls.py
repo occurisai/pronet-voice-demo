@@ -1,4 +1,7 @@
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +12,7 @@ from voice.replies import plain
 
 from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN
 
+ROOT = Path(__file__).parents[1]
 BALANCE = "one lakh eighty-four thousand two hundred fifty rupees"
 
 
@@ -354,7 +358,8 @@ def test_http_call(bank):
     assert lines(client.post(f"{url}/turns", json={"text": "mera balance bata dein"}))[0]["step"] == "pin"
     filler, answer = lines(client.post(f"{url}/keypad", json={"digits": AYESHA_PIN}))
     assert (filler["type"], answer["type"]) == ("filler", "reply")
-    assert {"lang": "en", "text": BALANCE} in answer["segments"] and not answer["ended"]
+    assert ("en", BALANCE) in [(s["lang"], s["text"]) for s in answer["segments"]] and not answer["ended"]
+    assert answer["text_roman"].startswith(f"Aap ka balance {BALANCE} hai.")
     assert lines(client.post(f"{url}/turns", json={"text": "khuda hafiz"}))[0]["ended"]
     assert client.post(f"{url}/turns", json={"text": "balance"}).status_code == 409
     assert client.get(f"{url}/trace").json()[-1]["event"] == "call_ended"
@@ -378,3 +383,13 @@ def test_names_and_number_style_come_from_settings(bank, monkeypatch):
     url = f"/calls/{started['call_id']}"
     client.post(f"{url}/turns", json={"text": "balance"})
     assert "one hundred eighty-four thousand" in client.post(f"{url}/keypad", json={"digits": AYESHA_PIN}).text
+
+
+@pytest.mark.parametrize("options, shown, hidden", [([], "Aap ka balance", "بیلنس"),
+                                                    (["--script", "urdu"], "آپ کا بیلنس", "Aap ka balance")])
+def test_cli_shows_roman_urdu_unless_asked(options, shown, hidden):
+    run = subprocess.run([sys.executable, "cli.py", *options], cwd=ROOT, encoding="utf-8", capture_output=True,
+                         input=f"mera balance bata dein\n{AYESHA_PIN}\nkhuda hafiz\n", timeout=30)
+    assert run.returncode == 0, run.stderr
+    assert shown in run.stdout and hidden not in run.stdout
+    assert options or run.stdout.isascii()

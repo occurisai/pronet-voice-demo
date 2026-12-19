@@ -42,7 +42,8 @@ Docker, set them as environment variables.
 | 03000000005 | 3517 | already blocked |
 
 `python cli.py 03000000002` calls as the second customer. Things to say: "mera balance bata dein",
-"میرا کارڈ بلاک کر دیں", "recent transactions". In the CLI, `/outage` switches the bank off and on, and `/trace` shows
+"mera card block kar do", "recent transactions". The CLI shows Urdu in Roman letters, because PowerShell can't show
+right-to-left text properly. Add `--script urdu` for Urdu script. In the CLI, `/outage` switches the bank off and on, and `/trace` shows
 the trace. The bank is in memory, so a restart undoes card blocks and PIN lockouts.
 
 ### API
@@ -57,7 +58,7 @@ the trace. The bank is in memory, so a restart undoes card blocks and PIN lockou
 Turns and keypad entries answer with one JSON object per line. If the bank has to be asked, a `"type": "filler"` line
 ("One moment, let me check.") arrives first, to be played while the lookup runs. The last line is always the
 `"type": "reply"`. Each line has `segments` such as `{"lang": "en", "text": "two lakh rupees"}`, so Step 2 can send
-every piece to the right voice.
+every piece to the right voice. Urdu segments also have a `roman` version for display.
 
 ## How it works
 

@@ -45,6 +45,7 @@ class Transaction:
     date: str  # ISO
     description: str
     description_ur: str
+    description_roman: str
     amount: int  # whole PKR, negative = money out
 
 

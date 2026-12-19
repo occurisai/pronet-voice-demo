@@ -47,7 +47,7 @@ def build_orchestrator(bank: MockBank) -> Orchestrator:
 
 def view(call: Call, event: Event) -> dict:
     return {"type": event.kind, "call_id": call.call_id, "text": plain(event.segments),
-            "segments": [asdict(s) for s in event.segments], "language": call.language,
+            "text_roman": plain(event.segments, roman=True), "segments": [asdict(s) for s in event.segments], "language": call.language,
             "step": call.step.value, "ended": call.step is Step.ended}
 
 

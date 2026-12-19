@@ -14,30 +14,35 @@
         "date": "2026-12-01",
         "description": "Salary",
         "description_ur": "تنخواہ",
+        "description_roman": "tankhwah",
         "amount": 95000
       },
       {
         "date": "2026-12-05",
         "description": "Grocery store",
         "description_ur": "کریانہ اسٹور",
+        "description_roman": "kiryana store",
         "amount": -6455
       },
       {
         "date": "2026-12-09",
         "description": "Electricity bill",
         "description_ur": "بجلی کا بل",
+        "description_roman": "bijli ka bill",
         "amount": -11885
       },
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
         "description_ur": "اے ٹی ایم سے رقم",
+        "description_roman": "ATM se raqam",
         "amount": -10035
       },
       {
         "date": "2026-12-17",
         "description": "Mobile top-up",
         "description_ur": "موبائل لوڈ",
+        "description_roman": "mobile load",
         "amount": -1035
       }
     ]
@@ -57,30 +62,35 @@
         "date": "2026-12-01",
         "description": "Salary",
         "description_ur": "تنخواہ",
+        "description_roman": "tankhwah",
         "amount": 95000
       },
       {
         "date": "2026-12-05",
         "description": "Grocery store",
         "description_ur": "کریانہ اسٹور",
+        "description_roman": "kiryana store",
         "amount": -6490
       },
       {
         "date": "2026-12-09",
         "description": "Electricity bill",
         "description_ur": "بجلی کا بل",
+        "description_roman": "bijli ka bill",
         "amount": -11920
       },
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
         "description_ur": "اے ٹی ایم سے رقم",
+        "description_roman": "ATM se raqam",
         "amount": -10070
       },
       {
         "date": "2026-12-17",
         "description": "Mobile top-up",
         "description_ur": "موبائل لوڈ",
+        "description_roman": "mobile load",
         "amount": -1070
       }
     ]
@@ -100,30 +110,35 @@
         "date": "2026-12-01",
         "description": "Salary",
         "description_ur": "تنخواہ",
+        "description_roman": "tankhwah",
         "amount": 95000
       },
       {
         "date": "2026-12-05",
         "description": "Grocery store",
         "description_ur": "کریانہ اسٹور",
+        "description_roman": "kiryana store",
         "amount": -6525
       },
       {
         "date": "2026-12-09",
         "description": "Electricity bill",
         "description_ur": "بجلی کا بل",
+        "description_roman": "bijli ka bill",
         "amount": -11955
       },
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
         "description_ur": "اے ٹی ایم سے رقم",
+        "description_roman": "ATM se raqam",
         "amount": -10105
       },
       {
         "date": "2026-12-17",
         "description": "Mobile top-up",
         "description_ur": "موبائل لوڈ",
+        "description_roman": "mobile load",
         "amount": -1105
       }
     ]
@@ -143,30 +158,35 @@
         "date": "2026-12-01",
         "description": "Salary",
         "description_ur": "تنخواہ",
+        "description_roman": "tankhwah",
         "amount": 95000
       },
       {
         "date": "2026-12-05",
         "description": "Grocery store",
         "description_ur": "کریانہ اسٹور",
+        "description_roman": "kiryana store",
         "amount": -6560
       },
       {
         "date": "2026-12-09",
         "description": "Electricity bill",
         "description_ur": "بجلی کا بل",
+        "description_roman": "bijli ka bill",
         "amount": -11990
       },
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
         "description_ur": "اے ٹی ایم سے رقم",
+        "description_roman": "ATM se raqam",
         "amount": -10140
       },
       {
         "date": "2026-12-17",
         "description": "Mobile top-up",
         "description_ur": "موبائل لوڈ",
+        "description_roman": "mobile load",
         "amount": -1140
       }
     ]
@@ -186,30 +206,35 @@
         "date": "2026-12-01",
         "description": "Salary",
         "description_ur": "تنخواہ",
+        "description_roman": "tankhwah",
         "amount": 95000
       },
       {
         "date": "2026-12-05",
         "description": "Grocery store",
         "description_ur": "کریانہ اسٹور",
+        "description_roman": "kiryana store",
         "amount": -6595
       },
       {
         "date": "2026-12-09",
         "description": "Electricity bill",
         "description_ur": "بجلی کا بل",
+        "description_roman": "bijli ka bill",
         "amount": -12025
       },
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
         "description_ur": "اے ٹی ایم سے رقم",
+        "description_roman": "ATM se raqam",
         "amount": -10175
       },
       {
         "date": "2026-12-17",
         "description": "Mobile top-up",
         "description_ur": "موبائل لوڈ",
+        "description_roman": "mobile load",
         "amount": -1175
       }
     ],
