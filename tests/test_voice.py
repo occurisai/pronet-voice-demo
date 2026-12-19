@@ -36,7 +36,7 @@ class FakeMouth:
         if self.broken:
             raise RuntimeError("no voice")
         self.spoken.append([(s.lang, s.spoken) for s in segments])
-        return stitch([("en", np.ones(160, dtype=np.float32))])
+        return stitch([("en", np.ones(160, dtype=np.float32))]), {"voice": "fake"}
 
 
 @pytest.fixture

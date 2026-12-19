@@ -3,8 +3,8 @@
 A bank phone agent that understands English, Urdu and Roman Urdu. A caller can ask for their balance or recent
 transactions, or block their card, after entering a PIN on the keypad.
 
-Call it from a web page: hold a button and talk, and it answers aloud. Speech runs on this machine's CPU. All
-customers, accounts and PINs are made up, and it uses no paid service or API key.
+Call it from a web page: hold a button and talk, and it answers aloud. It understands speech on this machine's CPU. All
+customers, accounts and PINs are made up, and it uses no paid service.
 
 Design: [Pronet voice agent: enterprise architecture and security plan](https://claude.ai/artifact/9awgK6o72uFmiEhKNBsTg6)
 
@@ -31,9 +31,22 @@ The first start downloads about 1.3 GB of speech models into `models/` (a volume
 sentences, which takes several minutes. Later starts take under a minute. For text only, set `VOICE=0`; then
 `requirements-voice.txt` isn't needed. The browser allows the microphone only on localhost or over HTTPS.
 
+### The natural voice (Azure, free tier)
+
+Without this, a robotic voice on this machine speaks. With it, Microsoft's Uzma voice speaks Urdu, and **the text of every
+reply, made-up balances included, goes to Microsoft**. What callers say stays here.
+
+1. In the [Azure portal](https://portal.azure.com), create a **Speech** resource with pricing tier **Free F0**.
+2. Open its **Keys and Endpoint** page. Copy `.env.example` to `.env` and fill in `AZURE_SPEECH_KEY` with KEY 1 and
+   `AZURE_SPEECH_REGION` with the region, such as `eastus`. Git ignores `.env`. Never share the key.
+3. Run `python -m evals.hear_voice` to hear samples in `evals/voice-samples/`, then start the server again.
+
+The free tier allows 500,000 characters a month and 20 replies a minute. If Azure is slow, full or down, the robotic voice
+takes over for a minute and the trace shows `fallback`. The trace also counts the characters used. Fixed sentences are
+made once per start. Set `TTS_PROVIDER=mms` to keep everything on this machine.
+
 Settings are optional: the bank name, the agent's name, and whether large numbers are read as "two lakh fifty-two
-thousand" or "two hundred fifty-two thousand". Copy `.env.example` to `.env` to change them for Docker. Without
-Docker, set them as environment variables.
+thousand" or "two hundred fifty-two thousand". Copy `.env.example` to `.env` to change them.
 
 ### Demo customers
 
@@ -80,6 +93,7 @@ keypad PIN --------------------------------------------------+-> reply template,
   mid-call. Code fills in the amounts, always as English words.
 - **`voice/speech.py`** holds the two voice slots. `Whisper` (faster-whisper) turns speech into text. `MmsVoice` speaks
   each segment in the voice for its language and joins them into one WAV. Fixed sentences are prepared in advance.
+- **`voice/azure.py`** sends a whole reply to Azure as one request, and uses `MmsVoice` if that fails.
 - **`static/index.html`** is the call page. PINs go in by keypad only: audio sent at the PIN step is thrown away.
 - **`bank/base.py`** is the bank contract and **`bank/mock.py`** is the dummy bank, on SQLite. A PIN check
   returns a short-lived token that works for that customer's accounts only.

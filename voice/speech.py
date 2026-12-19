@@ -1,4 +1,4 @@
-"""The two voice slots, both running on this machine's CPU.
+"""The two voice slots, both running on this machine's CPU. voice/azure.py holds a more natural voice.
 
 Recordings and replies are never written to disk. Only the agent's fixed sentences are, which hold
 no customer data.
@@ -43,8 +43,8 @@ class SpeechToText(Protocol):
 
 
 class TextToSpeech(Protocol):
-    def speak(self, segments: list[Segment]) -> bytes:
-        """Return one WAV with every segment in the voice for its language."""
+    def speak(self, segments: list[Segment]) -> tuple[bytes, dict]:
+        """Return one WAV, and details for the trace such as which voice spoke."""
 
 
 # ---- text to speech
@@ -132,9 +132,9 @@ class MmsVoice:
         voice = REVISIONS[self.MODELS[lang]]
         return hashlib.sha256(f"{voice}|{lang}|{pronounceable(sentence)}".encode()).hexdigest()
 
-    def speak(self, segments: list[Segment]) -> bytes:
+    def speak(self, segments: list[Segment]) -> tuple[bytes, dict]:
         return stitch((s.lang, clip) for s in segments for sentence in sentences(s.spoken)
-                      if (clip := self._clip(s.lang, sentence)).size)
+                      if (clip := self._clip(s.lang, sentence)).size), {"voice": "mms"}
 
     def _clip(self, lang: str, sentence: str) -> np.ndarray:
         ready = self._ready.get((lang, sentence))

@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from server import MAX_RECORDING, create_app, load_voice
+from voice.azure import load_env
 from voice.speech import RATE, SpeechToText
 
 from .audio import decode, wav
@@ -122,6 +123,7 @@ def add_recorder(app: FastAPI, ears: SpeechToText, folder: Path = REAL) -> None:
 
 
 def main() -> None:
+    load_env()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     port = int(os.getenv("PORT", "8000"))

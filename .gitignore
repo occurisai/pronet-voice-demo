@@ -6,6 +6,8 @@ __pycache__/
 models/
 .pip-tmp/
 
+evals/voice-samples/
+
 # Recordings of real people stay on this PC
 evals/speech/real/*
 !evals/speech/real/README.md

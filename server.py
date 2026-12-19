@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bank.mock import MockBank
+from voice.azure import AzureVoice, load_env
 from voice.engines import Barrier, IntentEngine, make_engine
 from voice.meaning import MeaningEngine
 from voice.orchestrator import Call, CallBusy, CallEnded, Event, Orchestrator, Step
@@ -76,11 +77,11 @@ def say_aloud(call: Call, segments: list[Segment], tts: TextToSpeech) -> str | N
     """A WAV file in base64. Without it the page still shows the text."""
     started = time.perf_counter()
     try:
-        audio = tts.speak(segments)
+        audio, details = tts.speak(segments)
     except Exception as e:  # noqa: BLE001 - a broken voice must not end the call
         call.log("error", error=f"text_to_speech:{type(e).__name__}")
         return None
-    call.log("text_to_speech", ms=round((time.perf_counter() - started) * 1000))
+    call.log("text_to_speech", ms=round((time.perf_counter() - started) * 1000), **details)
     return base64.b64encode(audio).decode()
 
 
@@ -197,12 +198,20 @@ def load_voice() -> Voice:
     log.info("Loading the voices. The first start downloads them and takes a few minutes.")
     tts = MmsVoice()
     tts.warm_up()
+    if (provider := os.getenv("TTS_PROVIDER") or "azure") == "azure":
+        key, region = os.getenv("AZURE_SPEECH_KEY") or "", os.getenv("AZURE_SPEECH_REGION") or ""
+        if not (key and region):
+            log.warning("No Azure key in .env, so the MMS voice speaks.")
+        tts = AzureVoice(key, region, tts, os.getenv("AZURE_NUMBERS") or "words")
+    elif provider != "mms":
+        raise ValueError("TTS_PROVIDER must be azure or mms")
     stt = Whisper(os.getenv("WHISPER_SIZE") or "small")
     stt.warm_up()
     return Voice(stt, tts)
 
 
 if __name__ == "__main__":
+    load_env()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     host, port = os.getenv("HOST", "127.0.0.1"), int(os.getenv("PORT", "8000"))
