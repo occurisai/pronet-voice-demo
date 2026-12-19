@@ -1,0 +1,218 @@
+[
+  {
+    "name": "Ayesha Khan",
+    "name_ur": "عائشہ خان",
+    "account": "00990100001714",
+    "phone": "03000000001",
+    "pin_salt": "dd26d1e85379e5bf3eb6e06b4d65a9bb",
+    "pin_hash": "aa3c20a8f751f19ec775d9b17a882fb1affca8dc253e10fe78459876725d5282",
+    "balance": 184250,
+    "card_last4": "9013",
+    "card_status": "active",
+    "transactions": [
+      {
+        "date": "2026-12-01",
+        "description": "Salary",
+        "description_ur": "تنخواہ",
+        "amount": 95000
+      },
+      {
+        "date": "2026-12-05",
+        "description": "Grocery store",
+        "description_ur": "کریانہ اسٹور",
+        "amount": -6455
+      },
+      {
+        "date": "2026-12-09",
+        "description": "Electricity bill",
+        "description_ur": "بجلی کا بل",
+        "amount": -11885
+      },
+      {
+        "date": "2026-12-14",
+        "description": "ATM withdrawal",
+        "description_ur": "اے ٹی ایم سے رقم",
+        "amount": -10035
+      },
+      {
+        "date": "2026-12-17",
+        "description": "Mobile top-up",
+        "description_ur": "موبائل لوڈ",
+        "amount": -1035
+      }
+    ]
+  },
+  {
+    "name": "Bilal Ahmed",
+    "name_ur": "بلال احمد",
+    "account": "00990100002724",
+    "phone": "03000000002",
+    "pin_salt": "5ddaf9c5590d8761ab8db82823e6d958",
+    "pin_hash": "d5ccee6de9b7961b3a37cc793cf086f1f2a3a10383f072584e0878ee740663d0",
+    "balance": 52900,
+    "card_last4": "9024",
+    "card_status": "active",
+    "transactions": [
+      {
+        "date": "2026-12-01",
+        "description": "Salary",
+        "description_ur": "تنخواہ",
+        "amount": 95000
+      },
+      {
+        "date": "2026-12-05",
+        "description": "Grocery store",
+        "description_ur": "کریانہ اسٹور",
+        "amount": -6490
+      },
+      {
+        "date": "2026-12-09",
+        "description": "Electricity bill",
+        "description_ur": "بجلی کا بل",
+        "amount": -11920
+      },
+      {
+        "date": "2026-12-14",
+        "description": "ATM withdrawal",
+        "description_ur": "اے ٹی ایم سے رقم",
+        "amount": -10070
+      },
+      {
+        "date": "2026-12-17",
+        "description": "Mobile top-up",
+        "description_ur": "موبائل لوڈ",
+        "amount": -1070
+      }
+    ]
+  },
+  {
+    "name": "Hamza Qureshi",
+    "name_ur": "حمزہ قریشی",
+    "account": "00990100003734",
+    "phone": "03000000003",
+    "pin_salt": "e294e1ada64981c9978875d7c1614b5f",
+    "pin_hash": "c5474e8d408faf9d9dd1519b25b7b26acd19afe0b4ad49d9964db4cd778c08f2",
+    "balance": 9475,
+    "card_last4": "9035",
+    "card_status": "active",
+    "transactions": [
+      {
+        "date": "2026-12-01",
+        "description": "Salary",
+        "description_ur": "تنخواہ",
+        "amount": 95000
+      },
+      {
+        "date": "2026-12-05",
+        "description": "Grocery store",
+        "description_ur": "کریانہ اسٹور",
+        "amount": -6525
+      },
+      {
+        "date": "2026-12-09",
+        "description": "Electricity bill",
+        "description_ur": "بجلی کا بل",
+        "amount": -11955
+      },
+      {
+        "date": "2026-12-14",
+        "description": "ATM withdrawal",
+        "description_ur": "اے ٹی ایم سے رقم",
+        "amount": -10105
+      },
+      {
+        "date": "2026-12-17",
+        "description": "Mobile top-up",
+        "description_ur": "موبائل لوڈ",
+        "amount": -1105
+      }
+    ]
+  },
+  {
+    "name": "Zainab Malik",
+    "name_ur": "زینب ملک",
+    "account": "00990100004744",
+    "phone": "03000000004",
+    "pin_salt": "99c344c23911bcafabbc190d262e6144",
+    "pin_hash": "e8f09871bf3798432e11970774621a645be08877cc2e875e502272ef79acb9b3",
+    "balance": 731600,
+    "card_last4": "9046",
+    "card_status": "active",
+    "transactions": [
+      {
+        "date": "2026-12-01",
+        "description": "Salary",
+        "description_ur": "تنخواہ",
+        "amount": 95000
+      },
+      {
+        "date": "2026-12-05",
+        "description": "Grocery store",
+        "description_ur": "کریانہ اسٹور",
+        "amount": -6560
+      },
+      {
+        "date": "2026-12-09",
+        "description": "Electricity bill",
+        "description_ur": "بجلی کا بل",
+        "amount": -11990
+      },
+      {
+        "date": "2026-12-14",
+        "description": "ATM withdrawal",
+        "description_ur": "اے ٹی ایم سے رقم",
+        "amount": -10140
+      },
+      {
+        "date": "2026-12-17",
+        "description": "Mobile top-up",
+        "description_ur": "موبائل لوڈ",
+        "amount": -1140
+      }
+    ]
+  },
+  {
+    "name": "Kamran Siddiqui",
+    "name_ur": "کامران صدیقی",
+    "account": "00990100005754",
+    "phone": "03000000005",
+    "pin_salt": "578542d9e08307a916ceb6c246189e17",
+    "pin_hash": "b054816a5a55a8ed83a1d6fa6e630133d8b0297dfc6003ca31c1639eeb2922d8",
+    "balance": 26380,
+    "card_last4": "9057",
+    "card_status": "blocked",
+    "transactions": [
+      {
+        "date": "2026-12-01",
+        "description": "Salary",
+        "description_ur": "تنخواہ",
+        "amount": 95000
+      },
+      {
+        "date": "2026-12-05",
+        "description": "Grocery store",
+        "description_ur": "کریانہ اسٹور",
+        "amount": -6595
+      },
+      {
+        "date": "2026-12-09",
+        "description": "Electricity bill",
+        "description_ur": "بجلی کا بل",
+        "amount": -12025
+      },
+      {
+        "date": "2026-12-14",
+        "description": "ATM withdrawal",
+        "description_ur": "اے ٹی ایم سے رقم",
+        "amount": -10175
+      },
+      {
+        "date": "2026-12-17",
+        "description": "Mobile top-up",
+        "description_ur": "موبائل لوڈ",
+        "amount": -1175
+      }
+    ],
+    "block_reference": "CB-5D21A0"
+  }
+]
