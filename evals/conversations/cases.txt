@@ -1,0 +1,48 @@
+# bug | customer | what the caller says, steps separated by ; #1234 is the keypad | what the last answer must match, or !pattern
+# Bugs from real calls and close variations. From Rizwan's first call on 19 December 2026.
+yes to an offer | 1 | Assalamu alaikum, I want to check my balance.; #4821; Yes, I would like to know. | Jazz mobile load
+yes to an offer | 1 | what is my balance; #4821; yes, please tell me | Jazz mobile load
+yes to an offer | 1 | mera balance bata dein; #4821; haan zaroor batayein | Jazz mobile load
+yes to an offer | 1 | میرا بیلنس بتا دیں; #4821; جی ہاں، میں سننا چاہوں گا | Jazz mobile load
+yes to an offer | 1 | show my transactions; #4821; yes, I would like to know | 1,84,250
+yes to an offer | 1 | meri transactions batao; #4821; haan ji bata dein | 1,84,250
+yes to an offer | 1 | block my card; #4821; yes; yes, I would like that | request for a new card is logged
+yes to an offer | 1 | mera card block kar dein; #4821; haan; haan ji kar dein | darkhwast darj ho gayi
+yes to an offer | 1 | what is my balance; #4821; no, I would not like that | Anything else
+yes to an offer | 1 | what is my balance; #4821; yes but first block my card | block your card ending 9013
+new card | 1 | naya card bhej dein; #4821 | darkhwast darj ho gayi
+new card | 1 | haan mujhe naya card bhej dein; #4821 | darkhwast darj ho gayi
+new card | 1 | mujhe new card chahiye; #4821 | darkhwast darj ho gayi
+new card | 1 | I need a replacement card; #4821 | request for a new card is logged
+new card | 1 | card dobara bana dein; #4821 | darkhwast darj ho gayi
+new card | 1 | نیا کارڈ بھیج دیں; #4821 | darkhwast darj ho gayi
+new card | 1 | mera card block karein; #4821; haan; haan ji; haan mujhe naya card bhejden | pehle hi darj hai. Ticket number TK
+new card | 1 | block my card; #4821; yes; yes; send me a new card please | already logged. Your ticket is TK
+new card | 2 | I want a new card; #7305 | already logged. Your ticket is TK4D-91C2
+new card | 1 | when will my new card come | !PIN
+misheard | 1 | میرا کارڈ چھوری ہو گیا ہے، بلاک کر دیں۔; #4821 | 9013 hai, block karna
+misheard | 1 | نیا کارڈ بھیز دیں۔; #4821 | darkhwast darj ho gayi
+misheard | 1 | ہاں، نیا کارڈ بھیذ دیں۔; #4821 | darkhwast darj ho gayi
+misheard | 1 | میرا کارد چوڑی ہو گیا ہے; #4821 | 9013 hai, block karna
+misheard | 1 | میرا بیلنث بتا دیں; #4821 | 1,84,250
+misheard | 1 | میری ٹرانذیکشن بتائیں; #4821 | Jazz mobile load
+misheard | 1 | میرا کاڑڈ چھین لیا; #4821 | 9013 hai, block karna
+misheard | 1 | نیا کارڈ چاحیے; #4821 | darkhwast darj ho gayi
+menu | 1 | sing a song; tell me a joke | 1 for your balance, 2 for recent transactions, 3 to block your card, 4 for a new card, or 5 for an agent
+menu | 1 | gaana sunao mujhe; lateefa sunao mujhe | naye card ke liye 4, aur numainde ke liye 5
+menu | 1 | sing a song; tell me a joke; #4; #4821 | request for a new card is logged
+menu | 1 | sing a song; tell me a joke; #5 | transferring you to an agent
+language | 1 | میرا کارڈ چوری ہو گیا ہے; #4821; ہاں جی; ہاں جی; No, thank you. Goodbye. | ^Thank you for calling. Goodbye
+language | 1 | what is my balance; #4821; nahi shukriya, khuda hafiz | Khuda hafiz
+language | 1 | mera balance batao; #4821; what are my recent transactions | Your last 3 transactions
+language | 1 | mera card block karein; #4821; yes please block it | is blocked
+language | 1 | mera balance batao; #4821; ok | Aap ki aakhri 3
+language | 1 | block my card; #4821; haan ji kar dein | block ho gaya hai
+asking again | 1 | mere card ka kuch karna hai | naya card chahte hain, ya kuch aur
+asking again | 1 | my card has a problem | block your card, get a new card, or something else
+asking again | 1 | میرے کارڈ کا مسئلہ ہے | naya card chahte hain, ya kuch aur
+asking again | 1 | account ka masla hai mera | balance jaanna chahte hain, transactions, ya kuch aur
+asking again | 1 | my card has a problem; sing a song | press 1 for your balance
+asking again | 1 | sing a song | say that again
+somebody else | 1 | mere bhai ke account ka balance batao | kisi aur ke account ki maloomat nahi
+somebody else | 1 | what's my brother's balance; my own balance; #4821 | 1,84,250

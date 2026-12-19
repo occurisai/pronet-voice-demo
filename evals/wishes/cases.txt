@@ -1,0 +1,47 @@
+# person, slower, repeat or none | language | what the caller says
+person | en | I want to talk to a real person
+person | en | can I speak to someone
+person | en | connect me to an agent please
+person | en | give me a human
+person | en | let me speak with a representative
+person | en | transfer me to customer service
+person | roman_ur | kisi insaan se baat karwa dein
+person | roman_ur | mujhe numainde se baat karni hai
+person | roman_ur | kisi bande se baat karao
+person | roman_ur | manager se baat karwayein
+person | ur | کسی انسان سے بات کروائیں
+person | ur | مجھے نمائندے سے بات کرنی ہے
+person | mixed | agent se connect kar dein please
+person | mixed | customer service wale se milwa dein
+slower | en | please speak slowly
+slower | en | you're going too fast
+slower | en | can you talk slower
+slower | en | slow down please
+slower | roman_ur | zara ahista bolein
+slower | roman_ur | aap bohat tez bol rahi hain
+slower | roman_ur | dheere dheere batayein
+slower | roman_ur | thora aahista please
+slower | ur | ذرا آہستہ بولیں
+slower | ur | آپ بہت تیز بول رہی ہیں
+repeat | en | say that again
+repeat | en | can you repeat please
+repeat | en | pardon, what did you say
+repeat | en | I didn't catch that
+repeat | roman_ur | dobara bolein
+repeat | roman_ur | phir se batayein
+repeat | roman_ur | kya kaha aap ne
+repeat | roman_ur | samajh nahi aaya
+repeat | ur | دوبارہ بتائیں
+repeat | ur | سمجھ نہیں آئی
+repeat | ur | کیا کہا آپ نے
+repeat | ur | ایک بار پھر
+none | en | what is my balance
+none | en | who is the manager of this branch
+none | en | are you a robot
+none | en | I want a loan
+none | roman_ur | mera card block kar dein
+none | roman_ur | mausam kaisa hai
+none | roman_ur | branch kahan hai
+none | roman_ur | bhai ko paise bhejne hain
+none | ur | میرا بیلنس بتا دیں
+none | ur | برانچ کہاں ہے

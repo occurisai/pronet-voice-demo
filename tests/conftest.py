@@ -5,6 +5,7 @@ import pytest
 from bank.mock import MockBank
 from server import build_orchestrator
 
+SEEDED = {t[0] for t in MockBank()._db.execute("SELECT reference FROM tickets")}
 ROOT = Path(__file__).parents[1]
 
 # Made-up customers, see demo-accounts.md
@@ -34,4 +35,5 @@ def card_status(bank, number=AYESHA):
 
 
 def tickets(bank):
-    return [tuple(row) for row in bank._db.execute("SELECT reference, summary FROM tickets")]
+    return [tuple(row) for row in bank._db.execute("SELECT reference, summary FROM tickets")
+            if row[0] not in SEEDED]

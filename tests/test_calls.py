@@ -159,7 +159,7 @@ def test_ask_again_then_rephrase_with_keypad_then_handoff(agent):
     call, _ = agent.start(AYESHA)
     assert "say that again" in reply(agent.turn(call, "what is the weather"))
     menu = reply(agent.turn(call, "tell me a joke"))
-    assert "press 1 for balance, 2 for recent transactions, 3 to block your card" in menu
+    assert "press 1 for your balance, 2 for recent transactions, 3 to block your card, 4 for a new card, or 5 for an agent" in menu
     assert "agent" in reply(agent.turn(call, "sing a song"))
     assert events(call, "call_ended")[0]["outcome"] == "handoff"
 
@@ -171,7 +171,7 @@ def test_urdu_caller_is_asked_again_in_urdu(agent):
 
 
 @pytest.mark.parametrize("digit, expected", [
-    ("1", BALANCE), ("2", "last 3 transactions"), ("3", "9013? Say yes or no")])
+    ("1", BALANCE), ("2", "last 3 transactions"), ("3", "9013? Say yes or no"), ("4", "new card is logged")])
 def test_keypad_menu(agent, digit, expected):
     call, _ = agent.start(AYESHA)
     reply(agent.turn(call, "what is the weather"))
@@ -257,7 +257,8 @@ def test_card_block_confirmed(agent, bank, answer):
 @pytest.mark.parametrize("answer", ["no", "nahi", "haan nahi ruko", "نہیں"])
 def test_card_block_declined(agent, bank, answer):
     call, _ = verified(agent, "block my card")
-    assert "not blocked" in reply(agent.turn(call, answer))
+    reply(agent.turn(call, answer))
+    assert "not_blocked" in [e["template"] for e in events(call, "reply")]
     assert card_status(bank) == "active" and call.step is Step.anything_else
 
 
@@ -318,8 +319,8 @@ def test_card_block_suggests_a_replacement_ticket(agent, bank):
 
 def test_declining_a_suggestion_does_not_hang_up(agent):
     call, _ = verified(agent, "balance")
-    assert reply(agent.turn(call, "nahi")) == "Anything else I can help with?"
-    assert "Goodbye" in reply(agent.turn(call, "nahi"))
+    assert reply(agent.turn(call, "no")) == "Anything else I can help with?"
+    assert "Goodbye" in reply(agent.turn(call, "no"))
 
 
 def test_goodbye_ends_the_call_at_once(agent):

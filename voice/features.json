@@ -1,0 +1,8 @@
+{
+ "several_requests": true,
+ "memory": true,
+ "proactive": true,
+ "distress": true,
+ "accessibility": true,
+ "ready": false
+}

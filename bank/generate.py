@@ -35,6 +35,11 @@ CREATE INDEX transactions_by_account ON transactions (iban, date);
 CREATE TABLE loans (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers,
     iban TEXT NOT NULL REFERENCES accounts, kind TEXT NOT NULL, principal INTEGER NOT NULL,
     installment INTEGER NOT NULL, months_left INTEGER NOT NULL, next_due TEXT NOT NULL);
+CREATE TABLE problems (id INTEGER PRIMARY KEY, iban TEXT NOT NULL REFERENCES accounts, kind TEXT NOT NULL,
+    date TEXT NOT NULL, place TEXT NOT NULL, amount INTEGER NOT NULL);
+CREATE TABLE tickets (reference TEXT PRIMARY KEY, iban TEXT NOT NULL REFERENCES accounts, summary TEXT NOT NULL,
+    status TEXT NOT NULL, opened TEXT NOT NULL);
+CREATE TABLE card_blocks (iban TEXT NOT NULL REFERENCES accounts, date TEXT NOT NULL);
 """
 
 WOMEN = """Ayesha عائشہ|Zainab زینب|Mehwish مہوش|Nadia نادیہ|Rabia رابعہ|Fatima فاطمہ|Maryam مریم|Hira حرا|Sadia سعدیہ
@@ -284,13 +289,39 @@ def build(path: Path | str = DATABASE) -> sqlite3.Connection:
             if limit and position == 0:
                 db.execute(card, (account, "credit", str(next(last4s)), "active",
                                   f"{rng.randint(2027, 2031)}-{rng.randint(1, 12):02}", limit, None))
+    _background(db)
     db.commit()
     return db
+
+
+def _background(db: sqlite3.Connection) -> None:
+    """Recent problems, requests and card blocks, with a generator of their own so that the rest stays the same."""
+    rng = random.Random(SEED + 1)
+    main = dict(db.execute("SELECT customer_id, iban FROM accounts GROUP BY customer_id HAVING MIN(rowid)"))
+    balance = dict(db.execute("SELECT iban, balance FROM accounts"))
+    problem = "INSERT INTO problems (iban, kind, date, place, amount) VALUES (?, ?, ?, ?, ?)"
+    ticket = "INSERT INTO tickets VALUES (?, ?, ?, ?, ?)"
+    db.execute(problem, (main[10], "declined_funds", "2026-12-18", "Daraz", 89999))  # Rabia
+    db.execute(problem, (main[9], "transfer_failed", "2026-12-18", "Demo Bank Two", 25000))  # Faisal
+    db.execute(ticket, ("TK4D-91C2", main[2], "replacement card", "open", "2026-12-12"))  # Bilal
+    db.execute(ticket, ("TK7A-20B5", main[4], "wrong charge", "open", "2026-12-15"))  # Zainab
+    for number in range(11, 101):
+        when = (END - timedelta(days=rng.randint(0, 6))).isoformat()
+        kind = rng.choice(["declined_funds", "declined_limit", "transfer_failed", "", "", ""])
+        if kind:
+            amount = balance[main[number]] + 5000 if kind == "declined_funds" else rng.randrange(5000, 60000, 500)
+            place = "Demo Bank Two" if kind == "transfer_failed" else rng.choice(["Daraz", "Imtiaz Store", "PSO pump"])
+            db.execute(problem, (main[number], kind, when, place, amount))
+        elif rng.random() < 0.4:
+            db.execute(ticket, (f"TK{number:02X}-{rng.getrandbits(16):04X}", main[number],
+                                rng.choice(["replacement card", "wrong charge"]), rng.choice(["open", "sent"]), when))
+    for (iban,) in db.execute("SELECT iban FROM cards WHERE kind = 'debit' AND status = 'blocked' ORDER BY id").fetchall():
+        db.execute("INSERT INTO card_blocks VALUES (?, ?)", (iban, (END - timedelta(days=rng.randint(1, 9))).isoformat()))
 
 
 if __name__ == "__main__":
     DATABASE.unlink(missing_ok=True)
     built = build()
-    for table in ("customers", "accounts", "cards", "transactions", "loans"):
+    for table in ("customers", "accounts", "cards", "transactions", "loans", "problems", "tickets"):
         print(table, built.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
     built.close()

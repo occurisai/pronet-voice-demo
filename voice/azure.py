@@ -19,7 +19,7 @@ from .speech import TextToSpeech, fixed_parts, sentences
 
 VOICE = "ur-PK-UzmaNeural"  # also reads English
 REST = 60  # seconds without Azure after a failure, so a caller doesn't wait for it on every reply
-SMALL_NUMBERS = {("en", text) for text in ("one", "two", "three", "four digits")}  # menus, not customer data
+SMALL_NUMBERS = {("en", text) for text in ("one", "two", "three", "four", "five", "four digits")}  # menus, not customer data
 
 
 class AzureFailed(Exception):
@@ -35,9 +35,11 @@ def load_env(file: Path = Path(__file__).parents[1] / ".env") -> None:
                 os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
 
 
-def ssml(segments: list[Segment]) -> str:
+def ssml(segments: list[Segment], slow: bool = False) -> str:
     """One request for the whole reply, so it sounds like one person. Numbers are English words, as everywhere else."""
     text = escape(" ".join(s.spoken for s in segments))
+    if slow:
+        text = f'<prosody rate="-20%">{text}</prosody>'
     return ('<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
             f'xml:lang="{VOICE[:5]}"><voice name="{VOICE}">{text}</voice></speak>')
 
@@ -98,9 +100,9 @@ class AzureVoice:
         self._used, self._lock = 0, threading.Lock()
         self._rest_until, self._problem = 0.0, ""
 
-    def speak(self, segments: list[Segment]) -> tuple[bytes, dict]:
+    def speak(self, segments: list[Segment], slow: bool = False) -> tuple[bytes, dict]:
         segments = join(segments)
-        body = ssml(segments)
+        body = ssml(segments, slow)
         if body in self._kept:
             return self._kept[body], {"voice": "azure", "characters": 0, "characters_since_start": self._used}
         problem = "" if self._key and self._region else "no_key"
@@ -113,7 +115,7 @@ class AzureVoice:
                 self._problem = problem = str(e)
                 self._rest_until = time.monotonic() + REST
         if problem:
-            audio, details = self._backup.speak(segments)
+            audio, details = self._backup.speak(segments, slow)
             return audio, {**details, "fallback": f"azure_{problem}"}
         characters = len(re.sub(r"<[^>]*>", "", body))
         with self._lock:

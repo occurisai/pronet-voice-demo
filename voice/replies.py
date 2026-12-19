@@ -4,8 +4,8 @@ Each segment has two forms made from the same value: spoken ("one lakh eighty-fo
 rupees") and display ("Rs 1,84,000"). Numbers are English also inside Urdu replies, because most
 callers follow them better. Code puts them in, never an engine.
 
-Urdu segments also have Roman Urdu for screens that can't show right-to-left text. Both versions
-of a line keep their {values} in the same order.
+Urdu segments also have Roman Urdu for screens that can't show right-to-left text. The Urdu and
+Roman Urdu of a line keep their {values} in the same order.
 """
 from __future__ import annotations
 
@@ -37,13 +37,28 @@ REPLIES = {
         "ur": "معاف کیجیے، دوبارہ بتائیے؟",
         "roman": "Maaf kijiye, dobara bataiye?",
     },
+    "which_card": {
+        "en": "Sorry, do you want to block your card, get a new card, or something else?",
+        "ur": "معاف کیجیے، کیا آپ کارڈ بلاک کروانا چاہتے ہیں، نیا کارڈ چاہتے ہیں، یا کچھ اور؟",
+        "roman": "Maaf kijiye, kya aap card block karwana chahte hain, naya card chahte hain, ya kuch aur?",
+    },
+    "which_money": {
+        "en": "Sorry, do you want your balance, your recent transactions, or something else?",
+        "ur": "معاف کیجیے، کیا آپ بیلنس جاننا چاہتے ہیں، ٹرانزیکشنز، یا کچھ اور؟",
+        "roman": "Maaf kijiye, kya aap balance jaanna chahte hain, transactions, ya kuch aur?",
+    },
+    "say_again_shortly": {
+        "en": "Please say it in a few words, such as my balance, or new card.",
+        "ur": "براہ کرم چند لفظوں میں بتائیں، جیسے میرا بیلنس، یا نیا کارڈ۔",
+        "roman": "Barah-e-karam chand lafzon mein batayein, jaise mera balance, ya naya card.",
+    },
     "menu": {
-        "en": "I can help with your balance, your recent transactions, or blocking your card. Tell me which one, "
-              "or press {one} for balance, {two} for recent transactions, {three} to block your card.",
-        "ur": "میں بیلنس، حالیہ ٹرانزیکشنز، یا کارڈ بلاک کرنے میں مدد کر سکتی ہوں۔ بول کر بتائیں، یا "
-              "بیلنس کے لیے {one} دبائیں، ٹرانزیکشنز کے لیے {two}، اور کارڈ بلاک کرنے کے لیے {three}۔",
-        "roman": "Main balance, haaliya transactions, ya card block karne mein madad kar sakti hoon. Bol kar batayein, ya "
-                 "balance ke liye {one} dabayein, transactions ke liye {two}, aur card block karne ke liye {three}.",
+        "en": "Tell me what you need, or press {one} for your balance, {two} for recent transactions, {three} to block "
+              "your card, {four} for a new card, or {five} for an agent.",
+        "ur": "بول کر بتائیں، یا بیلنس کے لیے {one} دبائیں، حالیہ ٹرانزیکشنز کے لیے {two}، کارڈ بلاک کرنے کے لیے {three}، "
+              "نئے کارڈ کے لیے {four}، اور نمائندے کے لیے {five}۔",
+        "roman": "Bol kar batayein, ya balance ke liye {one} dabayein, haaliya transactions ke liye {two}, card block karne "
+                 "ke liye {three}, naye card ke liye {four}, aur numainde ke liye {five}.",
     },
     "reassure": {
         "en": "Don't worry, I'm here to block your card right away.",
@@ -138,6 +153,11 @@ REPLIES = {
         "ur": "نئے کارڈ کی درخواست درج ہو گئی ہے۔ ٹکٹ نمبر {reference} ہے۔",
         "roman": "Naye card ki darkhwast darj ho gayi hai. Ticket number {reference} hai.",
     },
+    "already_requested": {
+        "en": "Your request for a new card is already logged. Your ticket is {reference}.",
+        "ur": "نئے کارڈ کی درخواست پہلے ہی درج ہے۔ ٹکٹ نمبر {reference} ہے۔",
+        "roman": "Naye card ki darkhwast pehle hi darj hai. Ticket number {reference} hai.",
+    },
     "offer_transactions": {
         "en": "Would you like to hear your recent transactions too?",
         "ur": "کیا آپ آخری ٹرانزیکشنز بھی سننا چاہیں گے؟",
@@ -157,6 +177,66 @@ REPLIES = {
         "en": "Anything else I can help with?",
         "ur": "کیا میں کسی اور کام میں مدد کر سکتی ہوں؟",
         "roman": "Kya main kisi aur kaam mein madad kar sakti hoon?",
+    },
+    "note_declined_funds": {
+        "en": "I can also see that your card was declined at {place} on {day}, because the balance was too low.",
+        "ur": "ایک اور بات، {day} کو {place} پر آپ کا کارڈ نہیں چلا، کیونکہ بیلنس کم تھا۔",
+        "roman": "Aik aur baat, {day} ko {place} par aap ka card nahi chala, kyunke balance kam tha.",
+    },
+    "note_declined_limit": {
+        "en": "I can also see that your card was declined at {place} on {day}, because the daily limit was reached.",
+        "ur": "ایک اور بات، {day} کو {place} پر آپ کا کارڈ نہیں چلا، کیونکہ روزانہ کی حد پوری ہو گئی تھی۔",
+        "roman": "Aik aur baat, {day} ko {place} par aap ka card nahi chala, kyunke rozana ki had poori ho gayi thi.",
+    },
+    "note_transfer_failed": {
+        "en": "I can also see that your transfer of {amount} on {day} failed. The money is back in your account.",
+        "ur": "ایک اور بات، {day} کو {amount} کا ٹرانسفر مکمل نہیں ہوا۔ رقم آپ کے اکاؤنٹ میں واپس آ گئی ہے۔",
+        "roman": "Aik aur baat, {day} ko {amount} ka transfer mukammal nahi hua. Raqam aap ke account mein wapas aa gayi hai.",
+    },
+    "note_blocked": {
+        "en": "Your card is still blocked since {day}. Would you like me to request a new card for you?",
+        "ur": "آپ کا کارڈ {day} سے بلاک ہے۔ کیا میں آپ کے لیے نئے کارڈ کی درخواست درج کر دوں؟",
+        "roman": "Aap ka card {day} se block hai. Kya main aap ke liye naye card ki darkhwast darj kar doon?",
+    },
+    "ticket_open": {
+        "en": "You made a request on {day} about {topic}. Your ticket {reference} is still in progress.",
+        "ur": "آپ نے {day} کو {topic} کی درخواست کی تھی۔ ٹکٹ {reference} پر کام جاری ہے۔",
+        "roman": "Aap ne {day} ko {topic} ki darkhwast ki thi. Ticket {reference} par kaam jaari hai.",
+    },
+    "ticket_sent": {
+        "en": "You made a request on {day} about {topic}. Your ticket {reference} is complete.",
+        "ur": "آپ نے {day} کو {topic} کی درخواست کی تھی۔ ٹکٹ {reference} مکمل ہو گیا ہے۔",
+        "roman": "Aap ne {day} ko {topic} ki darkhwast ki thi. Ticket {reference} mukammal ho gaya hai.",
+    },
+    "no_tickets": {
+        "en": "You have no open requests.",
+        "ur": "آپ کی کوئی درخواست زیر التوا نہیں ہے۔",
+        "roman": "Aap ki koi darkhwast zer-e-iltiwa nahi hai.",
+    },
+    "only_own": {
+        "en": "I can't share anyone else's account. I can only help with your own, after your PIN. What would you like?",
+        "ur": "میں کسی اور کے اکاؤنٹ کی معلومات نہیں دے سکتی۔ صرف آپ کے اپنے اکاؤنٹ میں مدد کر سکتی ہوں، پن کے بعد۔ بتائیے آپ کیا چاہتے ہیں؟",
+        "roman": "Main kisi aur ke account ki maloomat nahi de sakti. Sirf aap ke apne account mein madad kar sakti hoon, PIN ke baad. Bataiye aap kya chahte hain?",
+    },
+    "slower": {
+        "en": "Of course, I'll speak slowly.",
+        "ur": "جی بالکل، میں آہستہ بولوں گی۔",
+        "roman": "Ji bilkul, main aahista boloon gi.",
+    },
+    "can_repeat": {
+        "en": "You can ask me to repeat anything.",
+        "ur": "آپ مجھ سے کوئی بھی بات دوبارہ سن سکتے ہیں۔",
+        "roman": "Aap mujh se koi bhi baat dobara sun sakte hain.",
+    },
+    "handoff_person": {
+        "en": "Sure, I'm transferring you to an agent.",
+        "ur": "جی ضرور، میں آپ کو نمائندے سے ملا رہی ہوں۔",
+        "roman": "Ji zaroor, main aap ko numainde se mila rahi hoon.",
+    },
+    "handoff_care": {
+        "en": "I understand this is hard. I'm transferring you to an agent right now.",
+        "ur": "میں سمجھ سکتی ہوں کہ یہ مشکل وقت ہے۔ میں ابھی آپ کو نمائندے سے ملا رہی ہوں۔",
+        "roman": "Main samajh sakti hoon ke yeh mushkil waqt hai. Main abhi aap ko numainde se mila rahi hoon.",
     },
     "goodbye": {
         "en": "Thank you for calling. Goodbye.",
@@ -181,6 +261,12 @@ REPLIES = {
         "roman": "Maazrat, main tasdeeq nahi kar saki ke aap ka card block hua hai. Isay block na samjhein. "
                  "Main aap ko numainde se mila rahi hoon.",
     },
+}
+
+
+TOPICS = {  # what a ticket is about: English, Urdu, Roman Urdu
+    "replacement card": ("a new card", "نئے کارڈ", "naye card"),
+    "wrong charge": ("a wrong charge", "غلط کٹوتی", "ghalat katauti"),
 }
 
 
@@ -306,6 +392,14 @@ class Speaker:
     def money(self, rupees: int) -> Segment:
         return Segment("en", f"{number_words(rupees, self.number_style)} rupee{'' if abs(rupees) == 1 else 's'}",
                        f"Rs {number_digits(rupees, self.number_style)}")
+
+    def day(self, iso: str) -> Segment:
+        _, month, day = map(int, iso.split("-"))
+        return Segment("en", f"{number_words(day)} {calendar.month_name[month]}", f"{day} {calendar.month_abbr[month]}")
+
+    def topic(self, summary: str, language: str) -> Segment:
+        en, ur, roman = TOPICS[summary]
+        return Segment("en", en) if language == "en" else Segment("ur", ur, roman=roman)
 
     def transactions(self, rows: list[Transaction], language: str) -> list[Segment]:
         """One sentence each. Only money coming in is marked, because most entries are spending."""

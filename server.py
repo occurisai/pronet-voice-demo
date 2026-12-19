@@ -24,11 +24,13 @@ from pydantic import BaseModel, Field
 from bank.mock import MockBank
 from voice.azure import AzureVoice, load_env
 from voice.engines import Barrier, IntentEngine, make_engine
+from voice.care import Sound, measure
+from voice.features import Features, load_features
 from voice.meaning import MeaningEngine
 from voice.orchestrator import Call, CallBusy, CallEnded, Event, Orchestrator, Step
 from voice.redactor import Redactor
 from voice.replies import Segment, Speaker, plain
-from voice.speech import MmsVoice, SpeechToText, TextToSpeech, Whisper
+from voice.speech import MmsVoice, SpeechToText, TextToSpeech, Whisper, decode
 
 MAX_CALLS = 500
 MAX_RECORDING = 2_000_000  # bytes, over a minute of speech
@@ -45,6 +47,7 @@ class Voice:
 class Start(BaseModel):
     caller_number: str = Field(pattern=r"^03[0-9]{9}$")
     speak: bool = False  # include audio in the answer
+    elderly: bool = False  # slower speech and more patience
 
 
 class Turn(BaseModel):
@@ -57,11 +60,14 @@ class Keypad(BaseModel):
     speak: bool = False
 
 
-def build_orchestrator(bank: MockBank, engine: IntentEngine | None = None) -> Orchestrator:
+def build_orchestrator(bank: MockBank, engine: IntentEngine | None = None,
+                       features: Features | None = None) -> Orchestrator:
+    features = features or load_features()
     speaker = Speaker(bank_name=os.getenv("BANK_NAME") or "Demo Bank",
                       agent_name=os.getenv("AGENT_NAME") or "Ayesha",
                       number_style=os.getenv("NUMBER_STYLE") or "lakh")
-    return Orchestrator(bank, Barrier(Redactor(bank.customer_names()), engine or make_engine()), speaker)
+    return Orchestrator(bank, Barrier(Redactor(bank.customer_names()), engine or make_engine(), features.several_requests),
+                        speaker, features)
 
 
 def view(call: Call, event: Event, voice: Voice | None = None) -> dict:
@@ -77,7 +83,7 @@ def say_aloud(call: Call, segments: list[Segment], tts: TextToSpeech) -> str | N
     """A WAV file in base64. Without it the page still shows the text."""
     started = time.perf_counter()
     try:
-        audio, details = tts.speak(segments)
+        audio, details = tts.speak(segments, call.slow)
     except Exception as e:  # noqa: BLE001 - a broken voice must not end the call
         call.log("error", error=f"text_to_speech:{type(e).__name__}")
         return None
@@ -96,6 +102,13 @@ def listen(call: Call, recording: bytes, stt: SpeechToText) -> list[str]:
         return []
     call.log("speech_to_text", ms=round((time.perf_counter() - started) * 1000))
     return [text[:500] for text in readings]
+
+
+def sound_of(recording: bytes) -> Sound | None:
+    try:
+        return measure(decode(recording))
+    except Exception:  # noqa: BLE001 - only a hint, so the call goes on without it
+        return None
 
 
 def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str | None = None) -> StreamingResponse:
@@ -147,11 +160,12 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
 
     @app.get("/health")
     def health():
-        return {"ok": True, "voice": voice is not None}
+        return {"ok": True, "voice": voice is not None, "ready": agent.features.ready,
+                "accessibility": agent.features.accessibility}
 
     @app.post("/calls", status_code=201)
     def start(body: Start):
-        call, reply = agent.start(body.caller_number)
+        call, reply = agent.start(body.caller_number, body.elderly)
         with calls_lock:
             while len(calls) >= MAX_CALLS:
                 calls.pop(next(iter(calls)))
@@ -179,6 +193,8 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
             if call.step is Step.ended:
                 raise CallEnded
             readings = listen(call, bytes(recording), voice.stt)
+            if readings:
+                agent.hear(call, sound_of(bytes(recording)))
             return stream(call, agent.turn(call, *readings), voice, heard=readings[0] if readings else "")
         return await run_in_threadpool(answer)
 

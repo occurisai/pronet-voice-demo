@@ -43,7 +43,7 @@ class SpeechToText(Protocol):
 
 
 class TextToSpeech(Protocol):
-    def speak(self, segments: list[Segment]) -> tuple[bytes, dict]:
+    def speak(self, segments: list[Segment], slow: bool = False) -> tuple[bytes, dict]:
         """Return one WAV, and details for the trace such as which voice spoke."""
 
 
@@ -76,6 +76,12 @@ def fixed_parts() -> list[tuple[str, str]]:
 def pronounceable(text: str) -> str:
     """The English voice only knows words, so initials are written out: "C B" -> "see bee"."""
     return _INITIALS.sub(lambda m: " ".join(_LETTERS[ch] for ch in m[0]), text)
+
+
+def decode(recording: bytes) -> np.ndarray:
+    """A recording in any common format, as 16 kHz samples."""
+    from faster_whisper import decode_audio
+    return decode_audio(io.BytesIO(recording), sampling_rate=RATE)
 
 
 def stitch(clips: Iterable[tuple[str, np.ndarray]]) -> bytes:
@@ -132,21 +138,24 @@ class MmsVoice:
         voice = REVISIONS[self.MODELS[lang]]
         return hashlib.sha256(f"{voice}|{lang}|{pronounceable(sentence)}".encode()).hexdigest()
 
-    def speak(self, segments: list[Segment]) -> tuple[bytes, dict]:
+    def speak(self, segments: list[Segment], slow: bool = False) -> tuple[bytes, dict]:
         return stitch((s.lang, clip) for s in segments for sentence in sentences(s.spoken)
-                      if (clip := self._clip(s.lang, sentence)).size), {"voice": "mms"}
+                      if (clip := self._clip(s.lang, sentence, slow)).size), {"voice": "mms"}
 
-    def _clip(self, lang: str, sentence: str) -> np.ndarray:
+    def _clip(self, lang: str, sentence: str, slow: bool = False) -> np.ndarray:
+        if slow:
+            return self._synthesize(lang, sentence, 0.8)
         ready = self._ready.get((lang, sentence))
         return self._synthesize(lang, sentence) if ready is None else ready
 
-    def _synthesize(self, lang: str, sentence: str) -> np.ndarray:
+    def _synthesize(self, lang: str, sentence: str, speed: float = 1.0) -> np.ndarray:
         import torch
         tokenizer, model = self._voices[lang]
         inputs = tokenizer(pronounceable(sentence) if lang == "en" else sentence, return_tensors="pt")
         if inputs["input_ids"].shape[-1] < 2:
             return np.zeros(0, dtype=np.float32)
         with self._lock, torch.inference_mode():
+            model.speaking_rate = model.config.speaking_rate * speed
             torch.manual_seed(0)  # the same sentence always sounds the same
             return model(**inputs).waveform[0].numpy()
 
@@ -193,9 +202,8 @@ class Whisper:
         self.readings(np.zeros(RATE, dtype=np.float32))
 
     def transcribe(self, audio: bytes, answer: bool = False) -> list[str]:
-        from faster_whisper import decode_audio
         from faster_whisper.vad import VadOptions, get_speech_timestamps
-        samples = decode_audio(io.BytesIO(audio), sampling_rate=RATE)
+        samples = decode(audio)
         # A low bar, so that a short "haan" isn't thrown away as silence.
         speech = get_speech_timestamps(samples, VadOptions(threshold=0.3, min_speech_duration_ms=60))
         if not speech:

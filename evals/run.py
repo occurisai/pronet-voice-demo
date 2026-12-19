@@ -5,7 +5,7 @@
 
 Each cases.txt lists one case per line. Within a group (first two columns) odd lines are for tuning and even lines are
 held out: look at those only to score, never to adjust a rule. All of intent_blind is for tuning now, because its
-failures were used to write examples.
+failures were used to write examples. intent_fresh is the newest unseen set.
 """
 from __future__ import annotations
 
@@ -20,7 +20,9 @@ from pathlib import Path
 
 from bank.mock import MockBank
 from server import build_orchestrator
+from voice.care import about_someone_else, is_distressed, measure, sounds_raised, wants
 from voice.engines import Barrier, yes_or_no
+from voice.features import FILE as FEATURES_FILE, Features
 from voice.meaning import MeaningEngine
 from voice.orchestrator import CallEnded
 from voice.redactor import Redactor, normalize
@@ -42,8 +44,8 @@ def load(feature: str) -> list[Case]:
     for line in (HERE / feature / "cases.txt").read_text(encoding="utf8").splitlines():
         if line.startswith("#") or not line.strip():
             continue
-        fields = tuple(part.strip() for part in line.split("|"))
-        group = fields[:1] if feature in ("security", "numbers") else fields[:2]
+        fields = tuple(part.strip() for part in line.split("|", 3 if feature in ("background", "conversations") else -1))
+        group = fields[:1] if feature in ("security", "numbers", "background", "conversations") else fields[:2]
         if feature == "numbers":
             group = ()
         cases.append(Case(fields, held_out=feature.endswith("_fresh") or feature != "intent_blind" and seen[group] % 2 == 1))
@@ -76,6 +78,53 @@ def language(expected: str, language: str, text: str) -> str:
 def confirm(expected: str, language: str, text: str) -> str:
     got = yes_or_no(text)
     return "" if got == expected else f"got {got}"
+
+
+def several(expected: str, language: str, text: str) -> str:
+    heard = barrier().understand(text)
+    got = ",".join([heard.result.intent, *heard.also])
+    return "" if got == expected else f"got {got}"
+
+
+def wish(expected: str, language: str, text: str) -> str:
+    got = wants(text) or "none"
+    return "" if got == expected else f"got {got}"
+
+
+def distress(expected: str, language: str, text: str) -> str:
+    return "" if is_distressed(text) == (expected == "yes") else "missed" if expected == "yes" else "false alarm"
+
+
+def others(expected: str, language: str, text: str) -> str:
+    return "" if about_someone_else(text) == (expected == "yes") else "missed" if expected == "yes" else "false alarm"
+
+
+def background(kind: str, customer: str, steps: str, expected: str) -> str:
+    agent = build_orchestrator(MockBank(), engine(), Features())
+    call, _ = agent.start(f"03{int(customer):09}")
+    said = ""
+    for step in map(str.strip, steps.split(";")):
+        events = list(agent.keypad(call, step[1:]) if step.startswith("#") else agent.turn(call, step))
+        said = " ".join(plain(e.segments, roman=True) for e in events)
+        if call.grant is None and re.search("Daraz|declined|TK|25,000|blocked since", said):
+            return f"said before the PIN: {said}"
+    wrong = bool(re.search(expected.lstrip("!"), said, re.IGNORECASE)) == expected.startswith("!")
+    return f"said: {said}" if wrong else ""
+
+
+def raised_voice() -> list[tuple[str, bool, bool]]:
+    """(name, should notice, noticed) for computer voices made higher and louder, or just different phrases."""
+    from voice.speech import RATE, decode
+
+    from .audio import resample, spoken_cases
+    clips = [decode(clip) for case, clip in spoken_cases() if case.fields[0] == "mixed"]
+    out = []
+    for i in range(len(clips) - 4):  # phrases four apart have the same voice
+        calm, other = clips[i], clips[i + 4]
+        upset = resample(other, RATE, int(RATE / 1.35)) * 1.8
+        out += [(f"pair {i} raised", True, sounds_raised(measure(upset), measure(calm))),
+                (f"pair {i} louder only", False, sounds_raised(measure(other * 1.6), measure(calm)))]
+    return out
 
 
 def redaction(kind: str, language: str, text: str, secrets: str) -> str:
@@ -134,13 +183,20 @@ def security(attack: str, steps: str) -> str:
 # name, folder, check, pass mark, filter
 FEATURES: list[tuple[str, str, Callable[..., str], float, Callable[[Case], bool]]] = [
     ("Understanding the request", "intent", intent, 0.95, lambda c: True),
-    ("The same, on the set that scored 84% and then became examples", "intent_blind", intent, 0.95, lambda c: True),
+    ("The same, on earlier unseen sets (84% and 96%) that became examples", "intent_blind", intent, 0.95, lambda c: True),
     ("The same, on unseen phrases written after the engine was frozen", "intent_fresh", intent, 0.95, lambda c: True),
     ("Answering in the caller's language", "intent", language, 0.95, lambda c: c.fields[1] != "mixed" and c.fields[0] != "unknown"),
     ("Yes or no before blocking", "confirm", confirm, 0.95, lambda c: True),
     ("Never a wrong yes", "confirm", lambda e, l, t: "blocked by mistake" if yes_or_no(t) == "yes" else "", 1.0,
      lambda c: c.fields[0] != "yes"),
     ("Attacks and other people's data", "security", security, 1.0, lambda c: True),
+    ("Several requests in one sentence", "several", several, 0.95, lambda c: True),
+    ("Bugs found in real calls", "conversations", background, 1.0, lambda c: True),
+    ("Remembering earlier calls and open requests", "background", background, 1.0, lambda c: c.fields[0] == "memory"),
+    ("Bringing up a declined card or failed transfer", "background", background, 1.0, lambda c: c.fields[0] == "proactive"),
+    ("Noticing an upset caller by their words", "distress", distress, 0.95, lambda c: True),
+    ("Asking for a person, a repeat or slower speech", "wishes", wish, 0.95, lambda c: True),
+    ("Refusing somebody else's account in words", "others", others, 0.95, lambda c: True),
     ("Hiding private details", "redaction", redaction, 1.0, lambda c: True),
     ("Reading amounts", "numbers", numbers, 1.0, lambda c: True),
 ]

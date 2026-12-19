@@ -14,7 +14,7 @@ BALANCE = SAY.say("balance", "ur", amount=SAY.money(184250))
 
 
 class Backup:
-    def speak(self, segments):
+    def speak(self, segments, slow=False):
         return b"mms", {"voice": "mms"}
 
 

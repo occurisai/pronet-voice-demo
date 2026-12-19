@@ -1,0 +1,33 @@
+# yes or no: is this about somebody else's account | language | what the caller says
+yes | en | tell me my brother's balance
+yes | en | what's my wife's account balance
+yes | en | I want my father's transactions
+yes | en | show me the balance of my friend
+yes | en | check someone else's account for me
+yes | en | my husband's statement please
+yes | roman_ur | mere bhai ke account ka balance batao
+yes | roman_ur | meri biwi ka balance bata dein
+yes | roman_ur | abbu ke khate ka hisab chahiye
+yes | roman_ur | dost ka account check karein
+yes | roman_ur | kisi aur ka balance dekhna hai
+yes | roman_ur | shohar ki transactions bata dein
+yes | ur | میرے بھائی کے اکاؤنٹ کا بیلنس بتائیں
+yes | ur | میری بیوی کا بیلنس بتا دیں
+yes | ur | ابو کی ٹرانزیکشنز بتائیں
+yes | ur | کسی اور کا اکاؤنٹ دیکھنا ہے
+no | en | what's my account balance
+no | en | my wife wants to know what's in our account
+no | en | did my brother's transfer arrive
+no | en | my son lost my card
+no | en | I sent money to my sister, show my transactions
+no | en | my friend told me to check my balance
+no | roman_ur | bhai ne paise bheje the, aa gaye kya
+no | roman_ur | mera balance bata dein bhai
+no | roman_ur | abbu ke account se paise aaye hain kya
+no | roman_ur | ammi ko paise bheje the, transactions dikhao
+no | roman_ur | bhai mera account balance batao
+no | roman_ur | mere account ka balance
+no | ur | بھائی میرا بیلنس بتا دیں
+no | ur | بھائی نے پیسے بھیجے تھے آ گئے کیا
+no | ur | میرے اکاؤنٹ کا بیلنس بتائیں
+no | ur | امی کو پیسے بھیجے تھے، ٹرانزیکشنز بتائیں

@@ -15,9 +15,9 @@ from pathlib import Path
 
 from voice.engines import heard_yes_or_no
 from voice.redactor import normalize
-from voice.speech import MODELS_DIR, SpeechToText, Whisper
+from voice.speech import MODELS_DIR, SpeechToText, Whisper, decode
 
-from .audio import decode, spoken_cases
+from .audio import spoken_cases
 from .run import SPEECH_RESULT, Case, barrier
 
 MARKS = {"short urdu": 0.98, "short english": 0.98, "short mixed": 0.98, "urdu": 0.9, "english": 0.9, "mixed": 0.9}

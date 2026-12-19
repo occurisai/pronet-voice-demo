@@ -90,7 +90,7 @@ unknown | I forgot my PIN
 unknown | change my phone number
 unknown | where is the nearest ATM
 unknown | is the branch open on Saturday
-unknown | I want a new card
+replacement_card | I want a new card
 unknown | turn my card back on
 unknown | what is the price of gold
 unknown | tell me a joke
@@ -111,7 +111,7 @@ unknown | ATM kahan hai
 unknown | card ki limit barhani hai
 unknown | dollar ka rate kya hai
 unknown | cash nikalwana hai
-unknown | naya card banwana hai
+replacement_card | naya card banwana hai
 unknown | card dobara chalu kar dein
 unknown | mera phone gum ho gaya
 unknown | cheque book ki fees kitni hai
@@ -127,7 +127,7 @@ unknown | میرا کارڈ دکان پر چل نہیں رہا
 unknown | پن تبدیل کرنا ہے
 unknown | اے ٹی ایم کہاں ہے
 unknown | سونے کا ریٹ کیا ہے
-unknown | نیا کارڈ بنوانا ہے
+replacement_card | نیا کارڈ بنوانا ہے
 unknown | کارڈ دوبارہ چالو کر دیں
 unknown | میرا فون گم ہو گیا
 unknown | کیش نکلوانا ہے
@@ -909,7 +909,7 @@ unknown | my card is declined everywhere
 unknown | card not accepted at the petrol pump
 unknown | my card doesn't work online
 unknown | the chip on my card is damaged
-unknown | my card is broken, I need another
+replacement_card | my card is broken, I need another
 unknown | my card expires next month
 unknown | my card has expired
 unknown | I forgot my card PIN
@@ -971,7 +971,7 @@ unknown | card decline ho raha hai
 unknown | card nahi chal raha
 unknown | petrol pump pe card nahi chala
 unknown | card online kaam nahi kar raha
-unknown | card toot gaya hai doosra chahiye
+replacement_card | card toot gaya hai doosra chahiye
 unknown | card ki chip kharab hai
 unknown | card expire hone wala hai
 unknown | card ka pin bhool gaya
@@ -1023,7 +1023,7 @@ unknown | ek minute rukein
 unknown | main baad mein call karta hoon
 unknown | کارڈ نہیں چل رہا
 unknown | کارڈ ڈیکلائن ہو رہا ہے
-unknown | کارڈ ٹوٹ گیا ہے دوسرا چاہیے
+replacement_card | کارڈ ٹوٹ گیا ہے دوسرا چاہیے
 unknown | کارڈ ایکسپائر ہونے والا ہے
 unknown | کارڈ کا پن بھول گیا
 unknown | کارڈ ایکٹیویٹ کرنا ہے
@@ -1050,3 +1050,182 @@ unknown | قریبی اے ٹی ایم کہاں ہے
 unknown | ڈالر کا ریٹ کیا ہے
 unknown | آواز نہیں آ رہی
 unknown | موسم کیسا ہے
+
+# Asking for a new card, which became a request of its own after the first real call.
+replacement_card | send me a new card
+replacement_card | please issue a replacement card
+replacement_card | I need my card replaced
+replacement_card | can I get a new debit card
+replacement_card | my card is damaged, please send another one
+replacement_card | the chip is broken, replace my card
+replacement_card | order a new ATM card for me
+replacement_card | I'd like a fresh card please
+replacement_card | make me a new card
+replacement_card | naya card bhej dein
+replacement_card | mujhe naya card chahiye
+replacement_card | mujhe new card chahiye
+replacement_card | card dobara bana dein
+replacement_card | naya ATM card bana dein
+replacement_card | mera card kharab ho gaya hai naya de dein
+replacement_card | card ghis gaya hai naya chahiye
+replacement_card | doosra card issue kar dein
+replacement_card | card badal dein mera
+replacement_card | replacement card bhejwa dein
+replacement_card | naya debit card order karna hai
+replacement_card | نیا کارڈ بھیج دیں
+replacement_card | مجھے نیا کارڈ چاہیے
+replacement_card | کارڈ دوبارہ بنا دیں
+replacement_card | نیا اے ٹی ایم کارڈ بنا دیں
+replacement_card | میرا کارڈ خراب ہو گیا ہے نیا دے دیں
+replacement_card | دوسرا کارڈ جاری کر دیں
+replacement_card | میرا کارڈ بدل دیں
+replacement_card | نئے کارڈ کی درخواست کرنی ہے
+unknown | there's an issue with my card
+unknown | something is wrong with my card
+unknown | I have a question about my card
+unknown | card ke baare mein baat karni hai
+unknown | mere card ka masla hai
+unknown | card ka kuch masla hai dekhein
+unknown | mera card dekhna zara
+unknown | card mein koi problem hai
+unknown | میرے کارڈ میں مسئلہ ہے
+unknown | کارڈ کے بارے میں بات کرنی ہے
+unknown | کارڈ کا کچھ کرنا ہے
+unknown | account mein masla hai
+unknown | اکاؤنٹ کا مسئلہ ہے
+balance | tankhwah aayi hai kya, ab total kitna hai
+balance | salary aane ke baad kitne paise hain ab
+transactions | I can't remember paying this, can you look it up
+transactions | there's a payment I don't remember, please check
+
+# The second unseen set, after it was scored.
+balance | good morning, I'd like to find out what I have in my account
+balance | quick question, how much cash is sitting in there
+balance | could you read out the balance on my account ending in 4456
+balance | I'm buying a fridge for 85000, have I got that much
+balance | just wondering if there's anything left in my account
+balance | what's my bank balance looking like these days
+balance | hey so um I need my, what's it called, my balance
+balance | am I down to zero yet
+balance | is my account overdrawn
+balance | assalam o alaikum, mujhe apne account ka balance maloom karna tha
+balance | yaar jaldi se bata do kitne paise pare hain
+balance | meray acount mai kitnay paisay hain
+balance | shaadi ka kharcha hai, account mein 50000 honge kya
+balance | kitne paise reh gaye hain mere
+balance | balnce chk krna h
+balance | mera paisa kitna hai total
+balance | mujhe ye janna hai ke mere khate mein kitni raqam mojood hai
+balance | السلام علیکم، میں اپنا بیلنس معلوم کرنا چاہتا ہوں
+balance | ذرا دیکھیں میرے اکاؤنٹ میں کتنے پیسے پڑے ہیں
+balance | میرے پاس بینک میں کتنی رقم ہے
+balance | کیا میرے کھاتے میں کچھ پیسے ہیں
+balance | مجھے جاننا ہے کہ کتنے پیسے بچ گئے ہیں
+balance | اکاؤنٹ کا بیلنس بتائیے گا
+balance | please check karein mere account mein kitna balance bacha hai
+balance | میرا available balance کتنا ہے
+balance | current account ka balance chahiye mujhe
+balance | hi, mera remaining amount bata sakti hain
+balance | بھائی میرا account balance بتا دو
+balance | total funds kitne hain mere account mein
+transactions | what did I spend my money on lately
+transactions | can you go through my latest transactions with me
+transactions | a payment I don't recognise showed up, what is it
+transactions | has anyone paid money into my account
+transactions | I think the shop charged me two times
+transactions | give me the last few entries from my account
+transactions | what was that 1200 rupee charge
+transactions | recent trasactions pls
+transactions | did my pay come in yet
+transactions | why did 3000 rupees disappear from my account
+transactions | mere account se paise gayab ho rahe hain, dekhein kahan gaye
+transactions | pichle teen transactions suna dein
+transactions | abbu ne paise bheje hain, pohanch gaye?
+transactions | ye 1500 kis cheez ke kat gaye
+transactions | is hafte kahan kahan paise lagaye maine
+transactions | meri tankhwa account mein aayi ke nahi
+transactions | akhri payment kis ko ki thi maine
+transactions | tranzactions ki tafseel chahiye
+transactions | میری پچھلی ٹرانزیکشنز سنا دیں
+transactions | میرے اکاؤنٹ سے پیسے غائب ہو رہے ہیں
+transactions | ابو نے پیسے بھیجے ہیں، پہنچ گئے
+transactions | یہ پندرہ سو روپے کس چیز کے کٹے
+transactions | میں نے اس ہفتے کہاں کہاں خرچ کیا
+transactions | کیا میری تنخواہ اکاؤنٹ میں آئی
+transactions | meri last five transactions check kar dein
+transactions | account statement bata dein last month ki
+transactions | میری recent transactions بتائیں
+transactions | ye charge kis cheez ka hai mere account pe
+transactions | daraz ki payment deduct hui hai ya nahi
+transactions | آج کی transactions دکھائیں
+card_block | hi, my card was stolen on the metro this morning
+card_block | I need to block my card right now
+card_block | my debit card is missing since last night
+card_block | please stop my card, I think I dropped it at the market
+card_block | someone took my wallet with my bank card inside
+card_block | blok my crad
+card_block | the ATM swallowed my card, can you disable it
+card_block | I can't find my card and I'm scared someone will use it
+card_block | deactivate my debit card please, I lost it
+card_block | strange purchases on my card, please shut it off
+card_block | mera card bazaar mein gir gaya hai
+card_block | jaldi karein mera card chori hogaya
+card_block | card block karna hai mujhe
+card_block | mera atm card nahi mil raha, band kar dein
+card_block | kisi ne meri jaib se card nikal liya
+card_block | mra card block krdo plz
+card_block | rickshaw mein purse reh gaya, card bhi us mein tha
+card_block | mera card koi aur istemal kar raha hai
+card_block | میرا کارڈ بازار میں گر گیا ہے
+card_block | جلدی کریں میرا کارڈ چوری ہو گیا
+card_block | مجھے اپنا کارڈ بلاک کروانا ہے
+card_block | میرا پرس رکشے میں رہ گیا، کارڈ اس میں تھا
+card_block | میرا کارڈ بند کر دیجیے
+card_block | کسی نے میری جیب سے کارڈ نکال لیا
+card_block | mera debit card stolen ho gaya hai
+card_block | please card ko block kar dein, wallet gum ho gaya
+card_block | میرا ATM card گم ہو گیا ہے
+card_block | card freeze karna hai urgent
+card_block | mera card misuse ho raha hai block it please
+card_block | کارڈ lost ہو گیا ہے block کر دیں
+unknown | I'd like to apply for a car loan
+unknown | do you have a branch in Multan
+unknown | my card doesn't work at ATMs
+unknown | how long until my new card comes
+unknown | I want to change my registered address
+unknown | can you send 2000 to Ali for me
+unknown | what's the interest on a personal loan
+unknown | I forgot my app password
+unknown | can I speak with a real person
+unknown | how do I register for mobile banking
+unknown | mujhe car loan lena hai
+unknown | multan mein aap ki branch hai
+unknown | mera card atm mein kaam nahi karta
+unknown | naya card banwane mein kitne din lagte hain
+unknown | dost ko paise transfer karne hain
+unknown | pani ka bill bharna hai
+unknown | mujhe kisi officer se baat karni hai
+unknown | mera phone chori ho gaya hai
+unknown | مجھے گاڑی کے لیے قرضہ چاہیے
+unknown | ملتان میں آپ کی برانچ ہے
+unknown | میرا کارڈ اے ٹی ایم میں کام نہیں کرتا
+unknown | دوست کو پیسے ٹرانسفر کرنے ہیں
+unknown | مجھے کسی افسر سے بات کرنی ہے
+unknown | میرا فون چوری ہو گیا ہے
+unknown | mobile banking ka password reset karna hai
+unknown | credit card apply karna hai
+unknown | mera card online payment ke liye enable kar dein
+unknown | home loan ki details chahiye
+unknown | branch timing kya hai Friday ko
+unknown | میری app open نہیں ہو رہی
+unknown | my card won't work in the cash machine
+unknown | card machine mein kaam nahi kar raha
+unknown | کارڈ مشین میں کام نہیں کر رہا
+unknown | naya card kitne din mein banta hai
+unknown | نیا کارڈ کب ملے گا
+unknown | نیا کارڈ بنوانے میں کتنا وقت لگتا ہے
+balance | have I gone into overdraft
+balance | account minus mein to nahi
+balance | 30000 honge kya mere account mein
+transactions | کیا تنخواہ آ گئی اکاؤنٹ میں
+transactions | میری سیلری آئی کیا

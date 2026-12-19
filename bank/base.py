@@ -67,9 +67,34 @@ class CardBlock:
     reference: str
 
 
+@dataclass(frozen=True)
+class Ticket:
+    reference: str
+    summary: str  # "replacement card" or "wrong charge"
+    status: str  # "open" or "sent"
+    opened: str  # ISO
+
+
+@dataclass(frozen=True)
+class Problem:
+    kind: str  # "declined_funds", "declined_limit" or "transfer_failed"
+    date: str  # ISO
+    where: str  # a shop or a bank, "" if not known
+    amount: int
+
+
+@dataclass(frozen=True)
+class Background:
+    """What the bank already knows that could matter to this call."""
+    problem: Problem | None  # the newest one
+    tickets: tuple[Ticket, ...]  # newest first
+    blocked_on: str | None  # when the caller blocked the card in an earlier call, if it's still blocked
+
+
 class BankAdapter(Protocol):
     def verify_pin(self, caller_number: str, pin: str) -> Grant: ...
     def get_balance(self, token: str, account: str) -> int: ...
     def list_transactions(self, token: str, account: str, limit: int = 3) -> list[Transaction]: ...
     def block_card(self, token: str, account: str, idempotency_key: str) -> CardBlock: ...
     def create_ticket(self, token: str, account: str, summary: str) -> str: ...
+    def get_background(self, token: str, account: str) -> Background: ...

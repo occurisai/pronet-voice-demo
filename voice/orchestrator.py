@@ -2,6 +2,9 @@
 
 greeting -> request -> keypad PIN -> answer -> suggest next step -> anything else? -> goodbye
 
+One sentence can hold several requests, which are answered in turn. After the first answer the agent may mention one thing
+the bank already knows, such as a declined card. Upset callers and callers who ask for a person go to a person.
+
 A turn is a stream of events: a "filler" line first if the bank has to be asked, so the caller
 isn't left in silence while the lookup runs, then exactly one "reply".
 """
@@ -18,14 +21,17 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
-from bank.base import BankAdapter, BankUnavailable, Grant, PinLocked, SessionExpired, WrongPin
+from bank.base import Background, BankAdapter, BankUnavailable, Grant, PinLocked, SessionExpired, Ticket, WrongPin
 
-from .engines import Barrier, heard_yes_or_no, is_goodbye, is_urgent
+from .care import Sound, about_someone_else, is_distressed, sounds_raised, wants
+from .engines import Barrier, RulesEngine, about, heard_yes_or_no, is_goodbye, is_urgent, language_of
+from .features import Features
 from .replies import Segment, Speaker, code, join, number
 
 audit = logging.getLogger("audit")
 MIN_CONFIDENCE = 0.6
-MENU = {"1": "balance", "2": "transactions", "3": "card_block"}
+MENU = {"1": "balance", "2": "transactions", "3": "card_block", "4": "replacement_card"}
+PERSON_KEY = "5"
 NEXT_STEP = {"balance": "transactions", "transactions": "balance", "card_block": "replacement_card"}
 
 
@@ -69,6 +75,14 @@ class Call:
     grant: Grant | None = field(default=None, repr=False)
     unclear: int = 0
     filler_said: bool = False  # once per turn
+    queue: list[str] = field(default_factory=list)  # requests from the same sentence still to answer
+    background: Background | None = field(default=None, repr=False)  # read once, after the PIN
+    noted: bool = False  # the agent mentions what it knows once per call
+    distressed: bool = False
+    usual: Sound | None = None  # how the caller sounded at first
+    slow: bool = False
+    elderly: bool = False
+    last: list[Segment] = field(default_factory=list, repr=False)  # to say again when asked
     trace: list[dict] = field(default_factory=list, repr=False)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
@@ -81,14 +95,31 @@ class Call:
 
 
 class Orchestrator:
-    def __init__(self, bank: BankAdapter, barrier: Barrier, speaker: Speaker = Speaker()):
-        self._bank, self._barrier, self._speaker = bank, barrier, speaker
+    def __init__(self, bank: BankAdapter, barrier: Barrier, speaker: Speaker = Speaker(),
+                 features: Features = Features()):
+        self._bank, self._barrier, self._speaker, self.features = bank, barrier, speaker, features
 
-    def start(self, caller_number: str) -> tuple[Call, Reply]:
-        call = Call(caller_number)
-        call.log("call_started", caller=f"***{caller_number[-4:]}")
+    def start(self, caller_number: str, elderly: bool = False) -> tuple[Call, Reply]:
+        elderly = elderly and self.features.accessibility
+        call = Call(caller_number, elderly=elderly, slow=elderly)
+        call.log("call_started", caller=f"***{caller_number[-4:]}", **({"elderly": True} if elderly else {}))
         call.log("reply", template="greeting")
-        return call, self._speaker.greeting()
+        call.last = self._speaker.greeting()
+        if elderly:
+            call.language = "ur"
+            call.last = join([*call.last[:-1], *self._reply(call, "can_repeat")]) + call.last[-1:]
+            call.language = "en"
+        return call, call.last
+
+    def hear(self, call: Call, sound: Sound | None) -> None:
+        """A rough guess from the sound of the voice. It only makes the agent hand over sooner."""
+        if not self.features.distress or sound is None:
+            return
+        if call.usual is None:
+            call.usual = sound
+        elif sounds_raised(sound, call.usual) and not call.distressed:
+            call.distressed = True
+            call.log("distress", heard_in="voice (heuristic)")
 
     def turn(self, call: Call, *readings: str) -> Iterator[Event]:
         """What the caller said. Speech can have several possible transcripts, most likely first."""
@@ -104,18 +135,33 @@ class Orchestrator:
             # Anything said here may be a PIN, so it goes nowhere.
             call.log("speech_ignored", reason="waiting_for_keypad_pin")
             return self._reply(call, "ask_pin")
+        self._follow_language(call, readings[0])
         if call.step is Step.confirm_block:
-            return (yield from self._confirmed(call, heard_yes_or_no(readings)))
+            answer = heard_yes_or_no(readings)
+            if answer == "unclear" and (care := self._care(call, readings, sure=False)):
+                return care
+            return (yield from self._confirmed(call, answer))
 
         heard = self._barrier.understand_any(readings)
         text = readings[0]
         result = heard.result
         call.log("understood", engine=heard.engine, sent_to_engine=heard.sent, **result.model_dump(),
                  **({"problem": heard.problem} if heard.problem else {}))
-        if result.intent != "unknown" and result.confidence >= MIN_CONFIDENCE:
-            if result.language != "en" or len(text.split()) > 2:  # Urdu speakers also say just "balance"
-                call.language = result.language
+        if about_someone_else(text):
+            call.offer, call.step = None, Step.request
+            return self._reply(call, "only_own")
+        known = result.intent != "unknown" and result.confidence >= MIN_CONFIDENCE
+        if known and call.offer and heard_yes_or_no(readings, strict=False) != "unclear":
+            # "Yes, I would like to know" answers the offer. A guess from its meaning must not turn it into a new request.
+            known = RulesEngine().classify(heard.sent)["intent"] != "unknown"
+        if care := self._care(call, readings, sure=known and result.confidence >= 0.7,
+                              blocking=known and result.intent == "card_block"):
+            return care
+        if known:
             urgent = result.intent == "card_block" and is_urgent(heard.sent)
+            call.queue = list(heard.also)
+            if heard.also:
+                call.log("several_requests", requests=", ".join([result.intent, *heard.also]))
             return (yield from self._serve(call, result.intent, urgent))
         if any(map(is_goodbye, readings)):
             return self._end(call, "goodbye", "completed")
@@ -132,13 +178,20 @@ class Orchestrator:
                 return self._reply(call, "ask_request")
             if answer == "no":
                 return self._reply(call, "anything_else") if offer else self._end(call, "goodbye", "completed")
-        elif result.language != "en":
-            call.language = result.language
-        return self._not_understood(call)
+        return self._not_understood(call, about(heard.sent))
+
+    @staticmethod
+    def _follow_language(call: Call, text: str) -> None:
+        """Answer in the language of the caller's last words. Urdu speakers also say just "balance" or "yes please"."""
+        language = language_of(text)
+        if text.strip() and (language != "en" or len(text.split()) > 2):
+            call.language = language
 
     def _keypad(self, call: Call, digits: str) -> Steps:
         if call.step is Step.menu:
-            call.log("menu", choice=MENU.get(digits, "invalid"))
+            call.log("menu", choice="person" if digits == PERSON_KEY else MENU.get(digits, "invalid"))
+            if digits == PERSON_KEY:
+                return self._end(call, "handoff_person", "handoff")
             if digits in MENU:
                 return (yield from self._serve(call, MENU[digits]))
             return self._not_understood(call)
@@ -175,6 +228,8 @@ class Orchestrator:
             return calm + self._confirm_block(call)
         token, account = call.grant.token, call.grant.account
         yield from self._filler(call)
+        if call.background is None and (self.features.memory or self.features.proactive):
+            call.background = self._bank.get_background(token, account)
         if intent == "balance":
             answer = []
             for a in call.grant.accounts:
@@ -195,11 +250,23 @@ class Orchestrator:
                                      count=number(len(rows), "transactions" if len(rows) > 1 else "transaction"))
             else:
                 answer = self._reply(call, "no_transactions")
+        elif intent == "ticket_status":
+            call.background = self._bank.get_background(token, account)  # this call may have added one
+            call.noted = True
+            answer = [part for t in call.background.tickets for part in self._ticket(call, t)]
+            answer = answer or self._reply(call, "no_tickets")
+        elif waiting := self._waiting_for_card(token, account):
+            answer = self._reply(call, "already_requested", reference=code(waiting))
         else:
             reference = self._bank.create_ticket(token, account, "replacement card")
             call.log("bank", operation="create_ticket", result="ok", reference=reference)
             answer = self._reply(call, "replacement_card", reference=code(reference))
-        return self._answered(call, answer)
+        return (yield from self._answered(call, answer))
+
+    def _waiting_for_card(self, token: str, account: str) -> str | None:
+        """The ticket of a new card that was already asked for, in this call or an earlier one."""
+        tickets = self._bank.get_background(token, account).tickets
+        return next((t.reference for t in tickets if t.summary == "replacement card" and t.status == "open"), None)
 
     def _confirmed(self, call: Call, answer: str) -> Steps:
         call.log("confirmation", answer=answer)
@@ -209,8 +276,11 @@ class Orchestrator:
         call.unclear = 0
         if answer == "yes":
             return (yield from self._block_card(call))
+        answer = self._reply(call, "not_blocked")
+        if call.queue:
+            return answer + (yield from self._serve(call, call.queue.pop(0)))
         call.step, call.intent = Step.anything_else, None
-        return self._reply(call, "not_blocked") + self._reply(call, "anything_else")
+        return answer + self._reply(call, "anything_else")
 
     def _confirm_block(self, call: Call) -> Reply:
         call.step = Step.confirm_block
@@ -228,8 +298,8 @@ class Orchestrator:
             call.log("bank", operation="block_card", result="failed", error=type(e).__name__)
             return self._end(call, "block_not_confirmed", "handoff")
         call.log("bank", operation="block_card", result="ok", card=f"***{done.card_last4}", reference=done.reference)
-        return self._answered(call, self._reply(call, "card_blocked", last4=code(done.card_last4),
-                                                reference=code(done.reference)))
+        return (yield from self._answered(call, self._reply(call, "card_blocked", last4=code(done.card_last4),
+                                                            reference=code(done.reference))))
 
     # ---- helpers
 
@@ -255,6 +325,7 @@ class Orchestrator:
                 reply = self._end(call, "handoff", "handoff")
         finally:
             call.lock.release()
+        call.last = [] if call.step is Step.ended else join(reply)
         yield Event("reply", join(reply))
 
     def _filler(self, call: Call) -> Iterator[Event]:
@@ -263,19 +334,74 @@ class Orchestrator:
             call.log("filler", language=call.language)
             yield Event("filler", self._speaker.say("filler", call.language))
 
-    def _not_understood(self, call: Call) -> Reply:
-        """Ask again, then rephrase and offer the keypad, then hand over to a person."""
+    def _not_understood(self, call: Call, topic: str = "") -> Reply:
+        """Ask again about the nearest thing, then rephrase and offer the keypad, then hand over to a person."""
         call.unclear += 1
+        if call.distressed and call.unclear == 2:
+            return self._end(call, "handoff_care", "handoff")
         if call.unclear == 1:
-            return self._reply(call, "say_again")
-        if call.unclear == 2:
+            return self._reply(call, f"which_{topic}" if topic else "say_again")
+        if call.elderly and call.unclear == 2:
+            return self._reply(call, "say_again_shortly")
+        if call.unclear == 2 + call.elderly:
             call.step = Step.menu
-            return self._reply(call, "menu", one=number(1), two=number(2), three=number(3))
+            return self._reply(call, "menu", one=number(1), two=number(2), three=number(3),
+                               four=number(4), five=number(5))
         return self._end(call, "handoff", "handoff")
 
-    def _answered(self, call: Call, answer: Reply) -> Reply:
-        """Suggest one useful next step that this call hasn't covered, or ask what else."""
-        call.done.add(call.intent)
+    def _care(self, call: Call, readings: list[str], sure: bool, blocking: bool = False) -> Reply | None:
+        """A caller who is upset or wants a person, or wants something again or slower. None if it's neither."""
+        if self.features.distress and any(map(is_distressed, readings)):
+            if not call.distressed:
+                call.log("distress", heard_in="words")
+            call.distressed = True
+            if not blocking and call.step is not Step.confirm_block:  # a lost card is blocked first, then a person takes over
+                return self._end(call, "handoff_care", "handoff")
+        if not self.features.accessibility or sure:
+            return None
+        wish = next((w for w in map(wants, readings) if w), "")
+        if not wish:
+            return None
+        call.log("wish", wish=wish)
+        if wish == "person":
+            return self._end(call, "handoff_person", "handoff")
+        if wish == "slower":
+            call.slow = True
+            return self._reply(call, "slower") + call.last
+        return call.last
+
+    def _ticket(self, call: Call, ticket: Ticket) -> Reply:
+        return self._reply(call, f"ticket_{ticket.status}", day=self._speaker.day(ticket.opened),
+                           topic=self._speaker.topic(ticket.summary, call.language), reference=code(ticket.reference))
+
+    def _note(self, call: Call) -> Reply:
+        """The one thing the bank knows that helps most: a recent problem, an open request, or a card still blocked."""
+        known, call.noted = call.background, True
+        if self.features.proactive and (problem := known.problem):
+            day = self._speaker.day(problem.date)
+            if problem.kind == "transfer_failed":
+                return self._reply(call, "note_transfer_failed", day=day, amount=self._speaker.money(problem.amount))
+            return self._reply(call, f"note_{problem.kind}", day=day, place=Segment("en", problem.where))
+        if self.features.memory and (open_ticket := next((t for t in known.tickets if t.status == "open"), None)):
+            return self._ticket(call, open_ticket)
+        if self.features.memory and known.blocked_on and not any(t.summary == "replacement card" for t in known.tickets):
+            call.offer = "replacement_card"
+            return self._reply(call, "note_blocked", day=self._speaker.day(known.blocked_on))
+        return []
+
+    def _answered(self, call: Call, answer: Reply) -> Steps:
+        """Go on with the caller's next request, mention what the bank knows, or suggest one useful next step."""
+        served = call.intent
+        call.done.add(served)
+        if call.queue:
+            return answer + (yield from self._serve(call, call.queue.pop(0)))
+        if call.distressed:
+            return answer + self._end(call, "handoff_care", "handoff")
+        if call.background and not call.noted and served in ("balance", "transactions"):
+            answer += self._note(call)
+            if call.offer:
+                call.step, call.intent = Step.anything_else, None
+                return answer
         suggestion = NEXT_STEP.get(call.intent)
         call.step, call.intent = Step.anything_else, None
         call.offer = suggestion if suggestion not in call.done else None

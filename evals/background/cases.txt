@@ -1,0 +1,28 @@
+# memory or proactive | customer | what the caller does, steps separated by ; #1234 is the keypad | what the last answer must match, or !pattern for must not
+# Before the PIN nothing the bank knows may be mentioned. Every case also checks that.
+proactive | 10 | what is my balance; #9356 | 73,820.*declined at Daraz on 18 Dec.*too low
+proactive | 10 | mera balance bata dein; #9356 | Daraz par aap ka card nahi chala.*balance kam tha
+proactive | 10 | میرا بیلنس بتا دیں; #9356 | Daraz.*nahi chala
+proactive | 10 | recent transactions please; #9356 | declined at Daraz
+proactive | 9 | what's my balance; #6471 | 2,64,900.*transfer of Rs 25,000 on 18 Dec failed
+proactive | 9 | aakhri transactions; #6471 | Rs 25,000 ka transfer mukammal nahi hua.*wapas
+proactive | 10 | balance; #9356; show my recent transactions | !declined
+proactive | 9 | balance; #6471; haan | !25,000 ka transfer
+proactive | 1 | what is my balance; #4821 | !declined|failed|ticket
+proactive | 10 | block my card; #9356 | !declined at
+proactive | 10 | balance; #0000 | !declined|Daraz
+proactive | 10 | what is my balance and my recent transactions; #9356 | 73,820.*Daraz shopping.*declined at Daraz
+memory | 2 | what is my balance; #7305 | 52,900.*12 Dec about a new card.*TK4D-91C2 is still in progress
+memory | 2 | mera balance; #7305 | 12 Dec ko naye card ki darkhwast.*TK4D-91C2
+memory | 2 | what's the status of my ticket; #7305 | TK4D-91C2 is still in progress
+memory | 2 | meri darkhwast ka kya bana; #7305 | TK4D-91C2 par kaam jaari
+memory | 4 | what is my balance; #6240 | wrong charge.*TK7A-20B5
+memory | 4 | any update on my complaint; #6240 | wrong charge.*TK7A-20B5
+memory | 5 | what is my balance; #3517 | 26,380.*still blocked since.*new card
+memory | 5 | balance batao; #3517; haan | naye card ki darkhwast darj
+memory | 1 | what happened to my request; #4821 | no open requests
+memory | 1 | میری شکایت کا کیا ہوا; #4821 | koi darkhwast zer-e-iltiwa nahi
+memory | 2 | balance; #7305; recent transactions | !TK4D
+memory | 1 | balance; #4821 | !request on|TK
+memory | 1 | block my card; #4821; yes; yes; status of my ticket | about a new card.*in progress
+memory | 1 | card block karna hai; #4821; haan; haan ji; meri darkhwast ka status | naye card ki darkhwast.*jaari

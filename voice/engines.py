@@ -4,7 +4,7 @@ from __future__ import annotations
 import difflib
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -14,7 +14,7 @@ from .redactor import Redactor, normalize
 
 class IntentResult(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
-    intent: Literal["balance", "transactions", "card_block", "unknown"]
+    intent: Literal["balance", "transactions", "card_block", "replacement_card", "ticket_status", "unknown"]
     language: Literal["en", "ur", "roman_ur"]
     confidence: float = Field(ge=0, le=1)
 
@@ -64,6 +64,15 @@ _WENT = _re("where|went|go|kahan|kidhar|nikal[aei]y?|nikl[aei]y?|nikal ga*|kis n
 _ELSEWHERE = _re("loan|transfer|send|pay|bill|cheque|chequebook|rate|interest|fees?|insurance|deposit|limit|dollars?",
                  "qar[zs]*|bhej*|jama|muna[fa]*", "قرض*|بھیج*|جمع|بل|چیک بک|منافع*|لون")
 
+_NEW_CARD = _re("new|replacement|replace|another|fresh", "naya|nayi|naye|doosra|dusra|dobara ban*|badal*",
+                "نیا|نئی|نئے|دوسرا|دوبارہ بن*|بدل*")
+# Questions about a new card, or about another kind of card.
+NOT_NEW_CARD = _re("when|how long|how much|how many|cost|where|activat*|arrive*|credit|gold|design|for my|fees?|charges",
+                    "kab|kitn*|kahan|abhi tak|nahi aaya|chalu|rang", "کب|کتن*|کہاں|ابھی تک|کریڈٹ|چالو|ایکٹیو*")
+_TICKET = _re("tickets?|complaints?|requests?|shikayat|darkhwast|darkhast|ticket number", "ٹکٹ|شکایت|درخواست")
+_STATUS = _re("status|update|progress|happened|happening|resolved|done yet|any news|where is|kahan|kya bana|kya hua|hua|hui|kab tak",
+              "اسٹیٹس|سٹیٹس|کہاں|کیا بنا|کیا ہوا|ہوا|ہوئی|کب تک|اپ ڈیٹ")
+
 # Questions about how something works, where "balance" or "statement" alone doesn't mean "read me mine".
 _ABOUT = _re("minimum|fees?|charges|limit|app|website|online|visa|embassy|mobile|low|spend|how do i|how to",
              "kam se kam|zaroori|kaise|mohar", "کم از کم|چارجز|فیس|لمٹ|ایپ|موبائل|ویزا|کیسے")
@@ -73,7 +82,36 @@ _ROMAN = _re("mer[aei]|mujh*|mujhay|apn[aei]|bata*|bta*|btae?n|kar|kr|kar[oen]*|
              "|aakhri|akhri|paise|paisay|raqam|kho|gum|chori|len|zara|janab|bhai|foran|jaldi|aap|hua|hue|kaun|kab|kahan")
 
 
+# Speech to text mixes up letters that sound alike, such as چھوری for چوری and بھیز for بھیج.
+_SOUNDS = str.maketrans({"ھ": "", "ں": "ن", "ذ": "ز", "ض": "ز", "ظ": "ز", "ج": "ز", "ث": "س", "ص": "س", "ط": "ت",
+                         "ٹ": "ت", "ڈ": "د", "ڑ": "ر", "ق": "ک", "ح": "ہ", "آ": "ا", "ئ": "ی", "ے": "ی", "ع": "ا"})
+_SPOKEN = """چوری بھیج بھیجیں بھیجو چھین چھینا نہیں ٹھیک بلاک کارڈ بیلنس اکاؤنٹ ٹرانزیکشن ٹرانزیکشنز کھاتے کھاتا پیسے رقم چاہیے
+دوبارہ نمائندے آہستہ ڈیبٹ سٹیٹمنٹ درخواست شکایت بالکل ضرور شکریہ حافظ گمشدہ غائب خرچ خرچہ بتائیں بٹوا پرس""".split()
+_BY_SOUND = {word.translate(_SOUNDS): word for word in reversed(_SPOKEN)}
+
+
+def by_sound(text: str) -> str:
+    """The word that was probably said, for the words that matter here."""
+    return re.sub(r"[\u0600-\u06ff]{3,}", lambda m: _BY_SOUND.get(m[0].translate(_SOUNDS), m[0]), text)
+
+
+def language_of(text: str) -> Literal["en", "ur", "roman_ur"]:
+    if re.search(r"[\u0600-\u06ff]", text):
+        return "ur"
+    return "roman_ur" if _ROMAN.search(normalize(text)) else "en"
+
+
+def about(text: str) -> Literal["card", "money", ""]:
+    """What a request that wasn't understood was roughly about."""
+    text = fix_typos(normalize(text))
+    if _CARD.search(text) and not _OTHER_CARD.search(text):
+        return "card"
+    return "money" if any(p.search(text) for p in (_MONEY, _ACCOUNT, _BALANCE, _TRANSACTIONS)) else ""
+
+
 def fix_typos(text: str) -> str:
+    text = by_sound(text)
+
     def fix(match: re.Match) -> str:
         word = match[0]
         if len(word) < 4 or word in _KEYWORDS or word in _NOT_TYPOS:
@@ -88,14 +126,15 @@ class RulesEngine:
 
     def classify(self, redacted: str) -> dict:
         text = fix_typos(normalize(redacted))
-        if re.search(r"[\u0600-\u06ff]", text):
-            language = "ur"
-        else:
-            language = "roman_ur" if _ROMAN.search(text) else "en"
+        language = language_of(text)
         found = []
         card = (_CARD.search(text) or _WALLET.search(text)) and not _OTHER_CARD.search(text)
         if card and (_STOP.search(text) or _LOST.search(text)) and not REOPEN.search(text):
             found.append("card_block")  # first, because it protects the customer
+        if not found and card and _NEW_CARD.search(text) and not NOT_NEW_CARD.search(text):
+            found.append("card_block" if _LOST.search(text) else "replacement_card")  # a lost card is blocked first
+        if not found and _TICKET.search(text) and _STATUS.search(text) and not _re("credit|loan|کریڈٹ").search(text):
+            found.append("ticket_status")
         elsewhere = _ELSEWHERE.search(text)
         went = not elsewhere and _MONEY.search(text) and _WENT.search(text)
         hits = [(m.start(), name) for name, m in (("balance", _BALANCE.search(text)),
@@ -107,7 +146,7 @@ class RulesEngine:
                 return {"intent": "balance", "language": language, "confidence": 0.65}
         if not found:
             return {"intent": "unknown", "language": language, "confidence": 0.0}
-        if found[0] != "card_block" and _ABOUT.search(text):
+        if found[0] in ("balance", "transactions") and _ABOUT.search(text):
             return {"intent": found[0], "language": language, "confidence": 0.65}
         return {"intent": found[0], "language": language, "confidence": 1.0 if len(found) == 1 else 0.7}
 
@@ -138,11 +177,19 @@ class Understanding:
     engine: str
     sent: str  # exactly what the engine saw
     problem: str = ""
+    also: tuple[str, ...] = ()  # more requests from the same sentence
+
+
+_JOIN = re.compile(r"[,،;؛.؟?!۔]|\b(?:and then|and|also|then|plus|aur phir|aur|or|phir|saath mein|اور پھر|اور|پھر|ساتھ میں)\b")
+# "Balance, no, my transactions": the caller changed their mind.
+_INSTEAD = re.compile(r"^\W*(?:no|nahin?|sorry|actually|i mean|matlab|balke|rather|instead|wait|ruk\w*|oh|نہیں|بلکہ|مطلب|سوری|رک\w*)\b")
+_NOT_THIS = re.compile(r"\b(?:don't|dont|do not|mat|not|no need|rehne dein|nahin? (?:kar\w*|chahiy?e|batao)|مت|رہنے دیں|نہیں (?:کر\w*|چاہیے))\b")
+MOST_CLAUSES = 6
 
 
 class Barrier:
-    def __init__(self, redactor: Redactor, engine: IntentEngine):
-        self._redactor, self._engine = redactor, engine
+    def __init__(self, redactor: Redactor, engine: IntentEngine, several: bool = True):
+        self._redactor, self._engine, self._several = redactor, engine, several
 
     def understand_any(self, readings: list[str]) -> Understanding:
         """Take the most likely transcript that makes sense. Each one is redacted first, like typed text."""
@@ -150,10 +197,44 @@ class Barrier:
         return next((u for u in understood if u.result.intent != "unknown"), understood[0])
 
     def understand(self, text: str) -> Understanding:
+        whole = self._understand(text)
+        wanted = self._requests(whole.sent) if self._several and whole.sent else None
+        if not wanted:
+            return whole
+        result = whole.result.model_copy(update={"intent": wanted[0], "confidence": max(0.7, whole.result.confidence)})
+        return replace(whole, result=result, also=tuple(wanted[1:]))
+
+    def _requests(self, sent: str) -> list[str] | None:
+        """Every request in one sentence, or None if the sentence is best understood as a whole."""
+        clauses = [c.strip() for c in _JOIN.split(sent) if c.strip()]
+        if not 1 < len(clauses) <= MOST_CLAUSES:
+            return None
+        wanted: list[str] = []
+        changed = instead = False
+        for clause in clauses:
+            instead = instead or bool(_INSTEAD.search(clause))
+            got = self._classify(clause).result
+            if got.intent == "unknown" or got.confidence < 0.7:
+                continue
+            if _NOT_THIS.search(clause):
+                changed = True
+                continue
+            if instead and wanted:
+                wanted, changed = [], True
+            instead = False
+            if got.intent not in wanted:
+                wanted.append(got.intent)
+        wanted.sort(key=lambda intent: intent != "card_block")  # first, because it protects the customer
+        return wanted if len(wanted) > 1 or changed else None
+
+    def _understand(self, text: str) -> Understanding:
         try:
             sent = self._redactor.redact(text)
         except Exception:  # noqa: BLE001 - fail closed: no engine sees text that wasn't cleaned
             return Understanding(UNKNOWN, "none", "", "redaction_failed")
+        return self._classify(sent)
+
+    def _classify(self, sent: str) -> Understanding:
         engine, problem = self._engine.name, ""
         try:
             raw = self._engine.classify(sent)
@@ -172,7 +253,7 @@ _NO = _re("no|nope|nah|nahin?|nai|na|not|never|mat|don't|dont|stop|wait|leave|fo
           "|chor*|chhor*|mil ga*|bye|goodbye|hafiz|bas|nothing",
           r"[نل]ا?[ہحئ]ی?[ہئ]?ی?[نںم]|اینہیں?|نہ ہی|نہ|نا|مت|رک*|رہنے|چھوڑ*|مل گ*|بس|حافظ|نو")
 _YES = set("""yes yeah yep yup ah ok okay sure confirm confirmed haan han haa ji jee bilkul zaroor zarur theek thik
-ہاں ہا آ جی بالکل یس کنفرم ضرور ٹھیک اوکے اوکی""".split())
+ہاں ہا آ جی بالکل بلکل یس کنفرم ضرور ٹھیک اوکے اوکی""".split())
 # The last words of each line are how speech to text often hears "please", "kar dein" and "theek hai".
 _YES_FILLER = set("""please block band kar karo kardo do dein den it my the card mera meri go ahead now right away
 jaldi foran hai abhi karein kijiye that's that is correct thanks shukriya sir absolutely you can i'll i ll police
@@ -195,12 +276,14 @@ def is_urgent(text: str) -> bool:
 def heard_yes_or_no(readings: list[str], strict: bool = True) -> Literal["yes", "no", "unclear"]:
     """Speech arrives as several possible transcripts. If they disagree, nobody guesses: the caller is asked again."""
     answers = {yes_or_no(text, strict) for text in readings} - {"unclear"}
-    return answers.pop() if len(answers) == 1 else "unclear"
+    answer = answers.pop() if len(answers) == 1 else "unclear"
+    # The second-best reading is never enough for a yes: an unclear "nahi" can read as "Okay" in English.
+    return "unclear" if answer == "yes" and yes_or_no(readings[0], strict) != "yes" else answer
 
 
 def yes_or_no(text: str, strict: bool = True) -> Literal["yes", "no", "unclear"]:
     """Decided by code, never by an engine. A strict yes allows only filler around it."""
-    text = normalize(text)
+    text = by_sound(normalize(text))
     if _UNSURE.search(text):
         return "unclear"
     if _NO.search(text):

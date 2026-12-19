@@ -9,14 +9,14 @@ import zlib
 from collections.abc import Iterable
 from pathlib import Path
 
-from .engines import REOPEN, RulesEngine, fix_typos
+from .engines import NOT_NEW_CARD, REOPEN, RulesEngine, fix_typos
 from .redactor import normalize
 from .speech import MODELS_DIR
 
 MODEL = "intfloat/multilingual-e5-small"  # MIT licence
 REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
 EXAMPLES = Path(__file__).with_name("examples.txt")
-LABELS = ("balance", "transactions", "card_block", "unknown")
+LABELS = ("balance", "transactions", "card_block", "replacement_card", "unknown")
 SURE = 0.5
 PIECES = 4096
 
@@ -67,7 +67,8 @@ class MeaningEngine:
         odds = torch.softmax(self._features([tidy(redacted)])[0] @ weights + bias, 0)
         best = int(odds.argmax())
         reopening = LABELS[best] == "card_block" and REOPEN.search(normalize(redacted))  # "unblock" is close to "block"
-        if LABELS[best] == "unknown" or odds[best] < SURE or reopening:
+        asking = LABELS[best] == "replacement_card" and NOT_NEW_CARD.search(normalize(redacted))  # "when will it come"
+        if LABELS[best] == "unknown" or odds[best] < SURE or reopening or asking:
             return {**result, "intent": "unknown", "confidence": 0.0}
         return {**result, "intent": LABELS[best], "confidence": round(float(odds[best]), 2)}
 

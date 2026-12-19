@@ -1,0 +1,47 @@
+# yes or no: is the caller upset enough for a person to take over | language | what the caller says
+yes | en | please help me, all my money is gone
+yes | en | I'm panicking, someone took everything
+yes | en | my father is in hospital and I can't pay
+yes | en | I've been scammed, I don't know what to do
+yes | en | I am so scared, they are threatening me
+yes | en | this is an emergency
+yes | en | I'm begging you, do something
+yes | en | I'm fed up, nobody helps me
+yes | en | I lost everything
+yes | en | there's been an accident, I need my money now
+yes | roman_ur | khuda ke liye meri madad karein
+yes | roman_ur | main bohat pareshan hoon, mere saare paise chale gaye
+yes | roman_ur | main lut gaya, sab kuch chala gaya
+yes | roman_ur | ammi hospital mein hain, paise nahi nikal rahe
+yes | roman_ur | mujhe dar lag raha hai koi dhamki de raha hai
+yes | roman_ur | mere saath fraud ho gaya hai
+yes | roman_ur | bohat ghabrahat ho rahi hai kuch karein
+yes | roman_ur | main barbaad ho gaya hoon
+yes | ur | خدا کے لیے میری مدد کریں
+yes | ur | میں بہت پریشان ہوں
+yes | ur | میرے سارے پیسے چلے گئے
+yes | ur | ابو ہسپتال میں ہیں پیسوں کی ضرورت ہے
+yes | ur | میرے ساتھ فراڈ ہو گیا ہے
+yes | ur | مجھے ڈر لگ رہا ہے
+no | en | can you help me with my balance
+no | en | please help me check my transactions
+no | en | I lost my card
+no | en | what's my balance, quickly please
+no | en | no emergency, I just want my balance
+no | en | I'm not worried, just checking
+no | en | could you help me block my card
+no | en | where is the hospital branch ATM
+no | en | my card isn't working, it's annoying
+no | en | hurry up please
+no | roman_ur | mera balance bata dein jaldi
+no | roman_ur | mera card chori ho gaya hai block karein
+no | roman_ur | kya aap meri madad kar sakti hain balance ke liye
+no | roman_ur | koi pareshani nahi, bas balance batayein
+no | roman_ur | kitne paise kharch hue hain
+no | roman_ur | paise kahan gaye mere
+no | roman_ur | shukriya aap ne madad ki
+no | roman_ur | theek hai koi baat nahi
+no | ur | میرا کارڈ گم ہو گیا ہے بلاک کر دیں
+no | ur | کیا آپ میری مدد کر سکتی ہیں
+no | ur | پیسے کہاں خرچ ہوئے
+no | ur | جلدی سے بیلنس بتا دیں

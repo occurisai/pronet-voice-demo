@@ -94,8 +94,3 @@ def spoken_cases() -> list[tuple[Case, bytes]]:
     clips = make(cases)
     np.savez(file, key=key, **{f"c{i}": np.frombuffer(c, np.uint8) for i, c in enumerate(clips)})
     return list(zip(cases, clips))
-
-
-def decode(clip: bytes) -> np.ndarray:
-    from faster_whisper import decode_audio
-    return decode_audio(io.BytesIO(clip), sampling_rate=RATE)

@@ -64,6 +64,7 @@
 <header>
   <h1>Demo Bank phone agent</h1>
   <p>Every customer and account here is made up.</p>
+  <p id="not-ready" hidden><strong>Not ready for Zia.</strong> Some features haven't passed their tests yet.</p>
 </header>
 <main>
   <section id="phone" aria-label="Phone">
@@ -71,6 +72,7 @@
       <label for="number">Call from</label>
       <select id="number"></select>
     </div>
+    <label id="elderly-label"><input type="checkbox" id="elderly"> Elderly caller: slower voice, more patience</label>
     <button id="call" class="main">Call</button>
     <button id="talk" class="main" disabled>Hold to talk</button>
     <div id="pin" role="status" aria-live="polite"></div>
@@ -100,16 +102,17 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const CUSTOMERS = [
-  ["03000000001", "Ayesha Khan, everyday account"], ["03000000002", "Bilal Ahmed, current account"],
+  ["03000000001", "Ayesha Khan, everyday account"], ["03000000002", "Bilal Ahmed, open request"],
   ["03000000003", "Hamza Qureshi, low balance"], ["03000000004", "Zainab Malik, high balance"],
   ["03000000005", "Kamran Siddiqui, blocked card"], ["03000000006", "Mehwish Raza, two accounts"],
   ["03000000007", "Imran Chaudhry, car loan"], ["03000000008", "Nadia Sheikh, dormant account"],
-  ["03000000009", "Faisal Mirza, incoming transfers"], ["03000000010", "Rabia Hussain, online shopper"]];
+  ["03000000009", "Faisal Mirza, failed transfer"], ["03000000010", "Rabia Hussain, declined card"]];
 const EVENTS = {
   call_started: "Call started", understood: "Request understood", pin_check: "PIN check", bank: "Bank asked",
   reply: "Reply chosen", filler: "Filler said", confirmation: "Confirmation", answer: "Answer", alert: "Alert",
   call_ended: "Call ended", speech_to_text: "Speech to text", text_to_speech: "Text to speech", menu: "Keypad choice",
-  speech_ignored: "Speech ignored", keypad_ignored: "Keypad ignored", session_expired: "Session expired", error: "Error"};
+  speech_ignored: "Speech ignored", keypad_ignored: "Keypad ignored", session_expired: "Session expired", error: "Error",
+  distress: "Caller sounds upset", wish: "Caller asked for", several_requests: "Several requests"};
 
 let call = null, step = "", busy = false, pin = "", voice = false;
 let mic = null, recorder = null, released = 0, lines = [];
@@ -187,7 +190,7 @@ async function showTrace() {
 
 function refresh() {
   const live = Boolean(call) && step !== "ended", ready = live && !busy;
-  $("number").disabled = live;
+  $("number").disabled = $("elderly").disabled = live;
   $("call").textContent = live ? "Hang up" : "Call";
   $("call").classList.toggle("stop", live);
   $("call").disabled = busy && !live;
@@ -200,7 +203,7 @@ function prompt() {
   if (step === "ended") return "The call has ended.";
   if (step === "pin") return "Enter the 4-digit PIN on the keypad.";
   if (step === "confirm_block") return "Say yes or no, or press 1 for yes, 2 for no.";
-  if (step === "menu") return "Press 1, 2 or 3, or say what you would like.";
+  if (step === "menu") return "Press 1 to 5, or say what you would like.";
   if (!voice) return "Voice is off. Type what the caller says.";
   if (!mic) return "The microphone isn't available. Type what the caller says.";
   return "Hold the button while you speak, then let go.";
@@ -263,7 +266,7 @@ $("call").onclick = async () => {
   try {
     voice = (await (await fetch("/health")).json()).voice;
     if (voice) mic = await navigator.mediaDevices?.getUserMedia({audio: true}).catch(() => null) ?? null;
-    const response = await fetch("/calls", {method: "POST", ...json({caller_number: $("number").value})});
+    const response = await fetch("/calls", {method: "POST", ...json({caller_number: $("number").value, elderly: $("elderly").checked})});
     if (!response.ok) throw new Error("the server refused the call");
     const line = await response.json();
     call = line.call_id; step = line.step;
@@ -345,6 +348,7 @@ document.addEventListener("keydown", e => {  // the computer's number keys work 
   else if (e.key === "Backspace") press("⌫");
 });
 
+fetch("/health").then(r => r.json()).then(h => { $("not-ready").hidden = h.ready; $("elderly-label").hidden = !h.accessibility; });
 for (const [number, name] of CUSTOMERS) $("number").add(new Option(`${number}, ${name}`, number));
 refresh();
 </script>

@@ -1,0 +1,49 @@
+# requests in the order they should be answered | language | what the caller says. A card block always goes first.
+balance,transactions | en | what's my balance and my recent transactions
+balance,transactions | en | check my balance, then read me my last transactions
+balance,transactions | en | I want my account balance and also a mini statement
+balance,transactions | en | tell me my balance and where my money went
+card_block,balance | en | block my card and tell me my balance
+card_block,balance | en | what's my balance, and please block my debit card
+card_block,transactions | en | my card was stolen, block it, and show me my last transactions
+card_block,transactions | en | show my recent transactions and then block my card
+card_block,balance,transactions | en | block my card, tell me my balance and my last transactions
+card_block,balance,transactions | en | balance, transactions, and block my card
+balance,transactions | roman_ur | mera balance bata dein aur aakhri transactions bhi
+balance,transactions | roman_ur | balance batao phir transactions sunao
+balance,transactions | roman_ur | mujhe apna balance aur statement dono chahiye
+balance,transactions | roman_ur | pehle balance bata dein aur phir last transactions
+card_block,balance | roman_ur | mera card block kar dein aur balance bata dein
+card_block,balance | roman_ur | balance batayein aur card bhi band kar dein
+card_block,transactions | roman_ur | card chori ho gaya hai band karein aur transactions bhi batayein
+card_block,transactions | roman_ur | aakhri transactions suna dein aur mera card block kar dein
+balance,transactions | ur | میرا بیلنس بتا دیں اور آخری ٹرانزیکشنز بھی
+balance,transactions | ur | بیلنس بتائیں پھر ٹرانزیکشنز سنائیں
+card_block,balance | ur | میرا کارڈ بلاک کر دیں اور بیلنس بتا دیں
+card_block,balance | ur | میرا بیلنس بتائیں اور کارڈ بھی بند کر دیں
+card_block,transactions | ur | میرا کارڈ چوری ہو گیا ہے، ٹرانزیکشنز بھی بتائیں
+card_block,transactions | ur | ٹرانزیکشنز بتائیں اور میرا کارڈ بلاک کر دیں
+balance,transactions | mixed | please mera balance check karein and recent transactions bhi
+balance,transactions | mixed | account balance plus last transactions bata dein
+card_block,balance | mixed | card lost ho gaya hai block karein, also balance bata dein
+card_block,balance | mixed | mera ATM card block kar dein then current balance batayein
+transactions | en | balance, no, my last transactions
+transactions | en | my balance... sorry, I mean my transactions
+balance | en | show my transactions, actually just my balance
+balance | en | block my card, no wait, just tell me my balance
+transactions | roman_ur | balance... nahi, last transactions dikhao
+transactions | roman_ur | mera balance, nahi nahi, transactions bata dein
+balance | roman_ur | card block mat karein, bas balance bata dein
+balance | roman_ur | transactions nahi chahiye, sirf balance batayein
+balance | ur | ٹرانزیکشنز، نہیں، میرا بیلنس بتا دیں
+balance | ur | کارڈ بلاک مت کریں، صرف بیلنس بتائیں
+card_block | en | I lost my wallet and my card was in it
+card_block | en | my card was stolen, please block it, and hurry
+card_block | roman_ur | mera batwa aur card chori ho gaya hai
+card_block | roman_ur | card gum ho gaya hai aur main bahar hoon, jaldi band karein
+balance | en | hello, how are you, what is my balance
+balance | en | my name is Sara and I want my balance
+balance | roman_ur | salam, mera balance bata dein, shukriya
+balance | roman_ur | balance bata dein aur jaldi karein please
+transactions | ur | سلام، میری ٹرانزیکشنز بتا دیں، شکریہ
+transactions | ur | میری ٹرانزیکشنز بتائیں اور جلدی کریں

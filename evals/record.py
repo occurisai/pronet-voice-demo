@@ -23,9 +23,9 @@ from pydantic import BaseModel, Field
 
 from server import MAX_RECORDING, create_app, load_voice
 from voice.azure import load_env
-from voice.speech import RATE, SpeechToText
+from voice.speech import RATE, SpeechToText, decode
 
-from .audio import decode, wav
+from .audio import wav
 from .listen import MARKS, REAL, hear, phrases, real_recordings
 from .run import engine
 

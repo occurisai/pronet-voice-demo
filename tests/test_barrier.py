@@ -61,7 +61,7 @@ def redactor(bank):
 def test_no_customer_data_reaches_the_engine(redactor, text, secrets):
     spy = Spy()
     sent = Barrier(redactor, spy).understand(text).sent
-    assert spy.seen == [sent]
+    assert spy.seen[0] == sent and all(clause in sent for clause in spy.seen)
     words = re.findall(r"\w+", sent)
     for secret in secrets:
         assert secret not in (sent if len(secret) > 3 else words)

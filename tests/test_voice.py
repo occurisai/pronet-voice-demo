@@ -32,7 +32,7 @@ class FakeMouth:
     def __init__(self):
         self.spoken, self.broken = [], False
 
-    def speak(self, segments):
+    def speak(self, segments, slow=False):
         if self.broken:
             raise RuntimeError("no voice")
         self.spoken.append([(s.lang, s.spoken) for s in segments])
@@ -92,7 +92,7 @@ def test_each_segment_goes_to_its_own_voice_in_order():
     voice = object.__new__(MmsVoice)  # skips loading the models
     voice._ready = {("ur", "آپ کا بیلنس"): np.ones(10, np.float32)}
     made = []
-    voice._synthesize = lambda lang, text: made.append((lang, text)) or np.ones(10, np.float32)
+    voice._synthesize = lambda lang, text, speed=1.0: made.append((lang, text)) or np.ones(10, np.float32)
     speaker = Speaker()
     voice.speak(speaker.say("balance", "ur", amount=speaker.money(184250)) + speaker.say("offer_transactions", "ur"))
     assert made == [("en", "one lakh eighty-four thousand two hundred fifty rupees"), ("ur", "ہے۔"),

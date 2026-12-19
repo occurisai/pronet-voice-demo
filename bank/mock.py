@@ -9,9 +9,10 @@ import secrets
 import sqlite3
 import threading
 import time
+from datetime import date
 
-from .base import (AccessDenied, Account, BankUnavailable, CardBlock, Grant, PinLocked, SessionExpired, Transaction,
-                   WrongPin)
+from .base import (AccessDenied, Account, Background, BankUnavailable, CardBlock, Grant, PinLocked, Problem, SessionExpired,
+                   Ticket, Transaction, WrongPin)
 from .generate import DATABASE, hash_pin
 
 MAX_PIN_TRIES = 3
@@ -26,7 +27,6 @@ class MockBank:
         source.backup(self._db)
         source.close()
         self._db.row_factory = sqlite3.Row
-        self._db.execute("CREATE TABLE tickets (reference TEXT PRIMARY KEY, iban TEXT, summary TEXT)")
         # shortcut: in memory and unbounded, move to the bank's own store with a real adapter
         self._failed_pins: dict[str, int] = {}
         self._grants: dict[str, tuple[int, float]] = {}  # token -> customer id, expiry
@@ -78,9 +78,11 @@ class MockBank:
             self._authorize(token, account)
             if (account, idempotency_key) not in self._blocks:
                 # A card that is already blocked keeps its first reference.
-                self._db.execute(
+                blocked = self._db.execute(
                     "UPDATE cards SET status = 'blocked', block_reference = ?"
                     " WHERE iban = ? AND kind = 'debit' AND status != 'blocked'", (_reference("CB"), account))
+                if blocked.rowcount:
+                    self._db.execute("INSERT INTO card_blocks VALUES (?, ?)", (account, date.today().isoformat()))
                 card = self._debit_card(account)
                 self._blocks[account, idempotency_key] = CardBlock(card["last4"], card["block_reference"])
             return self._blocks[account, idempotency_key]
@@ -89,8 +91,19 @@ class MockBank:
         with self._lock:
             self._authorize(token, account)
             reference = _reference("TK")
-            self._db.execute("INSERT INTO tickets VALUES (?, ?, ?)", (reference, account, summary))
+            self._db.execute("INSERT INTO tickets VALUES (?, ?, ?, 'open', ?)",
+                             (reference, account, summary, date.today().isoformat()))
             return reference
+
+    def get_background(self, token: str, account: str) -> Background:
+        with self._lock:
+            self._authorize(token, account)
+            problem = self._one("SELECT kind, date, place, amount FROM problems WHERE iban = ? ORDER BY date DESC, id DESC", account)
+            tickets = self._db.execute("SELECT reference, summary, status, opened FROM tickets WHERE iban = ?"
+                                       " ORDER BY opened DESC, rowid DESC LIMIT 2", (account,))
+            blocked = self._debit_card(account)["status"] == "blocked"
+            when = blocked and self._one("SELECT MAX(date) FROM card_blocks WHERE iban = ?", account)[0]
+            return Background(Problem(*problem) if problem else None, tuple(Ticket(*t) for t in tickets), when or None)
 
     def _one(self, query: str, *values: object) -> sqlite3.Row | None:
         return self._db.execute(query, values).fetchone()
