@@ -3,6 +3,8 @@
 A bank phone agent that understands English, Urdu and Roman Urdu. A caller can ask for their balance or recent
 transactions, block their card, ask for a new one, or check an open request, after entering a PIN on the keypad.
 
+New to the project? Start with [HANDOVER.md](HANDOVER.md).
+
 It handles several requests in one sentence, remembers open requests from earlier calls, and brings up a declined card or a
 failed transfer by itself. Upset callers and callers who ask for a person are handed over. It repeats or slows down when
 asked, and an elderly mode speaks slowly with more patience.
@@ -31,7 +33,7 @@ With Docker:
 docker compose up --build       # http://localhost:8000
 ```
 
-The first start downloads about 1.3 GB of speech models into `models/` (a volume in Docker) and prepares the fixed
+The first start downloads about 1.5 GB of speech models into `models/` (a volume in Docker) and prepares the fixed
 sentences, which takes several minutes. Later starts take under a minute. For text only, set `VOICE=0`; then
 `requirements-voice.txt` isn't needed. The browser allows the microphone only on localhost or over HTTPS.
 
