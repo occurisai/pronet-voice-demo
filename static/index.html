@@ -58,13 +58,17 @@
   #trace .alert b { color: var(--stop); }
   @media (max-width: 1080px) { main { grid-template-columns: 290px minmax(0, 1fr); } #trace-panel { grid-column: 1 / -1; } #trace { height: 320px; } }
   @media (max-width: 680px) { main { grid-template-columns: minmax(0, 1fr); padding: 14px; } #chat { height: 44vh; } }
+  #handoff { border: 1px solid #b9cfc3; border-left: 4px solid #1f5c41; background: #f3f8f5; border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+  #handoff.urgent { border-color: #e3bdb8; border-left-color: #a3271b; background: #fdf5f4; }
+  #handoff dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0 0; }
+  #handoff dt { color: #55645c; } #handoff dd { margin: 0; }
 </style>
 </head>
 <body>
 <header>
   <h1>Demo Bank phone agent</h1>
   <p>Every customer and account here is made up.</p>
-  <p id="not-ready" hidden><strong>Not ready for Zia.</strong> Some features haven't passed their tests yet.</p>
+  <p id="not-ready" hidden>Demo version. Some features are still being tested.</p>
 </header>
 <main>
   <section id="phone" aria-label="Phone">
@@ -73,6 +77,7 @@
       <select id="number"></select>
     </div>
     <label id="elderly-label"><input type="checkbox" id="elderly"> Elderly caller: slower voice, more patience</label>
+    <label><input type="checkbox" id="free"> Hands-free: just talk, no button</label>
     <label id="save-label" hidden><input type="checkbox" id="save"> Save this call for testing, on this computer only</label>
     <button id="call" class="main">Call</button>
     <button id="talk" class="main" disabled>Hold to talk</button>
@@ -113,7 +118,8 @@ const EVENTS = {
   reply: "Reply chosen", filler: "Filler said", confirmation: "Confirmation", answer: "Answer", alert: "Alert",
   call_ended: "Call ended", speech_to_text: "Speech to text", text_to_speech: "Text to speech", menu: "Keypad choice",
   speech_ignored: "Speech ignored", keypad_ignored: "Keypad ignored", session_expired: "Session expired", error: "Error",
-  distress: "Caller sounds upset", wish: "Caller asked for", several_requests: "Several requests", recording_saved: "Recording saved"};
+  distress: "Caller sounds upset", wish: "Caller asked for", several_requests: "Several requests", recording_saved: "Recording saved",
+  small_talk: "Not a request", handoff_summary: "Passed to a person"};
 
 let call = null, step = "", busy = false, pin = "", voice = false;
 let mic = null, recorder = null, released = 0, lines = [];
@@ -127,7 +133,7 @@ function play(base64) {
 }
 function playNext() {
   const url = queue.shift();
-  if (!url) { playing = null; return; }
+  if (!url) { playing = null; listenFreely(); return; }
   playing = new Audio(url);
   const done = () => { URL.revokeObjectURL(url); playNext(); };
   playing.onended = playing.onerror = done;
@@ -171,8 +177,10 @@ $("roman").onchange = () => $("chat").replaceChildren(...lines.map(drawLine));
 async function showTrace() {
   const response = await fetch(`/calls/${call}/trace`);
   if (!response.ok) return;
-  const list = $("trace");
-  list.replaceChildren(...(await response.json()).map(({event, at, call_id, ...details}) => {
+  const list = $("trace"), steps = await response.json();
+  const handoff = steps.find(s => s.event === "handoff_summary");
+  if (handoff && !$("handoff")) showHandoff(handoff);
+  list.replaceChildren(...steps.map(({event, at, call_id, ...details}) => {
     const item = document.createElement("li"), time = document.createElement("time"),
           name = document.createElement("b"), rest = document.createElement("span");
     if (event === "alert" || event === "error") item.className = "alert";
@@ -185,6 +193,26 @@ async function showTrace() {
     return item;
   }));
   list.scrollTop = list.scrollHeight;
+}
+
+function showHandoff(h) {
+  const card = document.createElement("div"), title = document.createElement("strong"), facts = document.createElement("dl");
+  card.id = "handoff";
+  if (h.urgent) card.className = "urgent";
+  title.textContent = h.urgent ? "Urgent: what the human agent sees" : "What the human agent sees";
+  const names = {balance: "balance", transactions: "recent transactions", card_block: "card block",
+                 replacement_card: "new card", ticket_status: "request status"};
+  for (const [name, value] of [["Why", h.reason], ["Caller", `${h.caller}, ${h.verified ? "PIN verified" : "not verified yet"}`],
+      ["Language", h.language], ["Wanted", names[h.wanted]], ["Already done", h.done.map(d => names[d] || d).join(", ")],
+      ["References", h.references.join(", ")], ["Caller said", h.said.join(" / ")]]) {
+    if (!value) continue;
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = name; dd.textContent = value; dd.dir = "auto";
+    facts.append(dt, dd);
+  }
+  card.append(title, facts);
+  $("chat").append(card);
+  $("chat").scrollTop = $("chat").scrollHeight;
 }
 
 // ---- controls
@@ -207,10 +235,12 @@ function prompt() {
   if (step === "menu") return "Press 1 to 5, or say what you would like.";
   if (!voice) return "Voice is off. Type what the caller says.";
   if (!mic) return "The microphone isn't available. Type what the caller says.";
+  if ($("free").checked) return "Just talk. I answer when you pause.";
   return "Hold the button while you speak, then let go.";
 }
 
 async function send(path, options) {
+  stopListening();
   busy = true;
   hush();
   refresh();
@@ -246,15 +276,17 @@ async function send(path, options) {
   busy = false;
   if (step === "ended") stopMic();
   refresh();
+  listenFreely();
 }
 const json = body => ({headers: {"content-type": "application/json"}, body: JSON.stringify({...body, speak: voice})});
 
 // ---- calling
 
-function stopMic() { mic?.getTracks().forEach(t => t.stop()); mic = null; }
+function stopMic() { stopListening(); mic?.getTracks().forEach(t => t.stop()); mic = null; }
 $("call").onclick = async () => {
   hush();
   if (call && step !== "ended") {
+    fetch(`/calls/${call}/end`, {method: "POST", keepalive: true}).catch(() => {});  // their access ends with the call
     call = null; step = ""; pin = ""; busy = false;
     stopMic(); refresh();
     $("status").textContent = "You hung up.";
@@ -281,12 +313,60 @@ $("call").onclick = async () => {
   }
   busy = false;
   refresh();
+  listenFreely();
 };
+
+// ---- talking hands-free: start when the caller speaks, send when they pause
+
+const PAUSE = 900, LONGEST = 15000;  // ms
+let ears = null;
+function stopListening() {
+  if (!ears) return;
+  clearInterval(ears.timer);
+  ears.sound.close();
+  if (ears.tape.state === "recording") { ears.tape.onstop = null; ears.tape.stop(); }
+  ears = null;
+  $("talk").textContent = "Hold to talk";
+}
+function listenFreely() {
+  // Never while the agent speaks, or it would hear itself, and never while a PIN is expected.
+  if (!$("free").checked || ears || recorder || !call || !mic || busy || playing || step === "pin" || step === "ended") return;
+  const sound = new AudioContext(), meter = sound.createAnalyser(), wave = new Float32Array(meter.fftSize = 1024);
+  sound.createMediaStreamSource(mic).connect(meter);
+  let tape, chunks, began, quiet = 0.004, loudFor = 0, spoke = 0, heardAt = 0;
+  const fresh = () => {
+    if (tape?.state === "recording") { tape.onstop = null; tape.stop(); }
+    const mine = chunks = [];
+    tape = new MediaRecorder(mic);
+    tape.ondataavailable = e => mine.push(e.data);
+    tape.start();
+    began = performance.now();
+    if (ears) ears.tape = tape;
+  };
+  fresh();
+  const timer = setInterval(() => {
+    meter.getFloatTimeDomainData(wave);
+    const now = performance.now(), level = Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length);
+    const loud = level > Math.max(0.012, quiet * 3);
+    if (loud) { loudFor += 50; heardAt = now; if (loudFor >= 150) spoke ||= now; }
+    else { loudFor = 0; if (!spoke) quiet = quiet * 0.95 + level * 0.05; }
+    if (!spoke) { if (!loud && now - began > 4000) fresh(); return; }  // a long silence isn't sent
+    if (now - heardAt < PAUSE && now - spoke < LONGEST) return;
+    const type = tape.mimeType, said = chunks, last = tape;
+    last.onstop = () => { stopListening(); if (call) send("audio", {headers: {"content-type": type}, body: new Blob(said, {type})}); };
+    clearInterval(timer);
+    last.stop();
+  }, 50);
+  ears = {timer, sound, tape};
+  $("talk").textContent = "Listening, just talk";
+}
+$("free").onchange = () => $("free").checked ? listenFreely() : stopListening();
 
 // ---- talking
 
 function startTalking() {
   if ($("talk").disabled || recorder) return;
+  stopListening();
   hush();
   const chunks = [], began = performance.now();
   recorder = new MediaRecorder(mic);

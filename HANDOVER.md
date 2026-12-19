@@ -19,7 +19,7 @@ enters a PIN on the keypad and hears the answer. Every customer, account and PIN
 
 - Every feature has an eval set in `evals/` and a pass mark. Half of most sets is held out from tuning.
 - `python -m evals.run` switches off any step 3 feature that misses its mark, in `voice/features.json`.
-- The call page says "Not ready for Zia" until everything shown passes, including speech and the demo gate.
+- The call page says "Demo version. Some features are still being tested." until everything shown passes, including speech and the demo gate.
 
 The full plan is at https://claude.ai/artifact/9awgK6o72uFmiEhKNBsTg6. It is private, so ask Rizwan for access.
 

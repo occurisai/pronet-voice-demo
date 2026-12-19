@@ -107,7 +107,7 @@ keypad PIN --------------------------------------------------+-> reply template,
 - **`voice/care.py`** notices upset callers, requests about somebody else's account, and "repeat", "slower" or "a person,
   please". These are word lists. The raised-voice check is only a rough guess.
 - **`voice/features.json`** switches features on and off. `python -m evals.run` writes it: a feature that misses its pass
-  mark is switched off, and the call page says "Not ready for Zia" until everything shown passes.
+  mark is switched off, and the call page says "Demo version. Some features are still being tested." until everything shown passes.
 
 Safety rules the tests cover: three wrong PINs lock the caller's number across calls, a card is blocked only after an
 explicit yes and only once, and an outage never produces a guess. If a request isn't understood, the agent asks again, about the nearest
