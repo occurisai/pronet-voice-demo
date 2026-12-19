@@ -21,6 +21,10 @@ good sign, not as proof. Phrases from real callers are the next step.
 | Refusing somebody else's account in words | 32 | 16/16 (100%) | 16/16 (100%) | 95% | PASS |
 | Hiding private details | 62 | 35/35 (100%) | 27/27 (100%) | 100% | PASS |
 | Reading amounts | 50 | 25/25 (100%) | 25/25 (100%) | 100% | PASS |
+| Scoring calls | 62 | 31/31 (100%) | 31/31 (100%) | 100% | PASS |
+| Analytics: counting calls | 12 | 6/6 (100%) | 6/6 (100%) | 100% | PASS |
+| Savings: the arithmetic | 10 | 5/5 (100%) | 5/5 (100%) | 100% | PASS |
+| Supervisor takeover | 26 | 13/13 (100%) | 13/13 (100%) | 100% | PASS |
 | Noticing a raised voice by its sound (a rough guess) | 78 | 40/40 (100%) | 34/38 (89%) | 90% | **FAIL** |
 
 **NOT ready for Zia.** Switched off until they pass: Noticing a raised voice by its sound (a rough guess).
@@ -110,6 +114,22 @@ None.
 None.
 
 **Reading amounts**
+
+None.
+
+**Scoring calls**
+
+None.
+
+**Analytics: counting calls**
+
+None.
+
+**Savings: the arithmetic**
+
+None.
+
+**Supervisor takeover**
 
 None.
 

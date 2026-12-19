@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supervisor, Demo Bank</title>
+<style>
+  :root {
+    --page: #eef1ee; --panel: #ffffff; --ink: #18231f; --soft: #5a6a63; --line: #d3dbd6;
+    --brand: #0f5c46; --brand-ink: #ffffff; --caller: #dcebe4; --stop: #b3261e; --code: #f5f7f5;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 14px 24px; background: var(--brand); color: var(--brand-ink); display: flex; gap: 8px 20px; align-items: baseline; flex-wrap: wrap; }
+  h1 { font-size: 1.15rem; margin: 0; }
+  header p { margin: 0; font-size: .9rem; }
+  nav { display: flex; gap: 4px; padding: 12px 24px 0; max-width: 1240px; margin: 0 auto; flex-wrap: wrap; }
+  main { max-width: 1240px; margin: 0 auto; padding: 16px 24px 40px; }
+  h2 { font-size: 1rem; margin: 0 0 12px; }
+  button, input { font: inherit; border-radius: 8px; }
+  button { padding: 9px 14px; border: 1px solid var(--brand); background: #fff; color: var(--brand); cursor: pointer; }
+  button.main { background: var(--brand); color: var(--brand-ink); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  nav button { border-color: transparent; background: none; }
+  nav button[aria-selected=true] { background: var(--panel); border-color: var(--line); font-weight: 600; }
+  input { padding: 9px 10px; border: 1px solid #8b9a93; background: #fff; color: var(--ink); }
+  :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .two { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; margin-top: 16px; }
+  .soft { color: var(--soft); font-size: .9rem; }
+  .list { display: flex; flex-direction: column; gap: 8px; max-height: 66vh; overflow-y: auto; }
+  .pick { text-align: left; width: 100%; color: var(--ink); border-color: var(--line); }
+  .pick[aria-pressed=true] { border-color: var(--brand); background: var(--caller); }
+  .pick .soft { display: block; }
+  .bad { color: var(--stop); font-weight: 600; }
+  .chat { height: 46vh; min-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  .chat p { margin: 0; max-width: 84%; padding: 8px 12px; border-radius: 12px; background: var(--code); border: 1px solid var(--line); overflow-wrap: anywhere; }
+  .chat .caller { align-self: flex-end; background: var(--caller); }
+  .chat .person { border-color: var(--brand); }
+  .chat .note, .chat .alert { align-self: center; background: none; border: 0; padding: 0; font-size: .88rem; color: var(--soft); }
+  .chat .alert { color: var(--stop); }
+  .chat b { display: block; font-size: .78rem; font-weight: 600; color: var(--soft); }
+  form.say { display: flex; gap: 8px; }
+  form.say input { flex: 1; min-width: 0; }
+  .head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .head h2 { margin: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+  .tile strong { display: block; font-size: 1.7rem; line-height: 1.25; }
+  .bar { display: grid; grid-template-columns: minmax(0, 44%) 1fr auto; gap: 10px; align-items: center; padding: 4px 0; font-size: .92rem; }
+  .bar i { display: block; height: 14px; background: var(--brand); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bar b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .days { display: flex; align-items: flex-end; gap: 2px; height: 130px; border-bottom: 1px solid #8b9a93; }
+  .days span { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+  .days i { display: block; width: 100%; background: var(--brand); border-radius: 4px 4px 0 0; }
+  .days span:hover i { background: #083c2d; }
+  .ends { display: flex; justify-content: space-between; }
+  ul.checks { list-style: none; margin: 12px 0 0; padding: 0; }
+  ul.checks li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .field { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; align-items: center; padding: 6px 0; }
+  .warn { border-left: 4px solid #e0a100; padding: 8px 12px; background: #fdf6e3; margin: 0 0 16px; }
+  @media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } main, nav { padding-left: 14px; padding-right: 14px; } .chat p { max-width: 94%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Demo Bank supervisor</h1>
+  <p>Every customer and call here is made up.</p>
+  <p id="not-ready" hidden><strong>Not ready for Zia.</strong> Some features haven't passed their tests yet.</p>
+</header>
+<nav role="tablist" aria-label="Sections">
+  <button role="tab" data-tab="takeover">Live calls</button>
+  <button role="tab" data-tab="quality">Call scores</button>
+  <button role="tab" data-tab="analytics">Analytics</button>
+  <button role="tab" data-tab="savings">Savings</button>
+</nav>
+<main>
+  <p id="nothing" class="panel" hidden>Every section is switched off, because none has passed its tests.</p>
+
+  <div id="takeover" role="tabpanel" hidden>
+    <div class="two">
+      <section class="panel">
+        <h2>Calls right now</h2>
+        <div id="live" class="list"></div>
+        <p id="live-status" class="soft" role="status">Connecting…</p>
+      </section>
+      <section class="panel">
+        <div class="head">
+          <h2 id="who">Choose a call</h2>
+          <button id="take" class="main" disabled>Take over</button>
+        </div>
+        <div id="talk" class="chat" role="log" tabindex="0" aria-label="The call, with private details hidden"></div>
+        <form class="say" id="say">
+          <input id="words" maxlength="300" autocomplete="off" aria-label="Say to the caller" placeholder="Take over to talk to the caller" disabled>
+          <button disabled>Say</button>
+        </form>
+        <p class="soft">Amounts show as dots and private details are hidden. What you type is spoken to the caller.</p>
+        <p id="problem" class="bad" role="alert"></p>
+      </section>
+    </div>
+  </div>
+
+  <div id="quality" role="tabpanel" hidden>
+    <div class="two">
+      <section class="panel">
+        <label><input type="checkbox" id="only-problems"> Only calls with a problem</label>
+        <p id="scored" class="soft"></p>
+        <div id="calls" class="list"></div>
+      </section>
+      <section class="panel">
+        <h2 id="which">Choose a call</h2>
+        <ul id="checks" class="checks"></ul>
+        <div id="past" class="chat" role="log" tabindex="0" aria-label="The call, with private details hidden"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="analytics" role="tabpanel" hidden>
+    <p id="source" class="warn"></p>
+    <div id="tiles" class="tiles"></div>
+    <div id="charts" class="grid"></div>
+  </div>
+
+  <div id="savings" role="tabpanel" hidden>
+    <p class="warn"><strong>Every starting number here is a guess.</strong> None comes from Pronet, a bank or a price list. Put in real ones before showing the result to anyone.</p>
+    <div class="two" style="grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr))">
+      <form class="panel" id="costs"><h2>Assumptions</h2></form>
+      <section class="panel" aria-live="polite"><h2>Result, each month</h2><div id="result"></div></section>
+    </div>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const make = (tag, text = "", className = "") => Object.assign(document.createElement(tag), {textContent: text, className});
+const get = async (url, options) => {
+  const response = await fetch(url, options), body = await response.json();
+  if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "that number isn't allowed");
+  return body;
+};
+const post = (url, body = {}) => get(url, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
+const LANGUAGES = {en: "English", ur: "Urdu", roman_ur: "Roman Urdu"};
+const REQUESTS = {balance: "Balance", transactions: "Transactions", card_block: "Block a card", replacement_card: "New card", ticket_status: "Open request"};
+const OUTCOMES = {completed: "Finished", handoff: "Sent to a person", locked: "Locked, wrong PINs", hung_up: "Caller hung up"};
+const NAMES = {caller: "Caller", agent: "Agent", person: "Supervisor"};
+const time = at => new Date(at).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+const percent = x => `${(100 * x).toFixed(1).replace(".0", "")}%`;
+const rupees = x => `${x < 0 ? "-" : ""}Rs ${Math.abs(x).toLocaleString("en-IN")}`;
+
+function drawCall(box, lines) {
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.replaceChildren(...lines.map(({who, text, at}) => {
+    const line = make("p", "", who);
+    if (NAMES[who]) line.append(make("b", `${NAMES[who]}, ${time(at)}`));
+    const words = make("bdi", text);
+    words.dir = "auto";
+    line.append(words);
+    return line;
+  }));
+  if (atEnd) box.scrollTop = box.scrollHeight;
+}
+
+// ---- live calls
+
+let calls = [], chosen = null;
+function drawLive() {
+  $("live").replaceChildren(...calls.map(c => {
+    const pick = make("button", `Caller ${c.caller}`, "pick");
+    pick.setAttribute("aria-pressed", c.call_id === chosen);
+    pick.append(make("span", `${LANGUAGES[c.language]}, since ${time(c.started)}${c.step === "person" ? ", with you" : ""}`, "soft"));
+    if (c.attention.length) pick.append(make("span", `⚠ ${c.attention.join(", ")}`, "bad"));
+    pick.onclick = () => { chosen = c.call_id; $("talk").replaceChildren(); drawLive(); };
+    return pick;
+  }));
+  if (socket?.readyState === 1) $("live-status").textContent = calls.length ? "" : "No calls right now. Start one on the call page.";
+  const c = calls.find(c => c.call_id === chosen), mine = c?.step === "person";
+  $("who").textContent = c ? `Caller ${c.caller}` : chosen ? "That call has ended" : "Choose a call";
+  if (c) drawCall($("talk"), c.lines);
+  $("take").disabled = !c;
+  $("take").textContent = mine ? "Give back to the agent" : "Take over";
+  $("words").disabled = $("say").querySelector("button").disabled = !mine;
+  $("words").placeholder = mine ? "Type what to say" : "Take over to talk to the caller";
+}
+let socket = null;
+function connect() {
+  socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/supervisor/live`);
+  socket.onopen = drawLive;
+  socket.onmessage = e => { calls = JSON.parse(e.data).calls; drawLive(); };
+  socket.onclose = () => { calls = []; drawLive(); $("live-status").textContent = "Lost the connection. Trying again…"; setTimeout(connect, 2000); };
+}
+async function act(path, body) {
+  $("problem").textContent = "";
+  try { await post(`/calls/${chosen}/${path}`, body); return true; }
+  catch (error) { $("problem").textContent = `That didn't work: ${error.message}.`; return false; }
+}
+$("take").onclick = async () => {
+  const back = calls.find(c => c.call_id === chosen)?.step === "person";
+  $("take").disabled = true;
+  if (await act(back ? "handback" : "takeover") && !back) setTimeout(() => $("words").focus(), 400);
+  drawLive();
+};
+$("say").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("words").value.trim();
+  if (text && await act("say", {text})) $("words").value = "";
+};
+
+// ---- scores
+
+async function showCalls() {
+  const {total, calls: rows} = await get(`/desk/calls?problems=${$("only-problems").checked}`);
+  $("scored").textContent = `${total} calls${total > rows.length ? `, showing ${rows.length}` : ""}`;
+  $("calls").replaceChildren(...rows.map(r => {
+    const when = new Date(r.started).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+    const pick = make("button", `Caller ${r.caller}, ${when}`, "pick");
+    pick.setAttribute("aria-pressed", false);
+    pick.append(make("span", `${r.made_up ? "Made up" : "Today's call"}, ${OUTCOMES[r.outcome] || r.outcome}, ${clock(r.seconds)}`, "soft"),
+      make("span", r.compliant ? `✓ Rules kept, service ${r.service}%` : `✗ Broke a rule, service ${r.service}%`, r.compliant ? "soft" : "bad"));
+    pick.onclick = async () => {
+      $("calls").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === pick));
+      const one = await get(`/desk/calls/${r.id}`);
+      $("which").textContent = pick.firstChild.textContent;
+      $("checks").replaceChildren(...one.checks.map(c => make("li", `${c.passed ? "✓" : "✗"} ${c.name}${c.rule ? " (rule)" : ""}`, c.passed ? "" : "bad")));
+      drawCall($("past"), one.lines);
+      $("past").scrollTop = 0;
+    };
+    return pick;
+  }));
+}
+$("only-problems").onchange = showCalls;
+
+// ---- analytics
+
+function bars(title, counts, names = {}) {
+  const box = make("section", "", "panel"), most = Math.max(1, ...Object.values(counts));
+  box.append(make("h2", title));
+  for (const [key, n] of Object.entries(counts)) {
+    const row = make("div", "", "bar"), track = make("div"), fill = make("i");
+    fill.style.width = `${100 * n / most}%`;
+    track.append(fill);
+    row.append(make("span", names[key] || key), track, make("b", n));
+    box.append(row);
+  }
+  if (!Object.keys(counts).length) box.append(make("p", "None.", "soft"));
+  return box;
+}
+function days(counts) {
+  const box = make("section", "", "panel"), chart = make("div", "", "days"), ends = make("div", "", "ends soft"),
+        list = Object.entries(counts), most = Math.max(1, ...Object.values(counts)), note = make("p", "Point at a day to see its count.", "soft");
+  const name = day => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", {day: "numeric", month: "short"});
+  for (const [day, n] of list) {
+    const slot = make("span"), fill = make("i");
+    fill.style.height = `${100 * n / most}%`;
+    slot.append(fill);
+    slot.onmouseenter = () => { note.textContent = `${name(day)}: ${n} calls`; };
+    chart.append(slot);
+  }
+  chart.setAttribute("role", "img");
+  chart.setAttribute("aria-label", `Calls each day: ${list.map(([d, n]) => `${name(d)} ${n}`).join(", ")}`);
+  if (list.length) ends.append(make("span", name(list[0][0])), make("span", `busiest day ${most}`), make("span", name(list.at(-1)[0])));
+  box.append(make("h2", "Calls each day"), chart, ends, note);
+  return box;
+}
+async function showAnalytics() {
+  const a = await get("/desk/analytics");
+  $("source").textContent = `These come from ${a.made_up} made-up calls and ${a.real} made on this page since the server started. ` +
+    "Who called, why and when were invented, so this shows what the page can do, not how a real bank's calls look.";
+  $("tiles").replaceChildren(...[["Calls", a.calls], ["Finished without a person", percent(a.alone_share)], ["Kept every rule", percent(a.compliant_share)],
+    ["Service score", `${a.service}%`], ["Average length", clock(a.seconds)]].map(([label, value]) => {
+      const tile = make("div", "", "panel tile"); tile.append(make("strong", value), make("span", label, "soft")); return tile; }));
+  $("charts").replaceChildren(days(a.by_day), bars("What callers asked for", a.requests, REQUESTS), bars("How calls ended", a.outcomes, OUTCOMES),
+    bars("Why a person was needed", a.why_a_person), bars("Language", a.languages, LANGUAGES), bars("Service problems found", a.problems));
+}
+
+// ---- savings
+
+const FIELDS = [["calls_per_month", "Calls a month", 1000], ["alone_share", "Calls finished without a person, %", 1], ["person_minutes", "Minutes a person spends on a call", .5],
+  ["person_cost", "Cost of a person, Rs a minute", 1], ["agent_minutes", "Minutes the voice agent spends on a call", .5],
+  ["agent_cost", "Cost of the voice agent, Rs a minute", 1], ["fixed_cost", "Fixed cost, Rs a month", 10000]];
+function showCosts(costs) {
+  for (const [key, label, step] of FIELDS) {
+    const row = make("label", "", "field"), input = make("input");
+    Object.assign(input, {type: "number", min: 0, step, id: key, value: key === "alone_share" ? Math.round(costs[key] * 100) : costs[key]});
+    if (key === "alone_share") input.max = 100;
+    input.oninput = showSavings;
+    row.append(make("span", `${label} (guess)`), input);
+    $("costs").append(row);
+  }
+  $("costs").onsubmit = e => e.preventDefault();
+}
+let asked = 0;
+async function showSavings() {
+  const mine = ++asked, costs = Object.fromEntries(FIELDS.map(([key]) => [key, $(key).value === "" ? null : +$(key).value]));
+  if (costs.alone_share !== null) costs.alone_share /= 100;
+  let rows;
+  try {
+    const r = await post("/desk/savings", costs);
+    const verdict = make("p", "", "tile");
+    verdict.append(make("strong", rupees(Math.abs(r.saved))), make("span", r.saved >= 0 ? "saved a month, if every guess is right" : "extra cost a month, if every guess is right", r.saved >= 0 ? "soft" : "bad"));
+    rows = [verdict, ...[["Today, people answer every call", r.today], ["With the agent: people", r.people], ["With the agent: the agent itself", r.agent]].map(([name, value]) => {
+      const row = make("div", "", "field"); row.append(make("span", name), make("b", rupees(value))); return row; }),
+      make("p", r.break_even_share === null ? "" : r.break_even_share > 1 ? "With these costs it never pays for itself." : `It pays for itself once the agent finishes ${percent(r.break_even_share)} of calls.`, "soft")];
+  } catch (error) { rows = [make("p", `Check the numbers: ${error.message}.`, "bad")]; }
+  if (mine === asked) $("result").replaceChildren(...rows);
+}
+
+// ---- start
+
+const OPEN = {takeover: () => socket || connect(), quality: showCalls, analytics: showAnalytics, savings: showSavings};
+const tabs = [...document.querySelectorAll("[data-tab]")];
+function open(name) {
+  for (const tab of tabs) {
+    tab.setAttribute("aria-selected", tab.dataset.tab === name);
+    $(tab.dataset.tab).hidden = tab.dataset.tab !== name;
+  }
+  OPEN[name]();
+}
+get("/desk").then(on => {
+  $("not-ready").hidden = on.ready;
+  showCosts(on.costs);
+  for (const tab of tabs) { tab.hidden = !on[tab.dataset.tab]; tab.onclick = () => open(tab.dataset.tab); }
+  const first = tabs.find(tab => !tab.hidden);
+  if (first) open(first.dataset.tab); else $("nothing").hidden = false;
+});
+</script>
+</body>
+</html>

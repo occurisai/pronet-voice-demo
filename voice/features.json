@@ -5,5 +5,9 @@
  "distress": true,
  "voice_cues": false,
  "accessibility": true,
+ "takeover": true,
+ "quality": true,
+ "analytics": true,
+ "savings": true,
  "ready": false
 }

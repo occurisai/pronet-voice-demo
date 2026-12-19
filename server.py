@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bank.mock import MockBank
+from desk import add_desk
 from voice.azure import AzureVoice, load_env
 from voice.engines import Barrier, IntentEngine, make_engine
 from voice.care import Sound, measure
@@ -76,7 +77,7 @@ def view(call: Call, event: Event, voice: Voice | None = None) -> dict:
     out = {"type": event.kind, "call_id": call.call_id, "text": plain(event.segments),
            "text_roman": plain(event.segments, roman=True), "segments": [asdict(s) for s in event.segments],
            "language": call.language, "step": call.step.value, "ended": call.step is Step.ended}
-    if voice:
+    if voice and event.segments:
         out["audio"] = say_aloud(call, event.segments, voice.tts)
     return out
 
@@ -237,6 +238,7 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
     def trace(call_id: str):
         return find(call_id).trace
 
+    add_desk(app, agent, calls, calls_lock, find, lambda call, event: view(call, event, voice))
     return app
 
 

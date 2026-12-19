@@ -5,6 +5,9 @@ transactions, block their card, ask for a new one, or check an open request, aft
 
 New to the project? Start with [HANDOVER.md](HANDOVER.md).
 
+The [supervisor page](http://localhost:8000/supervisor) shows live calls with one-click takeover, scores each call against rules,
+and has analytics and a savings calculator. Its 500 past calls and its starting costs are made up.
+
 It handles several requests in one sentence, remembers open requests from earlier calls, and brings up a declined card or a
 failed transfer by itself. Upset callers and callers who ask for a person are handed over. It repeats or slows down when
 asked, and an elderly mode speaks slowly with more patience.
@@ -73,6 +76,10 @@ letters, because PowerShell can't show right-to-left text properly. Add `--scrip
 | `POST /calls/{call_id}/audio` | the recording itself, in any common audio format |
 | `POST /calls/{call_id}/keypad` | `{"digits": "4821"}` (the whole PIN at once) |
 | `GET /calls/{call_id}/trace` | |
+| `WS /calls/{call_id}/live` | what a supervisor says to the caller. Closing it hangs up |
+| `WS /supervisor/live` | every live call, masked |
+| `POST /calls/{call_id}/takeover`, `/handback` | |
+| `POST /calls/{call_id}/say` | `{"text": "How can I help?"}` |
 
 Turns and keypad entries answer with one JSON object per line. If the bank has to be asked, a `"type": "filler"` line
 ("One moment, let me check.") arrives first, to be played while the lookup runs. The last line is always the
@@ -106,6 +113,8 @@ keypad PIN --------------------------------------------------+-> reply template,
 
 - **`voice/care.py`** notices upset callers, requests about somebody else's account, and "repeat", "slower" or "a person,
   please". These are word lists. The raised-voice check is only a rough guess.
+- **`desk.py`** and `static/supervisor.html` are the supervisor page. **`voice/quality.py`** scores a call from its masked trace, and
+  **`voice/insights.py`** counts calls and works out savings. `bank/past_calls.jsonl` is made by `python -m evals.make_calls`.
 - **`voice/features.json`** switches features on and off. `python -m evals.run` writes it: a feature that misses its pass
   mark is switched off, and the call page says "Not ready for Zia" until everything shown passes.
 
@@ -142,6 +151,6 @@ python -m evals.demo_gate       # whole calls, typed and spoken. Must pass befor
 - The redactor finds only names on the bank's customer list. It misses other names, addresses, misspelt names and
   unusual Roman Urdu spellings of numbers. Fix this before switching on a cloud engine.
 - Calls, lockouts and traces are in memory, so run one copy only.
-- "Transferring you to an agent" is a message. No real transfer happens yet.
+- "Transferring you to an agent" is a message, and the call then ends. A supervisor has to take over before that.
 - There is no login. Keep the server on localhost until one is added in the `Caddyfile`.
 - The Urdu lines are written for a female agent and need a review by a native speaker before a real customer hears them.

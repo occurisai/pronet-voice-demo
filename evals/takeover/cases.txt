@@ -1,0 +1,27 @@
+# what is tested | what happens, separated by ; | what the caller hears last, and the step
+joins | hello; take | joining the call.*step=person
+joins | mera balance batao; take | team ki aik rukn.*step=person
+joins | what is my balance; #4821; take | joining the call.*step=person
+joins | block my card; #4821; take | joining the call.*step=person
+quiet | take; what is my balance | silence step=person
+quiet | take; block my card | silence step=person
+quiet | what is my balance; #4821; take; yes please | silence step=person
+quiet | what is my balance; take; #4821 | silence step=person
+quiet | block my card; #4821; take; yes | silence step=person
+quiet | take; main bohat pareshan hoon | silence step=person
+speaks | take; person:How can I help you? | How can I help you\?
+speaks | take; person:میں آپ کی کیا مدد کروں | میں آپ کی کیا مدد کروں
+speaks | take; my pin is 4821; person:Please don't tell me your PIN | don't tell me your PIN
+speaks | take; I am Ayesha Khan; person:Thank you | Thank you step=person
+returns | take; back | back to help.*step=request
+returns | what is my balance; #4821; take; back | back to help.*step=anything_else
+returns | what is my balance; #4821; take; back; my recent transactions | Jazz mobile load
+returns | take; back; what is my balance; #4821 | 1,84,250
+returns | block my card; #4821; take; yes; back; yes | step=request
+returns | khuda; take; back; mera card block karo; #4821 | 9013
+refused | hello; back | CallBusy step=request
+refused | hello; person:hi | CallBusy step=request
+refused | take; take | CallBusy step=person
+refused | take; hang; person:hi | CallEnded step=ended
+refused | hang; take | CallEnded step=ended
+refused | what is my balance; #4821; no; take | step=person

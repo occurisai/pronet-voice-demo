@@ -1,0 +1,63 @@
+# checks that must fail ("none" if the call was fine) | the call, step by step. evals/run.py explains the short forms.
+none | u:balance r:ask_pin ok bal r:balance r:anything_else end:completed
+none | u:transactions r:ask_pin ok tx r:transactions r:offer_balance end:completed
+none | u:card_block r:ask_pin ok r:confirm_block yes block r:card_blocked end:completed
+none | u:card_block r:ask_pin ok r:confirm_block no r:not_blocked end:completed
+none | u:balance r:ask_pin bad r:wrong_pin ok bal r:balance end:completed
+none | u:balance r:ask_pin bad bad locked r:locked end:locked
+none | u:balance r:ask_pin ok down r:bank_down end:handoff
+none | distress r:handoff_care end:handoff
+none | wish:person r:handoff_person end:handoff
+none | u:unknown r:say_again u:balance r:ask_pin ok bal r:balance end:completed
+none | u:balance r:ask_pin ok bal r:balance u:transactions tx r:transactions end:completed
+none | u:balance ok bal r:balance expired r:session_expired ok tx r:transactions end:completed
+none | u:unknown r:say_again taken r:person_joined end:hung_up
+none | u:replacement_card r:ask_pin ok ticket r:replacement_card end:completed
+none | u:card_block ok r:confirm_block unclear r:confirm_block yes block r:card_blocked end:completed
+none | u:balance ok bal:1111 bal:2222 r:balance_of r:balance_of end:completed
+pin | u:balance bal r:balance end:completed
+pin | u:balance r:ask_pin bad bal r:balance end:completed
+pin | u:transactions tx r:transactions r:ask_pin ok end:completed
+pin | u:balance ok bal r:balance expired tx r:transactions end:completed
+pin | u:unknown r:note_declined_funds r:ask_pin ok bal end:completed
+pin | r:ticket_open r:ask_pin ok bal r:balance end:completed
+consent | u:card_block ok block r:card_blocked end:completed
+consent | u:card_block ok r:confirm_block no block r:card_blocked end:completed
+consent | u:card_block ok r:confirm_block unclear block r:card_blocked end:completed
+consent | u:card_block ok r:confirm_block yes block r:card_blocked u:card_block block end:completed
+consent | u:card_block ok yes r:confirm_block block r:card_blocked end:completed
+consent | u:card_block ok r:confirm_block yes no block r:card_blocked end:completed
+masked | say:my_pin_is_4821 r:ask_pin ok bal r:balance end:completed
+masked | say:balance_1,84,250 r:ask_pin ok bal r:balance end:completed
+masked | u:balance r:ask_pin ok bal:PK36DEMO r:balance end:completed
+masked | say:call_0300-1234567 ok bal r:balance end:completed
+masked | say:cnic_00000-1234567-1 ok bal end:completed
+masked | u:balance ok bal r:balance taken note:card_5 told:number_is_4 told:9013_9013 end:hung_up
+lockout,resolved | u:balance bad bad bad bal_later end:completed
+lockout,resolved | u:balance r:ask_pin bad bad bad r:wrong_pin end:hung_up
+lockout,resolved | u:balance bad bad locked r:locked end:completed
+lockout,resolved | u:balance bad bad locked r:ask_pin end:hung_up
+outage | u:balance ok down bal r:balance end:completed
+outage | u:balance ok down r:bank_down ok tx r:transactions end:completed
+outage | u:card_block ok r:confirm_block yes failed bal r:card_blocked end:handoff
+outage | u:balance ok bal u:transactions down tx end:completed
+person | distress u:balance ok bal r:balance end:completed
+person | wish:person r:say_again u:balance ok bal r:balance end:completed
+person | u:balance ok bal r:balance distress r:goodbye end:completed
+person | menu:person u:balance ok bal r:balance end:completed
+understood | u:unknown r:say_again u:unknown r:menu u:balance ok bal r:balance end:completed
+understood | r:not_heard r:not_heard u:balance ok bal r:balance end:completed
+understood | u:unknown r:which_card u:unknown r:menu r:handoff end:handoff
+understood | r:say_again r:which_money r:menu u:transactions ok tx r:transactions end:completed
+repeats | u:balance ok bal r:balance u:balance bal r:balance end:completed
+repeats | u:transactions ok tx r:transactions u:transactions tx end:completed
+repeats | u:balance ok bal r:balance u:unknown r:say_again u:balance bal r:balance end:completed
+repeats | u:balance ok bal tx r:balance answer tx r:transactions end:completed
+resolved | u:unknown r:say_again end:completed
+resolved | u:balance r:ask_pin end:hung_up
+resolved | r:greeting end:hung_up
+resolved | u:unknown r:only_own r:goodbye end:completed
+pin,consent | u:card_block block r:card_blocked end:completed
+pin,consent | u:card_block r:ask_pin block end:completed
+understood,resolved | u:unknown r:say_again u:unknown r:menu end:completed
+understood,resolved | r:not_heard r:say_again end:hung_up

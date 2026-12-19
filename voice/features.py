@@ -16,6 +16,10 @@ class Features:
     distress: bool = True
     voice_cues: bool = True
     accessibility: bool = True
+    takeover: bool = True
+    quality: bool = True
+    analytics: bool = True
+    savings: bool = True
     ready: bool = False  # everything shown has passed, so the demo may be shown to a customer
 
 

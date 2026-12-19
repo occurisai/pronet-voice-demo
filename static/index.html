@@ -18,6 +18,7 @@
            align-items: baseline; flex-wrap: wrap; }
   h1 { font-size: 1.15rem; margin: 0; }
   header p { margin: 0; font-size: .9rem; }
+  header a { color: inherit; }
   main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 20px 24px; display: grid; gap: 20px;
          grid-template-columns: 290px minmax(0, 1fr) minmax(0, 380px); align-items: start; }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
@@ -46,6 +47,7 @@
                    font-size: 1.12rem; line-height: 2; }
   .agent { align-self: flex-start; }
   .caller { align-self: flex-end; background: var(--caller); }
+  .line.person { border-color: var(--brand); }
   .filler { color: var(--soft); }
   .note { display: block; font-size: .9rem; color: var(--soft); }
   #type { display: flex; gap: 8px; margin-top: 12px; }
@@ -64,6 +66,7 @@
 <header>
   <h1>Demo Bank phone agent</h1>
   <p>Every customer and account here is made up.</p>
+  <p><a href="/supervisor" target="_blank">Supervisor page</a></p>
   <p id="not-ready" hidden><strong>Not ready for Zia.</strong> Some features haven't passed their tests yet.</p>
 </header>
 <main>
@@ -113,8 +116,11 @@ const EVENTS = {
   reply: "Reply chosen", filler: "Filler said", confirmation: "Confirmation", answer: "Answer", alert: "Alert",
   call_ended: "Call ended", speech_to_text: "Speech to text", text_to_speech: "Text to speech", menu: "Keypad choice",
   speech_ignored: "Speech ignored", keypad_ignored: "Keypad ignored", session_expired: "Session expired", error: "Error",
-  distress: "Caller sounds upset", wish: "Caller asked for", several_requests: "Several requests", recording_saved: "Recording saved"};
+  distress: "Caller sounds upset", wish: "Caller asked for", several_requests: "Several requests", recording_saved: "Recording saved",
+  taken_over: "A supervisor took the call", person_said: "Supervisor said", told_person: "Caller told the supervisor",
+  handed_back: "Back to the agent"};
 
+let personLine = null;  // brings what a supervisor says
 let call = null, step = "", busy = false, pin = "", voice = false;
 let mic = null, recorder = null, released = 0, lines = [];
 
@@ -202,6 +208,7 @@ function refresh() {
 }
 function prompt() {
   if (step === "ended") return "The call has ended.";
+  if (step === "person") return "You're talking to a person now.";
   if (step === "pin") return "Enter the 4-digit PIN on the keypad.";
   if (step === "confirm_block") return "Say yes or no, or press 1 for yes, 2 for no.";
   if (step === "menu") return "Press 1 to 5, or say what you would like.";
@@ -229,7 +236,7 @@ async function send(path, options) {
       for (const part of parts) {
         const line = JSON.parse(part);
         if (line.type === "heard") { if (line.text) add({who: "caller", text: line.text}); continue; }
-        add({who: "agent", ...line});
+        if (line.segments.length) add({who: "agent", ...line});
         step = line.step;
         if (line.audio) { play(line.audio); firstSound ||= performance.now(); }
         if (line.type === "reply") replied = performance.now();
@@ -256,6 +263,7 @@ $("call").onclick = async () => {
   hush();
   if (call && step !== "ended") {
     call = null; step = ""; pin = ""; busy = false;
+    personLine?.close();
     stopMic(); refresh();
     $("status").textContent = "You hung up.";
     return;
@@ -269,10 +277,11 @@ $("call").onclick = async () => {
     if (voice) mic = await navigator.mediaDevices?.getUserMedia({audio: true}).catch(() => null) ?? null;
     const response = await fetch("/calls", {method: "POST", ...json({caller_number: $("number").value, elderly: $("elderly").checked, save: $("save").checked})});
     if (!response.ok) throw new Error("the server refused the call");
-    const line = await response.json();
-    call = line.call_id; step = line.step;
-    add({who: "agent", ...line});
-    if (line.audio) play(line.audio);
+    const first = await response.json();
+    call = first.call_id; step = first.step;
+    add({who: "agent", ...first});
+    if (first.audio) play(first.audio);
+    listenForPerson(call);
     showTrace();
     $("status").textContent = prompt();
   } catch (error) {
@@ -282,6 +291,21 @@ $("call").onclick = async () => {
   busy = false;
   refresh();
 };
+
+function listenForPerson(id) {
+  personLine?.close();
+  personLine = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/calls/${id}/live`);
+  personLine.onmessage = e => {
+    if (call !== id) return;
+    for (const said of JSON.parse(e.data).lines) {
+      add({who: "agent", ...said});
+      if (said.audio) play(said.audio);
+      step = said.step; pin = "";
+    }
+    $("status").textContent = prompt();
+    refresh(); showTrace();
+  };
+}
 
 // ---- talking
 
