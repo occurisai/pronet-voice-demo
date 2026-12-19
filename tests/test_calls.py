@@ -171,7 +171,7 @@ def test_urdu_caller_is_asked_again_in_urdu(agent):
 
 
 @pytest.mark.parametrize("digit, expected", [
-    ("1", BALANCE), ("2", "last 3 transactions"), ("3", "9013, yes or no")])
+    ("1", BALANCE), ("2", "last 3 transactions"), ("3", "9013? Say yes or no")])
 def test_keypad_menu(agent, digit, expected):
     call, _ = agent.start(AYESHA)
     reply(agent.turn(call, "what is the weather"))
@@ -232,16 +232,17 @@ def test_expired_session_asks_for_the_pin_again(agent, bank):
 
 def test_card_block_needs_an_explicit_yes(agent, bank):
     call, answer = verified(agent, "block my card")
-    assert "card ending 9013, yes or no" in answer and card_status(bank) == "active"
+    assert "card ending 9013? Say yes or no" in answer and card_status(bank) == "active"
     assert "yes or no" in reply(agent.turn(call, "hmm, block card"))
     assert card_status(bank) == "active"
     assert "9013 is blocked" in reply(agent.turn(call, "yes"))
     assert card_status(bank) == "blocked"
 
 
-def test_confirmation_unclear_twice_hands_off_without_blocking(agent, bank):
+def test_confirmation_unclear_three_times_hands_off_without_blocking(agent, bank):
     call, _ = verified(agent, "block my card")
-    reply(agent.turn(call, "hmm"))
+    for _ in range(2):
+        assert "press 1 for yes" in reply(agent.turn(call, "hmm"))
     assert "agent" in reply(agent.turn(call, "hmm")) and card_status(bank) == "active"
 
 

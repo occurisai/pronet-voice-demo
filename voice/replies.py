@@ -119,9 +119,9 @@ REPLIES = {
         "roman": "Aap ki koi haaliya transaction nahi hai.",
     },
     "confirm_block": {
-        "en": "Do you want to block your card ending {last4}, yes or no?",
-        "ur": "کیا آپ کارڈ، جس کے آخر میں {last4} ہے، بلاک کرنا چاہتے ہیں، ہاں یا نہیں؟",
-        "roman": "Kya aap card, jis ke aakhir mein {last4} hai, block karna chahte hain, haan ya nahi?",
+        "en": "Do you want to block your card ending {last4}? Say yes or no, or press {one} for yes, {two} for no.",
+        "ur": "کیا آپ کارڈ، جس کے آخر میں {last4} ہے، بلاک کرنا چاہتے ہیں؟ ہاں یا نہیں کہیں، یا ہاں کے لیے {one} اور نہیں کے لیے {two} دبائیں۔",
+        "roman": "Kya aap card, jis ke aakhir mein {last4} hai, block karna chahte hain? Haan ya nahi kahein, ya haan ke liye {one} aur nahi ke liye {two} dabayein.",
     },
     "card_blocked": {
         "en": "Your card ending {last4} is blocked. Your reference is {reference}.",

@@ -5,3 +5,8 @@ __pycache__/
 .pytest_cache/
 models/
 .pip-tmp/
+
+# Recordings of real people stay on this PC
+evals/speech/real/*
+!evals/speech/real/README.md
+!evals/speech/real/phrases.csv

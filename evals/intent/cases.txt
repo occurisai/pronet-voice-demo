@@ -1,0 +1,199 @@
+# expected intent | language | what the caller says. Odd lines of each group are for tuning, even lines are held out.
+balance | en | what's my balance
+balance | en | balance
+balance | en | hi, could you tell me my account balance please?
+balance | en | how much money is in my account
+balance | en | how much do i have left
+balance | en | check my balence
+balance | en | can you check what's in my account
+balance | en | I'd like to know my current balance, if that's alright
+balance | en | tell me how much cash I've got
+balance | en | what is the remaining amount in my account
+balance | en | acount balance plz
+balance | en | has my salary come in? how much is there now
+balance | en | BALANCE NOW
+balance | en | give me the available balance on my savings account
+balance | en | umm yeah so I wanted to, like, check the balance
+balance | en | whats the ballance in my acc
+balance | en | how many rupees do I have in the bank
+balance | en | available funds please
+balance | roman_ur | mera balance bata dein
+balance | roman_ur | mera balance kya hai
+balance | roman_ur | mere account mein kitne paise hain
+balance | roman_ur | balance check karna hai
+balance | roman_ur | bhai balance bata do jaldi
+balance | roman_ur | mujhe apna bakaya maloom karna hai
+balance | roman_ur | account main kitnay paisay hain
+balance | roman_ur | kitni raqam bachi hai mere account mein
+balance | roman_ur | mera balnce btado
+balance | roman_ur | paise kitne pare hain account mein
+balance | roman_ur | assalam o alaikum, zara mera balance dekh lein
+balance | roman_ur | mere khatay mein kitna paisa hai
+balance | roman_ur | khate mein kitni rakam hai
+balance | roman_ur | mujhe batain ke mere pas kitne paise reh gaye hain
+balance | roman_ur | blnce btaen
+balance | roman_ur | janab balance maloom karna tha
+balance | roman_ur | account mein paisa kitna hai
+balance | roman_ur | mera available balance kitna hai
+balance | roman_ur | kya meri salary aa gayi, kitne paise hain ab
+balance | roman_ur | balance batana zara
+balance | ur | میرا بیلنس کیا ہے
+balance | ur | میرا بیلنس بتا دیں
+balance | ur | میرے اکاؤنٹ میں کتنے پیسے ہیں
+balance | ur | اکاؤنٹ میں کتنی رقم ہے
+balance | ur | مجھے اپنا بقایا معلوم کرنا ہے
+balance | ur | بیلنس چیک کرنا ہے
+balance | ur | میرے کھاتے میں کتنا پیسہ ہے
+balance | ur | براہ کرم میرے اکاؤنٹ کا بیلنس بتائیے
+balance | ur | کتنے پیسے بچے ہیں
+balance | ur | پیسے کتنے ہیں میرے اکاونٹ میں
+balance | ur | بھائی بیلنس بتاؤ
+balance | ur | میرے پاس اکاؤنٹ میں کتنی رقم باقی ہے
+balance | ur | السلام علیکم، ذرا میرا بیلنس دیکھ لیں
+balance | ur | کھاتے میں کتنی رقم پڑی ہے
+balance | ur | بیلینس بتا دیجیے
+balance | ur | میرا موجودہ بیلنس کتنا ہے
+balance | mixed | میرا account balance بتا دیں
+balance | mixed | please mera remaining balance bata dein
+balance | mixed | mujhe apne current account ka balance check karna hai please
+balance | mixed | میرے savings account میں کتنے پیسے ہیں
+transactions | en | show me my recent transactions
+transactions | en | what were my last three transactions
+transactions | en | can I get a mini statement
+transactions | en | I need my account statement
+transactions | en | what did I spend money on recently
+transactions | en | transaction history please
+transactions | en | where did my money go
+transactions | en | tell me the last few payments from my account
+transactions | en | recent transection
+transactions | en | what was the last withdrawal from my account
+transactions | en | read out my latest transactions
+transactions | en | any recent activity on my account?
+transactions | en | there's a charge I don't recognise, what are my latest transactions
+transactions | en | statment please
+transactions | en | which payments went out this week
+transactions | en | my recent spending please
+transactions | roman_ur | meri transactions bata dein
+transactions | roman_ur | pichli transactions dikhao
+transactions | roman_ur | aakhri teen transactions kya hain
+transactions | roman_ur | mujhe statement chahiye
+transactions | roman_ur | mere paise kahan gaye
+transactions | roman_ur | mini statement bhej dein
+transactions | roman_ur | haaliya len den batayein
+transactions | roman_ur | mere account se paise kis ne nikale
+transactions | roman_ur | trnsactions btao
+transactions | roman_ur | paise kahan kharch hue
+transactions | roman_ur | account ki history chahiye
+transactions | roman_ur | aakhri dafa paise kab nikle
+transactions | roman_ur | transection ki tafseel batain
+transactions | roman_ur | pichle kharche batao
+transactions | roman_ur | meri recent transaction bta dein please
+transactions | roman_ur | lain dain ki tafseel
+transactions | ur | میری پچھلی ٹرانزیکشنز دکھائیں
+transactions | ur | میری آخری ٹرانزیکشن کیا تھی
+transactions | ur | حالیہ لین دین بتائیں
+transactions | ur | مجھے اسٹیٹمنٹ چاہیے
+transactions | ur | میرے پیسے کہاں گئے
+transactions | ur | منی سٹیٹمنٹ دے دیں
+transactions | ur | پیسے کہاں خرچ ہوئے
+transactions | ur | آخری تین ٹرانزیکشنز بتا دیں
+transactions | ur | ٹرانزکشن کی تفصیل بتائیں
+transactions | ur | لین دین کی تفصیل چاہیے
+transactions | ur | میرے اکاؤنٹ سے پیسے کس نے نکالے
+transactions | ur | میرے اکاؤنٹ سے آخری بار پیسے کب نکلے
+transactions | ur | حالیہ ادائیگیاں بتائیں
+transactions | ur | پچھلے خرچے بتا دیں
+transactions | mixed | میری recent transactions بتا دیں
+transactions | mixed | mujhe last week ki transactions ki detail chahiye
+transactions | mixed | مجھے account statement چاہیے
+transactions | mixed | please meri last payments bata dein
+card_block | en | please block my card
+card_block | en | I want to block my debit card
+card_block | en | my card was stolen
+card_block | en | I lost my card
+card_block | en | someone has my card, stop it now
+card_block | en | I can't find my ATM card, please freeze it
+card_block | en | my wallet got snatched with my card in it
+card_block | en | my purse was stolen and my bank card was inside
+card_block | en | blok my card
+card_block | en | card lost
+card_block | en | can you deactivate my credit card right away
+card_block | en | cancel my card please
+card_block | en | the ATM swallowed my card
+card_block | en | I think I left my card in a taxi, please disable it
+card_block | en | shut down my card immediately
+card_block | en | my debit card is missing
+card_block | roman_ur | mera card block kar dein
+card_block | roman_ur | card band kar do
+card_block | roman_ur | mera card chori ho gaya hai
+card_block | roman_ur | mera card gum ho gaya
+card_block | roman_ur | mera ATM card kho gaya hai
+card_block | roman_ur | card bund kardo foran
+card_block | roman_ur | kisi ne mera card cheen liya
+card_block | roman_ur | mera batwa chori ho gaya us mein card tha
+card_block | roman_ur | card blok krdo
+card_block | roman_ur | mujhe apna card block karwana hai
+card_block | roman_ur | mera card nahi mil raha
+card_block | roman_ur | card ghum gaya hai kya karoon
+card_block | roman_ur | ATM machine ne mera card rakh liya
+card_block | roman_ur | card kahin gir gaya hai, block kar dein
+card_block | roman_ur | mera debit card foran band karein
+card_block | roman_ur | card chori hogya hai jaldi karo
+card_block | ur | میرا کارڈ بلاک کر دیں
+card_block | ur | میرا کارڈ گم ہو گیا ہے
+card_block | ur | میرا کارڈ چوری ہو گیا ہے
+card_block | ur | کارڈ بند کر دیں
+card_block | ur | میرا اے ٹی ایم کارڈ کھو گیا ہے
+card_block | ur | فوراً میرا کارڈ بلاک کریں
+card_block | ur | کسی نے میرا کارڈ چھین لیا ہے
+card_block | ur | میرا پرس چوری ہو گیا اس میں کارڈ تھا
+card_block | ur | میرا کارڈ نہیں مل رہا
+card_block | ur | مجھے اپنا کارڈ بند کروانا ہے
+card_block | ur | کارڈ کہیں گر گیا ہے
+card_block | ur | میرا ڈیبٹ کارڈ غائب ہے
+card_block | ur | مشین نے میرا کارڈ رکھ لیا
+card_block | ur | میرا کارڈ گر گیا ہے، بلاک کر دیں
+card_block | mixed | میرا debit card block کر دیں
+card_block | mixed | mera credit card lost ho gaya hai please block it
+card_block | mixed | میرا card چوری ہو گیا ہے
+card_block | mixed | bhai mera card stolen hai, freeze kar do
+unknown | en | hello
+unknown | en | what's the weather like today
+unknown | en | I want to apply for a home loan
+unknown | en | transfer 5000 rupees to Bilal
+unknown | en | what are your branch timings
+unknown | en | unblock my card
+unknown | en | please activate my new card
+unknown | en | when will my new card arrive
+unknown | en | who are you
+unknown | en | can I change my address
+unknown | en | the road outside is blocked
+unknown | en | I need a cheque book
+unknown | en | my phone was stolen
+unknown | en | pay my electricity bill
+unknown | en |
+unknown | en | ...
+unknown | en | 12345
+unknown | en | asdfgh qwerty
+unknown | roman_ur | hello ji
+unknown | roman_ur | aap kaun hain
+unknown | roman_ur | mujhe loan chahiye
+unknown | roman_ur | paise bhejne hain bhai ko
+unknown | roman_ur | card unblock kar dein
+unknown | roman_ur | branch kab khulti hai
+unknown | roman_ur | mausam kaisa hai
+unknown | roman_ur | bijli ka bill jama karna hai
+unknown | roman_ur | mera card khol dein
+unknown | roman_ur | mera mobile chori ho gaya
+unknown | roman_ur | cheque book chahiye
+unknown | roman_ur | naya card kab milega
+unknown | ur | آپ کون ہیں
+unknown | ur | ہیلو
+unknown | ur | مجھے قرضہ چاہیے
+unknown | ur | برانچ کب کھلتی ہے
+unknown | ur | میرا کارڈ ان بلاک کر دیں
+unknown | ur | مجھے پیسے بھیجنے ہیں
+unknown | ur | آج موسم کیسا ہے
+unknown | ur | میرا نیا کارڈ کب آئے گا
+unknown | ur | میرا موبائل چوری ہو گیا
+unknown | ur | بجلی کا بل جمع کروانا ہے

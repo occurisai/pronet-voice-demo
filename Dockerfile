@@ -14,7 +14,7 @@ RUN useradd --uid 10001 --no-create-home app && mkdir /models && chown app /mode
 USER app
 VOLUME /models
 EXPOSE 8000
-# The first start downloads about 900 MB and prepares the fixed sentences.
+# The first start downloads about 1.3 GB and prepares the fixed sentences.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20m \
   CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/health')"]
 CMD ["python", "server.py"]

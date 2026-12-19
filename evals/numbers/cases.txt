@@ -1,0 +1,51 @@
+# rupees | shown on screen | said aloud. Written by hand, not produced by the code under test.
+0 | Rs 0 | zero rupees
+1 | Rs 1 | one rupee
+2 | Rs 2 | two rupees
+9 | Rs 9 | nine rupees
+10 | Rs 10 | ten rupees
+11 | Rs 11 | eleven rupees
+13 | Rs 13 | thirteen rupees
+15 | Rs 15 | fifteen rupees
+19 | Rs 19 | nineteen rupees
+20 | Rs 20 | twenty rupees
+21 | Rs 21 | twenty-one rupees
+40 | Rs 40 | forty rupees
+58 | Rs 58 | fifty-eight rupees
+99 | Rs 99 | ninety-nine rupees
+100 | Rs 100 | one hundred rupees
+101 | Rs 101 | one hundred one rupees
+110 | Rs 110 | one hundred ten rupees
+250 | Rs 250 | two hundred fifty rupees
+999 | Rs 999 | nine hundred ninety-nine rupees
+1000 | Rs 1,000 | one thousand rupees
+1001 | Rs 1,001 | one thousand one rupees
+1035 | Rs 1,035 | one thousand thirty-five rupees
+1500 | Rs 1,500 | one thousand five hundred rupees
+9999 | Rs 9,999 | nine thousand nine hundred ninety-nine rupees
+10000 | Rs 10,000 | ten thousand rupees
+11885 | Rs 11,885 | eleven thousand eight hundred eighty-five rupees
+41200 | Rs 41,200 | forty-one thousand two hundred rupees
+50050 | Rs 50,050 | fifty thousand fifty rupees
+99999 | Rs 99,999 | ninety-nine thousand nine hundred ninety-nine rupees
+100000 | Rs 1,00,000 | one lakh rupees
+100001 | Rs 1,00,001 | one lakh one rupees
+101000 | Rs 1,01,000 | one lakh one thousand rupees
+137600 | Rs 1,37,600 | one lakh thirty-seven thousand six hundred rupees
+184250 | Rs 1,84,250 | one lakh eighty-four thousand two hundred fifty rupees
+200000 | Rs 2,00,000 | two lakh rupees
+208427 | Rs 2,08,427 | two lakh eight thousand four hundred twenty-seven rupees
+999999 | Rs 9,99,999 | nine lakh ninety-nine thousand nine hundred ninety-nine rupees
+1000000 | Rs 10,00,000 | ten lakh rupees
+1250000 | Rs 12,50,000 | twelve lakh fifty thousand rupees
+9999999 | Rs 99,99,999 | ninety-nine lakh ninety-nine thousand nine hundred ninety-nine rupees
+10000000 | Rs 1,00,00,000 | one crore rupees
+10000001 | Rs 1,00,00,001 | one crore one rupees
+12847300 | Rs 1,28,47,300 | one crore twenty-eight lakh forty-seven thousand three hundred rupees
+20500000 | Rs 2,05,00,000 | two crore five lakh rupees
+100000000 | Rs 10,00,00,000 | ten crore rupees
+1000000000 | Rs 1,00,00,00,000 | one hundred crore rupees
+-1 | Rs -1 | minus one rupee
+-500 | Rs -500 | minus five hundred rupees
+-1500 | Rs -1,500 | minus one thousand five hundred rupees
+-184250 | Rs -1,84,250 | minus one lakh eighty-four thousand two hundred fifty rupees

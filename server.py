@@ -22,7 +22,8 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bank.mock import MockBank
-from voice.engines import Barrier, make_engine
+from voice.engines import Barrier, IntentEngine, make_engine
+from voice.meaning import MeaningEngine
 from voice.orchestrator import Call, CallBusy, CallEnded, Event, Orchestrator, Step
 from voice.redactor import Redactor
 from voice.replies import Segment, Speaker, plain
@@ -55,11 +56,11 @@ class Keypad(BaseModel):
     speak: bool = False
 
 
-def build_orchestrator(bank: MockBank) -> Orchestrator:
+def build_orchestrator(bank: MockBank, engine: IntentEngine | None = None) -> Orchestrator:
     speaker = Speaker(bank_name=os.getenv("BANK_NAME") or "Demo Bank",
                       agent_name=os.getenv("AGENT_NAME") or "Ayesha",
                       number_style=os.getenv("NUMBER_STYLE") or "lakh")
-    return Orchestrator(bank, Barrier(Redactor(bank.customer_names()), make_engine()), speaker)
+    return Orchestrator(bank, Barrier(Redactor(bank.customer_names()), engine or make_engine()), speaker)
 
 
 def view(call: Call, event: Event, voice: Voice | None = None) -> dict:
@@ -83,17 +84,17 @@ def say_aloud(call: Call, segments: list[Segment], tts: TextToSpeech) -> str | N
     return base64.b64encode(audio).decode()
 
 
-def listen(call: Call, recording: bytes, stt: SpeechToText) -> str:
+def listen(call: Call, recording: bytes, stt: SpeechToText) -> list[str]:
     if call.step is Step.pin:
-        return ""  # anything said here may be a PIN, so it isn't even transcribed
+        return []  # anything said here may be a PIN, so it isn't even transcribed
     started = time.perf_counter()
     try:
-        text = stt.transcribe(recording)
+        readings = stt.transcribe(recording, answer=call.step is Step.confirm_block)
     except Exception as e:  # noqa: BLE001 - treated like a caller who wasn't understood
         call.log("error", error=f"speech_to_text:{type(e).__name__}")
-        return ""
+        return []
     call.log("speech_to_text", ms=round((time.perf_counter() - started) * 1000))
-    return text[:500]
+    return [text[:500] for text in readings]
 
 
 def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str | None = None) -> StreamingResponse:
@@ -109,9 +110,10 @@ def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
-def create_app(bank: MockBank | None = None, voice: Voice | None = None) -> FastAPI:
+def create_app(bank: MockBank | None = None, voice: Voice | None = None,
+               engine: IntentEngine | None = None) -> FastAPI:
     app = FastAPI(title="Pronet voice agent demo")
-    agent = build_orchestrator(bank or MockBank(outage=os.getenv("MOCK_BANK_DOWN") == "1"))
+    agent = build_orchestrator(bank or MockBank(outage=os.getenv("MOCK_BANK_DOWN") == "1"), engine)
     # shortcut: calls live in this process and the oldest go first, use Redis before running two copies
     calls: dict[str, Call] = {}
     calls_lock = threading.Lock()
@@ -175,8 +177,8 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None) -> Fast
         def answer() -> StreamingResponse:
             if call.step is Step.ended:
                 raise CallEnded
-            text = listen(call, bytes(recording), voice.stt)
-            return stream(call, agent.turn(call, text), voice, heard=text)
+            readings = listen(call, bytes(recording), voice.stt)
+            return stream(call, agent.turn(call, *readings), voice, heard=readings[0] if readings else "")
         return await run_in_threadpool(answer)
 
     @app.post("/calls/{call_id}/keypad")
@@ -204,6 +206,7 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     host, port = os.getenv("HOST", "127.0.0.1"), int(os.getenv("PORT", "8000"))
-    ready = create_app(voice=load_voice() if os.getenv("VOICE", "1") == "1" else None)
+    speech = os.getenv("VOICE", "1") == "1"  # both need requirements-voice.txt
+    ready = create_app(voice=load_voice() if speech else None, engine=MeaningEngine() if speech else None)
     log.info("Ready: http://localhost:%s", port)
     uvicorn.run(ready, host=host, port=port)

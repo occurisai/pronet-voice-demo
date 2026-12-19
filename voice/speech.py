@@ -19,6 +19,7 @@ from typing import Protocol
 
 import numpy as np
 
+from .engines import yes_or_no
 from .replies import REPLIES, Segment, Speaker, join
 
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
@@ -36,8 +37,9 @@ REVISIONS = {
 
 
 class SpeechToText(Protocol):
-    def transcribe(self, audio: bytes) -> str:
-        """Take a recording in any common format and return the words, or "" if nothing was said."""
+    def transcribe(self, audio: bytes, answer: bool = False) -> list[str]:
+        """Take a recording in any common format and return what was probably said, most likely first.
+        Nothing is returned if nobody spoke. `answer` means that a yes or no question was just asked."""
 
 
 class TextToSpeech(Protocol):
@@ -151,35 +153,74 @@ class MmsVoice:
 
 # ---- speech to text
 
-# The words callers use here. Whisper leans towards them when the sound is unclear.
-_HINT = {"ur": "بیلنس، اکاؤنٹ، پیسے، ٹرانزیکشنز، کارڈ، بلاک، چوری، گم، جی ہاں، نہیں، شکریہ۔",
-         "en": "Balance, account, transactions, statement, card, block, stolen, yes, no, thank you."}
+# What callers say here. Whisper leans towards these words and this style when the sound is unclear.
+_HINT_ANSWER = {
+    "ur": "جی ہاں۔ ہاں جی۔ ٹھیک ہے، کر دیں۔ جی بالکل۔ یس پلیز۔ اوکے۔ نہیں۔ جی نہیں، رہنے دیں۔ نہیں، شکریہ۔ نو۔",
+    "en": "Yes. Yes, please. Okay, do it. Sure. Confirm. No. No, thank you. No, leave it. Nope.",
+}
+_HINT = {
+    "ur": "جی ہاں۔ نہیں، شکریہ۔ میرا اکاؤنٹ بیلنس بتا دیں پلیز۔ میری لاسٹ ٹرانزیکشنز بتائیں۔ میرا کارڈ بلاک کر دیں۔",
+    "en": "Yes, please. No, thank you. What is my account balance? Show my last transactions. Please block my card.",
+}
+WINDOW = 0.5  # how far behind the best reading another one may be
+FLOOR = -1.2  # below this it is only a guess
+FLOOR_YES = -0.9  # stricter, because a wrong yes does harm
+FLOOR_NO = -1.4  # looser, because no is the safe answer
 
 
 class Whisper:
-    def __init__(self, size: str = "small", hint: bool = True) -> None:
-        self._hint = _HINT if hint else {}
-        from faster_whisper import WhisperModel
+    """Reads every recording twice, as Urdu and as English, because callers mix the two in one sentence.
 
-        def load(size: str) -> WhisperModel:
-            name = f"Systran/faster-whisper-{size}"
-            return WhisperModel(name, device="cpu", compute_type="int8", download_root=MODELS_DIR,
-                                revision=REVISIONS[name])
-        self._model = load(size)
-        self._language = self._model if size == "tiny" else load("tiny")  # as good at this, and far quicker
+    The slow part (listening) is done once. The English reading of Urdu speech is often a translation, which is a
+    useful second opinion."""
+
+    def __init__(self, size: str = "small", hint: bool = True) -> None:
+        from faster_whisper import WhisperModel
+        from faster_whisper.tokenizer import Tokenizer
+        name = f"Systran/faster-whisper-{size}"
+        known = name in REVISIONS
+        self._model = WhisperModel(name if known else size, device="cpu", compute_type="int8",  # or a folder
+                                   **(dict(download_root=MODELS_DIR, revision=REVISIONS[name]) if known else {}))
+        self._prompts = {}
+        for answer, hints in ((False, _HINT), (True, _HINT_ANSWER)):
+            self._prompts[answer] = []
+            for lang, text in hints.items():
+                words = Tokenizer(self._model.hf_tokenizer, True, task="transcribe", language=lang)
+                before = [words.sot_prev, *words.encode(f" {text}")] if hint else []
+                self._prompts[answer].append((words, [*before, *words.sot_sequence, words.no_timestamps]))
 
     def warm_up(self) -> None:
-        self.transcribe(stitch([("en", np.zeros(RATE, dtype=np.float32))]))
+        self.readings(np.zeros(RATE, dtype=np.float32))
 
-    def transcribe(self, audio: bytes) -> str:
+    def transcribe(self, audio: bytes, answer: bool = False) -> list[str]:
         from faster_whisper import decode_audio
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
         samples = decode_audio(io.BytesIO(audio), sampling_rate=RATE)
-        _, _, odds = self._language.detect_language(samples)
-        odds = dict(odds)
-        # Spoken Urdu and Hindi sound alike, and Hindi would come out in the wrong script.
-        language = "en" if odds.get("en", 0) > odds.get("ur", 0) + odds.get("hi", 0) else "ur"
-        parts, _ = self._model.transcribe(samples, language=language, beam_size=1, vad_filter=True,
-                                          temperature=0, no_repeat_ngram_size=3,  # never loops or retries
-                                          initial_prompt=self._hint.get(language),
-                                          condition_on_previous_text=False)
-        return " ".join(p.text.strip() for p in parts).strip()
+        # A low bar, so that a short "haan" isn't thrown away as silence.
+        speech = get_speech_timestamps(samples, VadOptions(threshold=0.3, min_speech_duration_ms=60))
+        if not speech:
+            return []
+        margin = int(RATE * 0.3)
+        samples = samples[max(0, speech[0]["start"] - margin):speech[-1]["end"] + margin]
+        return best_readings(self.readings(samples, answer), answer)
+
+    def readings(self, samples: np.ndarray, answer: bool = False) -> list[tuple[str, float]]:
+        """(text, score) in each language. The score is the average log probability of a word piece."""
+        sound = self._model.feature_extractor(samples)
+        # Whisper normally listens to 30 seconds of mostly silence. Ten are enough for a short request, and 3x faster.
+        length = min(3000, max(1000, (sound.shape[1] // 100 + 1) * 100))
+        sound = sound[:, :length]
+        heard = self._model.encode(np.pad(sound, ((0, 0), (0, length - sound.shape[1]))))
+        out = []
+        for words, prompt in self._prompts[answer]:
+            result = self._model.model.generate(heard, [prompt], beam_size=1, max_length=len(prompt) + 100,
+                                                no_repeat_ngram_size=3, return_scores=True)[0]
+            out.append((words.decode(result.sequences_ids[0]).strip(), result.scores[0]))
+        return out
+
+
+def best_readings(readings: list[tuple[str, float]], answer: bool = False) -> list[str]:
+    def floor(text: str) -> float:
+        return FLOOR if not answer else FLOOR_NO if yes_or_no(text) == "no" else FLOOR_YES
+    readings = sorted((r for r in readings if r[0] and r[1] > floor(r[0])), key=lambda r: -r[1])
+    return [text for text, score in readings if score >= readings[0][1] - WINDOW]

@@ -11,20 +11,21 @@ from fastapi.testclient import TestClient
 from server import MAX_RECORDING, Voice, create_app
 from voice.engines import RulesEngine
 from voice.replies import REPLIES, Segment, Speaker, code
-from voice.speech import RATE, MmsVoice, fixed_parts, pronounceable, sentences, stitch
+from voice.speech import RATE, MmsVoice, best_readings, fixed_parts, pronounceable, sentences, stitch
 
-from .conftest import AYESHA, AYESHA_PIN
+from .conftest import AYESHA, AYESHA_PIN, card_status
 
 
 class FakeEars:
     def __init__(self):
         self.heard, self.says = [], ""
 
-    def transcribe(self, audio):
+    def transcribe(self, audio, answer=False):
+        self.answer = answer
         self.heard.append(audio)
         if isinstance(self.says, Exception):
             raise self.says
-        return self.says
+        return [self.says] if isinstance(self.says, str) and self.says else list(self.says)
 
 
 class FakeMouth:
@@ -150,6 +151,35 @@ def test_what_was_said_is_not_in_the_trace(client, ears, url):
     client.post(f"{url}/audio", content=b"recording")
     trace = client.get(f"{url}/trace").text
     assert "Ayesha" not in trace and "4821" not in trace and "speech_to_text" in trace and "text_to_speech" in trace
+
+
+def test_two_readings_of_one_recording(client, bank, ears, url):
+    """Urdu speech is also read as English. Either can carry the request, but a yes needs both to agree."""
+    ears.says = ["میرا اٹیو انکارڈ", "My card is stolen."]
+    assert lines(client.post(f"{url}/audio", content=b"x"))[-1]["step"] == "pin" and not ears.answer
+    client.post(f"{url}/keypad", json={"digits": AYESHA_PIN})
+    ears.says = ["جی", "No."]
+    assert lines(client.post(f"{url}/audio", content=b"x"))[-1]["step"] == "confirm_block" and ears.answer
+    assert card_status(bank) == "active"
+    ears.says = ["جی ہاں۔", "Yes."]
+    assert lines(client.post(f"{url}/audio", content=b"x"))[-1]["step"] == "anything_else"
+    assert card_status(bank) == "blocked"
+
+
+@pytest.mark.parametrize("digit, status", [("1", "blocked"), ("2", "active"), ("5", "active")])
+def test_keypad_answers_the_block_question(client, bank, url, digit, status):
+    client.post(f"{url}/turns", json={"text": "block my card"})
+    client.post(f"{url}/keypad", json={"digits": AYESHA_PIN})
+    lines(client.post(f"{url}/keypad", json={"digits": digit}))
+    assert card_status(bank) == status
+
+
+def test_best_readings_keeps_close_seconds_only():
+    assert best_readings([("a", -0.9), ("b", -0.5)]) == ["b", "a"]
+    assert best_readings([("a", -1.1), ("b", -0.5)]) == ["b"]
+    assert best_readings([("a", -1.3), ("", -0.1)]) == []
+    assert best_readings([("yes", -1.0)], answer=True) == []  # not sure enough to block a card
+    assert best_readings([("no", -1.0)], answer=True) == ["no"]
 
 
 @pytest.mark.parametrize("says", ["", RuntimeError("bad audio")])

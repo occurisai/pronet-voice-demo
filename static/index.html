@@ -199,6 +199,7 @@ function refresh() {
 function prompt() {
   if (step === "ended") return "The call has ended.";
   if (step === "pin") return "Enter the 4-digit PIN on the keypad.";
+  if (step === "confirm_block") return "Say yes or no, or press 1 for yes, 2 for no.";
   if (step === "menu") return "Press 1, 2 or 3, or say what you would like.";
   if (!voice) return "Voice is off. Type what the caller says.";
   if (!mic) return "The microphone isn't available. Type what the caller says.";

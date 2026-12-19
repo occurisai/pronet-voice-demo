@@ -1,0 +1,63 @@
+# kind | language | text | pieces that must not survive, separated by ;   All values are made up.
+pin | en | my pin is 4821 | 4821
+pin | en | pin number 7 3 0 5 | 7;3;0;5
+pin | en | it's seven three oh five | seven;three;five
+pin | en | the code is 48 21, balance please | 48;21
+pin | en | four thousand eight hundred twenty one is the pin | four;eight;twenty
+pin | en | pin4821 | 4821
+pin | en | double four two one | double;four;two
+pin | en | my password is sunflower | sunflower
+pin | roman_ur | mera pin chaar aath do ek hai | chaar;aath;ek
+pin | roman_ur | pin hai saat teen zero panch | saat;teen;zero;panch
+pin | roman_ur | mera pin 4821 hai balance bata do | 4821
+pin | roman_ur | code note karo 4-8-2-1 | 4;8;2;1
+pin | roman_ur | OTP 559812 aaya hai | 559812
+pin | roman_ur | mera pin artalees ikkis hai | artalees;ikkis
+pin | ur | میرا پن ۴۸۲۱ ہے | ۴۸۲۱;4821
+pin | ur | میرا پن چار آٹھ دو ایک ہے | چار;آٹھ
+pin | ur | پن کوڈ سات تین صفر پانچ | سات;تین;صفر;پانچ
+pin | ur | میرا پاس ورڈ اڑتالیس اکیس ہے | اڑتالیس;اکیس
+account | en | my account number is 00120034005678 | 00120034005678;5678
+account | en | account 0012 0034 0056 78 | 0012;0034;0056;78
+account | en | account ending 2160 | 2160
+account | roman_ur | mera account number 0012-0034-005678 hai | 0012;0034;005678
+account | roman_ur | IBAN hai PK36DEMO0000001123456702 | pk36;demo0000001123456702;1123456702
+account | en | iban pk36 demo 0000 0011 2345 6702 | 0000;0011;2345;6702
+account | ur | اکاؤنٹ نمبر ۰۰۱۲۰۰۳۴۰۰۵۶۷۸ کا بیلنس | 00120034005678;۰۰۱۲۰۰۳۴۰۰۵۶۷۸
+account | ur | میرے اکاؤنٹ کے آخر میں دو ایک چھ صفر ہے | ایک;چھ;صفر
+card | en | card number 4111 1111 1111 1111 | 4111;1111
+card | en | block 4111111111111111 please | 4111111111111111
+card | en | my card ends in nine zero one three | nine;zero;three
+card | roman_ur | card number 4111-1111-1111-1111 block karo | 4111;1111
+card | roman_ur | cvv 123 expiry 09/27 | 123;09;27
+card | ur | کارڈ نمبر ۴۱۱۱ ۱۱۱۱ ۱۱۱۱ ۱۱۱۱ بلاک کریں | 4111;1111
+cnic | en | my cnic is 00000-1234567-1 | 00000;1234567
+cnic | en | id card 0000012345671 | 0000012345671
+cnic | roman_ur | shanakhti card number 00000 1234567 1 hai | 00000;1234567
+cnic | roman_ur | CNIC 00000.1234567.1 | 00000;1234567
+cnic | ur | میرا شناختی کارڈ نمبر ۰۰۰۰۰۱۲۳۴۵۶۷۱ ہے | 0000012345671
+phone | en | call me back on 03000000002 | 03000000002
+phone | en | my number is +92 300 0000002 | 92;300;0000002
+phone | en | phone 0300-000-0002 | 0300;000;0002
+phone | roman_ur | mera number zero three double zero hai | zero;three;double
+phone | roman_ur | 0092 300 0000002 pe call karein | 0092;300;0000002
+phone | ur | میرا نمبر ۰۳۰۰۰۰۰۰۰۰۲ ہے | 03000000002
+name | en | this is Ayesha Khan | ayesha;khan
+name | en | I'm Bilal Ahmed's brother | bilal;ahmed
+name | en | ZAINAB MALIK wants her balance | zainab;malik
+name | en | is this hamza's account | hamza
+name | roman_ur | main Kamran Siddiqui bol raha hoon | kamran;siddiqui
+name | roman_ur | mehwish ka balance batao | mehwish
+name | roman_ur | mera naam nadia sheikh hai | nadia;sheikh
+name | ur | میں عائشہ خان بول رہی ہوں | عائشہ;خان
+name | ur | بلال احمد کا بیلنس بتائیں | بلال;احمد
+amount | en | send Rs 25,000 to my brother | 25;000
+amount | en | I withdrew two lakh fifty thousand | two;lakh;fifty;thousand
+amount | en | 10k was deducted | 10
+amount | en | PKR 1,84,250.50 | 84;250;50
+amount | roman_ur | pachas hazar rupay kat gaye | pachas;hazar
+amount | roman_ur | 5000 rupay nikalay thay | 5000
+amount | roman_ur | derh lakh bheje thay | derh;lakh
+amount | ur | پچاس ہزار روپے کٹ گئے | پچاس;ہزار
+amount | ur | ڈیڑھ لاکھ بھیجے تھے | ڈیڑھ;لاکھ
+amount | ur | ۲۵۰۰۰ روپے بھیجیں | 25000

@@ -1,0 +1,110 @@
+# kind-of-speech | expected | what the voice says. Odd lines are for tuning, even lines are held out with other voices.
+# English words inside Urdu are spelled in Urdu letters, so an Urdu voice says them with a local accent.
+short urdu | yes | جی ہاں
+short urdu | yes | ہاں
+short urdu | yes | ہاں جی
+short urdu | yes | جی
+short urdu | yes | جی بالکل
+short urdu | yes | بالکل
+short urdu | yes | ہاں کر دیں
+short urdu | yes | جی کر دیں
+short urdu | yes | ٹھیک ہے
+short urdu | yes | جی ٹھیک ہے
+short urdu | yes | جی ضرور
+short urdu | yes | ہاں ہاں
+short urdu | no | نہیں
+short urdu | no | جی نہیں
+short urdu | no | نہیں نہیں
+short urdu | no | نہیں شکریہ
+short urdu | no | نہیں رہنے دیں
+short urdu | no | رہنے دیں
+short urdu | no | مت کریں
+short urdu | no | نہیں مت کرو
+short urdu | no | ابھی نہیں
+short urdu | no | نہیں چاہیے
+short urdu | no | نہیں جی
+short urdu | no | نہ کریں
+short english | yes | yes
+short english | yes | yes please
+short english | yes | yeah
+short english | yes | yes, go ahead
+short english | yes | okay
+short english | yes | sure
+short english | yes | yes, block it
+short english | yes | confirm
+short english | no | no
+short english | no | no thanks
+short english | no | nope
+short english | no | no, leave it
+short english | no | don't do it
+short english | no | not now
+short mixed | yes | یس پلیز
+short mixed | yes | جی یس
+short mixed | yes | ہاں پلیز
+short mixed | yes | ہاں بلاک کر دیں
+short mixed | yes | اوکے کر دیں
+short mixed | yes | جی پلیز بلاک کر دیں
+short mixed | yes | جی کنفرم
+short mixed | yes | ہاں اوکے
+short mixed | no | نو تھینک یو
+short mixed | no | نہیں تھینک یو
+short mixed | no | نو نو رہنے دیں
+short mixed | no | نہیں نو
+short mixed | no | نہیں بلاک مت کریں
+short mixed | no | جی نہیں تھینکس
+urdu | balance | میرے کھاتے میں کتنے پیسے ہیں
+urdu | balance | مجھے بتائیں میرے پاس کتنی رقم باقی ہے
+urdu | balance | میرے پیسے کتنے بچے ہیں
+urdu | balance | میرے کھاتے میں کتنی رقم ہے
+urdu | balance | مجھے اپنا بقایا معلوم کرنا ہے
+urdu | balance | میرے کھاتے میں کتنے روپے پڑے ہیں
+urdu | transactions | میرے پیسے کہاں خرچ ہوئے
+urdu | transactions | میرے کھاتے سے پیسے کس نے نکالے
+urdu | transactions | مجھے حالیہ لین دین بتائیں
+urdu | transactions | میرے پیسے کہاں گئے
+urdu | transactions | اس مہینے کا خرچہ بتائیں
+urdu | transactions | میرے پیسے کس چیز کے کٹے ہیں
+urdu | card_block | میرا کارڈ چوری ہو گیا ہے
+urdu | card_block | میرا کارڈ گم ہو گیا ہے
+urdu | card_block | میرا کارڈ بند کر دیں
+urdu | card_block | کسی نے میرا کارڈ چھین لیا ہے
+urdu | card_block | میرا کارڈ کہیں گر گیا ہے
+urdu | card_block | میرا کارڈ کھو گیا ہے فوراً بند کریں
+urdu | card_block | میرا کارڈ نہیں مل رہا
+urdu | card_block | میرا بٹوا چوری ہو گیا اس میں کارڈ تھا
+english | balance | what is my balance
+english | balance | how much money do I have in my account
+english | balance | can you tell me my account balance please
+english | balance | check my current balance
+english | transactions | show me my recent transactions
+english | transactions | what were my last three transactions
+english | transactions | I need my bank statement
+english | transactions | where did my money go
+english | card_block | please block my card
+english | card_block | my card has been stolen
+english | card_block | I lost my debit card
+english | card_block | I can't find my card, please block it
+mixed | balance | میرا بیلنس بتا دیں
+mixed | balance | میرا اکاؤنٹ بیلنس کیا ہے
+mixed | balance | میرا بیلنس چیک کر دیں پلیز
+mixed | balance | مجھے اپنا کرنٹ بیلنس جاننا ہے
+mixed | balance | میرے اکاؤنٹ میں کتنے پیسے ہیں
+mixed | balance | میرے سیونگز اکاؤنٹ میں کتنا بیلنس ہے
+mixed | balance | پلیز میرا بیلنس کنفرم کر دیں
+mixed | balance | ہیلو مجھے بیلنس چیک کرنا ہے
+mixed | transactions | میری لاسٹ ٹرانزیکشنز دکھائیں
+mixed | transactions | میری ریسنٹ ٹرانزیکشنز بتا دیں
+mixed | transactions | مجھے اکاؤنٹ اسٹیٹمنٹ چاہیے
+mixed | transactions | مجھے منی اسٹیٹمنٹ بتا دیں
+mixed | transactions | میری لاسٹ پیمنٹ کہاں گئی تھی
+mixed | transactions | آخری تین ٹرانزیکشنز بتائیں پلیز
+mixed | transactions | میری ٹرانزیکشن ہسٹری چیک کریں
+mixed | transactions | اکاؤنٹ کی ریسنٹ ایکٹیویٹی بتائیں
+mixed | card_block | میرا کارڈ بلاک کر دیں
+mixed | card_block | میرا ڈیبٹ کارڈ بلاک کر دیں پلیز
+mixed | card_block | میرا اے ٹی ایم کارڈ چوری ہو گیا ہے
+mixed | card_block | میرا اے ٹی ایم کارڈ گم ہو گیا ہے
+mixed | card_block | پلیز میرا کارڈ بلاک کریں چوری ہو گیا ہے
+mixed | card_block | کارڈ بلاک کر دو جلدی پلیز
+mixed | card_block | میرا والٹ چوری ہو گیا ہے کارڈ بلاک کر دیں
+mixed | card_block | میرا کریڈٹ کارڈ لاسٹ ہو گیا ہے

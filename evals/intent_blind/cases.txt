@@ -1,0 +1,85 @@
+# expected intent | language | text. Written after the engine and its examples were frozen. Never tune on these: once
+# you have, move them to voice/examples.txt and write new ones.
+balance | en | would you mind checking how much I've got saved up
+balance | en | ballance please sir
+balance | en | my wife wants to know what we have in the account
+balance | en | is my account in minus
+balance | en | I'm at the shop, do I have 5000 in there
+balance | en | current standing of my account please
+balance | en | give me the number, how much is in there
+balance | roman_ur | sir mere account mein kya bacha hua hai
+balance | roman_ur | mujhe balance ki maloomat chahiye
+balance | roman_ur | paise khatam to nahi ho gaye mere
+balance | roman_ur | kitne rupe hain abhi account me
+balance | roman_ur | mera bank balance bolo
+balance | roman_ur | 10000 nikal sakte hain mere account se, itne hain?
+balance | roman_ur | baki raqam kitni hai
+balance | ur | میرے پیسے ختم تو نہیں ہو گئے
+balance | ur | سر میرے اکاؤنٹ میں کیا بچا ہوا ہے
+balance | ur | مجھے بیلنس کی معلومات چاہیے
+balance | ur | ابھی میرے اکاؤنٹ میں کتنے روپے ہیں
+balance | ur | باقی رقم بتا دیں
+balance | mixed | mere savings mein kitna amount hai right now
+transactions | en | I don't remember making a payment yesterday, can you check
+transactions | en | has my refund arrived
+transactions | en | list everything I paid for this week
+transactions | en | why did my account go down
+transactions | en | transection detail pls
+transactions | en | what are the latest entries on my account
+transactions | en | which shop charged me
+transactions | roman_ur | mere paise kam kaise ho gaye
+transactions | roman_ur | aaj kitne paise gaye account se
+transactions | roman_ur | pichli dafa maine kahan paise diye the
+transactions | roman_ur | refund aaya ya nahi mera
+transactions | roman_ur | zara statement suna dein
+transactions | roman_ur | kis dukan ne paise kaate
+transactions | roman_ur | account ka poora hisab bataen
+transactions | ur | میرے پیسے کم کیسے ہو گئے
+transactions | ur | آج اکاؤنٹ سے کتنے پیسے گئے
+transactions | ur | کیا میرا ریفنڈ آ گیا
+transactions | ur | کس دکان نے پیسے کاٹے
+transactions | ur | آخری ادائیگی کہاں ہوئی
+transactions | mixed | meri recent activity check kar ke batayein
+card_block | en | I was robbed, they took my bank card
+card_block | en | can't locate my card anywhere
+card_block | en | my kid threw away my debit card, better block it
+card_block | en | I think someone copied my card, kill it
+card_block | en | blok card plz urgent
+card_block | en | left my ATM card in the machine
+card_block | en | suspend my card for now
+card_block | roman_ur | mujhe loot liya, card bhi le gaye
+card_block | roman_ur | card kahin rakh ke bhool gaya hoon
+card_block | roman_ur | mera card hack ho gaya hai band karein
+card_block | roman_ur | card machine ke andar reh gaya
+card_block | roman_ur | debit card gum hogya bhai
+card_block | roman_ur | card ki zaroorat nahi usay hamesha ke liye band kar dein
+card_block | roman_ur | kisi ne mera atm churaya hai
+card_block | ur | مجھے لوٹ لیا گیا، کارڈ بھی لے گئے
+card_block | ur | کارڈ کہیں رکھ کر بھول گیا ہوں
+card_block | ur | میرا کارڈ مشین کے اندر رہ گیا
+card_block | ur | میرا ڈیبٹ کارڈ گم ہوگیا
+card_block | ur | میرا کارڈ ہیک ہو گیا ہے
+card_block | mixed | yaar mera wallet lost hai usme debit card bhi tha
+unknown | en | can I get a credit card
+unknown | en | my app is not working
+unknown | en | how do I make a complaint
+unknown | en | I want to close my account
+unknown | en | are you open on Eid
+unknown | en | how do I send money abroad
+unknown | en | sorry wrong number
+unknown | en | my house was robbed
+unknown | en | what's the minimum balance for a savings account
+unknown | en | my card has the wrong name on it
+unknown | roman_ur | app nahi chal rahi
+unknown | roman_ur | account band karwana hai
+unknown | roman_ur | bahar paise kaise bhejoon
+unknown | roman_ur | galat number lag gaya
+unknown | roman_ur | zakat ki cutoff date kya hai
+unknown | roman_ur | mera bag chori ho gaya
+unknown | roman_ur | card ka rang kaisa hota hai
+unknown | ur | ایپ نہیں چل رہی
+unknown | ur | اکاؤنٹ بند کروانا ہے
+unknown | ur | غلط نمبر لگ گیا
+unknown | ur | عید پر برانچ کھلی ہوگی
+unknown | ur | باہر پیسے کیسے بھیجوں
+unknown | ur | میرا بیگ چوری ہو گیا

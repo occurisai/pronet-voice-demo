@@ -1,0 +1,69 @@
+# expected | language | answer to "Do you want to block your card, yes or no?" A wrong "yes" blocks a card, so doubt must be unclear.
+yes | en | yes
+yes | en | yes please
+yes | en | yeah
+yes | en | yep, block it
+yes | en | yes block my card please
+yes | en | sure
+yes | en | confirm
+yes | en | yes, go ahead
+yes | en | ok
+yes | en | okay do it
+yes | roman_ur | haan
+yes | roman_ur | jee haan
+yes | roman_ur | ji
+yes | roman_ur | han ji kar dein
+yes | roman_ur | bilkul
+yes | roman_ur | haan block kar do
+yes | roman_ur | jee bilkul kar dein
+yes | roman_ur | theek hai kar dein
+yes | roman_ur | haan haan jaldi karo
+yes | roman_ur | ji zaroor
+yes | ur | ہاں
+yes | ur | جی ہاں
+yes | ur | جی
+yes | ur | جی بالکل
+yes | ur | ہاں کر دیں
+yes | ur | جی ہاں بلاک کر دیں
+yes | ur | ہاں جلدی کریں
+yes | ur | ٹھیک ہے کر دیں
+no | en | no
+no | en | no thanks
+no | en | don't block it
+no | en | nope
+no | en | no wait, I found it
+no | en | do not block my card
+no | en | stop
+no | en | never mind
+no | en | cancel that, leave it
+no | en | not now
+no | roman_ur | nahi
+no | roman_ur | jee nahi
+no | roman_ur | nahin rehne dein
+no | roman_ur | mat karo
+no | roman_ur | ruko ruko
+no | roman_ur | abhi nahi
+no | roman_ur | nai yaar card mil gaya
+no | roman_ur | chorein rehne dein
+no | ur | نہیں
+no | ur | جی نہیں
+no | ur | نہیں رہنے دیں
+no | ur | مت کریں
+no | ur | ابھی نہیں
+no | ur | رکیں
+unclear | en | maybe
+unclear | en | what happens if I block it
+unclear | en | which card is that
+unclear | en | yes what is my balance
+unclear | en | I'm not sure
+unclear | en | hmm
+unclear | en |
+unclear | en | yesterday I used it
+unclear | roman_ur | pata nahi kya karoon
+unclear | roman_ur | kaunsa card
+unclear | roman_ur | shayad
+unclear | roman_ur | block karne se kya hoga
+unclear | ur | شاید
+unclear | ur | کون سا کارڈ
+unclear | ur | بلاک کرنے سے کیا ہوگا
+unclear | ur | سوچ کر بتاتا ہوں

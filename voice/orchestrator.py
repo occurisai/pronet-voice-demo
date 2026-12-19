@@ -16,10 +16,11 @@ from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
+from typing import Any
 
 from bank.base import BankAdapter, BankUnavailable, Grant, PinLocked, SessionExpired, WrongPin
 
-from .engines import Barrier, is_goodbye, is_urgent, yes_or_no
+from .engines import Barrier, heard_yes_or_no, is_goodbye, is_urgent
 from .replies import Segment, Speaker, code, join, number
 
 audit = logging.getLogger("audit")
@@ -89,32 +90,25 @@ class Orchestrator:
         call.log("reply", template="greeting")
         return call, self._speaker.greeting()
 
-    def turn(self, call: Call, text: str) -> Iterator[Event]:
-        return self._guarded(call, self._turn, text)
+    def turn(self, call: Call, *readings: str) -> Iterator[Event]:
+        """What the caller said. Speech can have several possible transcripts, most likely first."""
+        return self._guarded(call, self._turn, list(readings) or [""])
 
     def keypad(self, call: Call, digits: str) -> Iterator[Event]:
         return self._guarded(call, self._keypad, digits)
 
     # ---- steps
 
-    def _turn(self, call: Call, text: str) -> Steps:
+    def _turn(self, call: Call, readings: list[str]) -> Steps:
         if call.step is Step.pin:
             # Anything said here may be a PIN, so it goes nowhere.
             call.log("speech_ignored", reason="waiting_for_keypad_pin")
             return self._reply(call, "ask_pin")
         if call.step is Step.confirm_block:
-            answer = yes_or_no(text)
-            call.log("confirmation", answer=answer)
-            if answer == "unclear":
-                call.unclear += 1
-                return self._end(call, "handoff", "handoff") if call.unclear >= 2 else self._confirm_block(call)
-            call.unclear = 0
-            if answer == "yes":
-                return (yield from self._block_card(call))
-            call.step, call.intent = Step.anything_else, None
-            return self._reply(call, "not_blocked") + self._reply(call, "anything_else")
+            return (yield from self._confirmed(call, heard_yes_or_no(readings)))
 
-        heard = self._barrier.understand(text)
+        heard = self._barrier.understand_any(readings)
+        text = readings[0]
         result = heard.result
         call.log("understood", engine=heard.engine, sent_to_engine=heard.sent, **result.model_dump(),
                  **({"problem": heard.problem} if heard.problem else {}))
@@ -123,10 +117,10 @@ class Orchestrator:
                 call.language = result.language
             urgent = result.intent == "card_block" and is_urgent(heard.sent)
             return (yield from self._serve(call, result.intent, urgent))
-        if is_goodbye(text):
+        if any(map(is_goodbye, readings)):
             return self._end(call, "goodbye", "completed")
         if call.step is Step.anything_else:
-            answer = yes_or_no(text, strict=False)
+            answer = heard_yes_or_no(readings, strict=False)
             offer = call.offer
             if answer != "unclear":
                 call.offer = None
@@ -148,6 +142,8 @@ class Orchestrator:
             if digits in MENU:
                 return (yield from self._serve(call, MENU[digits]))
             return self._not_understood(call)
+        if call.step is Step.confirm_block:
+            return (yield from self._confirmed(call, {"1": "yes", "2": "no"}.get(digits, "unclear")))
         if call.step is not Step.pin:
             call.log("keypad_ignored")
             return self._reply(call, "keypad_not_needed")
@@ -205,9 +201,20 @@ class Orchestrator:
             answer = self._reply(call, "replacement_card", reference=code(reference))
         return self._answered(call, answer)
 
+    def _confirmed(self, call: Call, answer: str) -> Steps:
+        call.log("confirmation", answer=answer)
+        if answer == "unclear":
+            call.unclear += 1
+            return self._end(call, "handoff", "handoff") if call.unclear >= 3 else self._confirm_block(call)
+        call.unclear = 0
+        if answer == "yes":
+            return (yield from self._block_card(call))
+        call.step, call.intent = Step.anything_else, None
+        return self._reply(call, "not_blocked") + self._reply(call, "anything_else")
+
     def _confirm_block(self, call: Call) -> Reply:
         call.step = Step.confirm_block
-        return self._reply(call, "confirm_block", last4=code(call.grant.card_last4))
+        return self._reply(call, "confirm_block", last4=code(call.grant.card_last4), one=number(1), two=number(2))
 
     def _block_card(self, call: Call) -> Steps:
         grant = call.grant
@@ -226,7 +233,7 @@ class Orchestrator:
 
     # ---- helpers
 
-    def _guarded(self, call: Call, step: Callable[[Call, str], Steps], value: str) -> Iterator[Event]:
+    def _guarded(self, call: Call, step: Callable[[Call, Any], Steps], value: str | list[str]) -> Iterator[Event]:
         # Never wait for the lock: a stalled client would tie up server threads.
         if not call.lock.acquire(blocking=False):
             raise CallBusy

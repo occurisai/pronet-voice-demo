@@ -46,6 +46,7 @@ zero two three four five six seven eight nine ten eleven twelve thirteen fourtee
 seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety double triple
 sifar teen char chaar panch paanch chhe chay saat aath ath das gyara gyarah barah baara chauda chaudah
 pandra pandrah solah satra satrah athara atharah unnis unees ikkis bais tais chaubis pachis pachees
+derh dedh dhai adhai paune paunay sarhe saarhe
 tees chalis chalees pachas pachaas sattar assi nabbe
 صفر تین چار پانچ سات آٹھ دس گیارہ بارہ تیرہ چودہ پندرہ سولہ سترہ اٹھارہ انیس بیس اکیس بائیس تئیس
 چوبیس پچیس چھبیس ستائیس اٹھائیس انتیس تیس اکتیس بتیس تینتیس چونتیس پینتیس چھتیس سینتیس اڑتیس
@@ -53,12 +54,13 @@ tees chalis chalees pachas pachaas sattar assi nabbe
 باون ترپن چون پچپن چھپن ستاون اٹھاون انسٹھ ساٹھ اکسٹھ باسٹھ تریسٹھ چونسٹھ پینسٹھ چھیاسٹھ سڑسٹھ
 اڑسٹھ انہتر ستر اکہتر تہتر چوہتر پچہتر چھہتر ستتر اٹھہتر اناسی اکیاسی بیاسی تراسی چوراسی پچاسی
 چھیاسی ستاسی اٹھاسی نواسی نوے اکانوے بانوے ترانوے چورانوے پچانوے چھیانوے ستانوے اٹھانوے ننانوے
+ڈیڑھ ڈھائی پونے ساڑھے
 زیرو ون ٹو تھری فور فائیو سکس سیون ایٹ نائن
 """)
 # Also everyday words ("kar do", "کر دو", "bara" = big), so they only count next to another number.
 _AMBIGUOUS = _words("""
-one a oh to too for and aur ek aik do no nau so sau sat che bara tera sola bees saath chey
-ایک دو نو سو چھ چھے بہتر اسی اور
+one a oh to too for and aur ek aik do no nau so sau sat che bara tera sola bees sawa saath chey
+ایک دو نو سو چھ چھے بہتر اسی اور سوا
 """)
 
 

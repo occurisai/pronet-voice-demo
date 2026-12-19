@@ -27,7 +27,7 @@ With Docker:
 docker compose up --build       # http://localhost:8000
 ```
 
-The first start downloads about 900 MB of speech models into `models/` (a volume in Docker) and prepares the fixed
+The first start downloads about 1.3 GB of speech models into `models/` (a volume in Docker) and prepares the fixed
 sentences, which takes several minutes. Later starts take under a minute. For text only, set `VOICE=0`; then
 `requirements-voice.txt` isn't needed. The browser allows the microphone only on localhost or over HTTPS.
 
@@ -74,7 +74,8 @@ keypad PIN --------------------------------------------------+-> reply template,
 - **`voice/redactor.py`** removes PINs, account and card numbers, CNICs, phone numbers, customer names and amounts.
   If it fails, no engine sees the text.
 - **`voice/engines.py`** turns the cleaned text into `{intent, language, confidence}` and rejects anything else.
-  `RulesEngine` is the default and runs locally. `ClaudeEngine` is a switched-off placeholder that makes no calls.
+  `RulesEngine` (keywords) decides clear cases, and `MeaningEngine` in `voice/meaning.py` decides the rest by comparing
+  them with the phrases in `voice/examples.txt`. Both run on this machine. `ClaudeEngine` is a switched-off placeholder that makes no calls.
 - **`voice/replies.py`** holds every sentence the agent can say. Callers hear their own language and can switch
   mid-call. Code fills in the amounts, always as English words.
 - **`voice/speech.py`** holds the two voice slots. `Whisper` (faster-whisper) turns speech into text. `MmsVoice` speaks
@@ -87,25 +88,23 @@ Safety rules the tests cover: three wrong PINs lock the caller's number across c
 explicit yes and only once, and an outage never produces a guess. If a request isn't understood, the agent asks again, then offers keypad choices,
 then hands over to a person.
 
-## Speech models
+## How well it works
 
-Twenty phrases (7 English, 9 Urdu, 4 mixed), spoken by the MMS voices and cut to 8 kHz phone quality. "Understood" means
-the call flow got the right request. Measured with `python benchmark_stt.py tiny base small medium` on a laptop
-i7-1165G7, CPU only, while another program was using about four of its eight threads, so a quiet machine is faster.
+[evals/REPORT.md](evals/REPORT.md) has the scores, the pass marks and every failure. To repeat them:
 
-| Model | Understood | Wrong words | Time per phrase |
-|---|---|---|---|
-| tiny | 12/20 | 48% | 1.0 s |
-| base | 9/20 | 46% | 1.3 s |
-| **small** (default) | 14/20 | 40% | 3.1 s |
-| medium | 16/20 | 25% | 8.0 s |
+```
+pip install -r requirements-eval.txt
+python -m evals.run             # typed cases: requests, yes/no, attacks, privacy, amounts (a few seconds)
+python -m evals.listen          # spoken cases (about 3 minutes)
+python -m evals.demo_gate       # whole calls, typed and spoken. Must pass before a demo
+```
 
-Treat this as a rough guide. Robot voices are harder to understand than people, and a few keyword rules were loosened
-after seeing these transcripts. Repeat it with real recordings before choosing: `python benchmark_stt.py small
---recordings DIR`. Short answers ("jee haan", "nahi") and mixed sentences are the weak spot.
-
-With `small`, the first sound comes about 3 to 4.5 seconds after the caller stops talking, and the full answer after 3 to
-5 seconds. A list of transactions takes about 9, with the filler playing from second 3.
+- Half of each case set is held out from tuning. Once held-out cases have been used to fix something, write new ones.
+- **No real caller has been tested yet.** [evals/speech/real/README.md](evals/speech/real/README.md) explains how to record some.
+- Whisper `small` reads each recording as Urdu and as English, and both readings are used. If they disagree on a yes or no,
+  the agent asks again, and 1 or 2 on the keypad always works.
+- Two Urdu fine-tunes (`ihanif/whisper-medium-urdu` and `kingabzpro/whisper-large-v3-turbo-urdu`, both Apache-2.0) were
+  no better on a few of these phrases and took 2 to 3 times as long, so they aren't used.
 
 ## Known limits
 

@@ -1,0 +1,4 @@
+# Only to run evals/. The test voices are never shipped, and piper-tts is GPL-3.0.
+-r requirements-voice.txt
+pathvalidate
+piper-tts==1.9.2
