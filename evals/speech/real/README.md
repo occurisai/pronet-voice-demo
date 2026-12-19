@@ -1,15 +1,17 @@
 # Recording real callers
 
 Computer voices can't tell us how the agent copes with real people, so this is the most useful thing you can add.
-About 10 minutes per person.
+About 5 minutes per person and setting.
 
-1. Ask 3 to 5 people who speak Urdu day to day: men and women, different ages, different home cities.
-2. Give them `phrases.csv`. They say each line on a phone, the way they would to a bank, not like reading aloud.
-   Changing the words is fine. Please don't say real names, account numbers or PINs.
-3. Half the lines in a quiet room, half with a TV, fan or street in the background.
-4. One file per line, in any common format (.m4a, .mp3, .wav, .ogg), named by person and line: `p1-01.m4a`, `p1-02.m4a`,
-   `p2-01.m4a`. Use p1, p2 and so on, never the person's name.
-5. Put the files in this folder. Git ignores them, so they stay on this PC.
-6. Run `python -m evals.listen --real`. It prints how many were understood, by kind of speech.
+1. Run `python -m evals.record` and open http://localhost:8000/record on this PC.
+2. Give each person a code (p1, p2 and so on), never their name.
+3. They say the 30 phrases the way they would to a bank, not like reading aloud. Small changes in wording are fine.
+   Please don't say real names, account numbers or PINs.
+4. Record once in a quiet room, then again with a TV, fan or street in the background.
+5. Press "Run test on my recordings". `python -m evals.listen --real` scores everybody's together.
 
-Tell each person what the recordings are for, and delete them if they ask.
+Best with 3 to 5 people who speak Urdu day to day: men and women, different ages, different home cities.
+
+Everything is saved here as `<code>/<quiet or noisy>/<line>.wav`, with the details in `labels.csv`. Git ignores it, so it
+stays on this PC. Tell each person what the recordings are for. If they ask, delete their folder and their rows in
+`labels.csv`.

@@ -100,7 +100,8 @@ python -m evals.demo_gate       # whole calls, typed and spoken. Must pass befor
 ```
 
 - Half of each case set is held out from tuning. Once held-out cases have been used to fix something, write new ones.
-- **No real caller has been tested yet.** [evals/speech/real/README.md](evals/speech/real/README.md) explains how to record some.
+- **No real caller has been tested yet.** Run `python -m evals.record` and open http://localhost:8000/record to record
+  some ([how to](evals/speech/real/README.md)). Recordings stay on this PC.
 - Whisper `small` reads each recording as Urdu and as English, and both readings are used. If they disagree on a yes or no,
   the agent asks again, and 1 or 2 on the keypad always works.
 - Two Urdu fine-tunes (`ihanif/whisper-medium-urdu` and `kingabzpro/whisper-large-v3-turbo-urdu`, both Apache-2.0) were

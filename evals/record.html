@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record real callers</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --page: #eef1ee; --panel: #fff; --ink: #18231f; --soft: #5a6a63; --line: #d3dbd6; --brand: #0f5c46; --stop: #b3261e; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 14px 24px; background: var(--brand); color: #fff; }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 0 0 12px; }
+  header p { margin: 0; font-size: .9rem; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  #who { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
+  label { font-size: .9rem; }
+  input, select, button { font: inherit; border-radius: 8px; padding: 10px 14px; }
+  input, select { display: block; width: 100%; margin-top: 4px; border: 1px solid #8b9a93; background: #fff; color: var(--ink); }
+  button { border: 1px solid var(--brand); background: #fff; color: var(--brand); cursor: pointer; }
+  button.main { background: var(--brand); color: #fff; font-weight: 600; }
+  button.stop { background: var(--stop); border-color: var(--stop); color: #fff; }
+  button:disabled, input:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+  #count { color: var(--soft); margin: 0; }
+  #say { font-size: 1.7rem; font-weight: 600; line-height: 1.3; margin: 8px 0 0; }
+  #urdu { font: 1.5rem/2.1 "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Segoe UI", serif; margin: 0; min-height: 2.1em; }
+  #buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  #buttons button { min-width: 110px; min-height: 52px; }
+  #status { min-height: 1.5em; margin: 14px 0; }
+  #status.bad { color: var(--stop); }
+  #lines { display: flex; flex-wrap: wrap; gap: 6px; }
+  #lines button { width: 40px; padding: 5px 0; font-size: .88rem; border-color: var(--line); color: var(--ink); }
+  #lines button.done { background: #cfe6db; border-color: var(--brand); }
+  #lines button[aria-current] { outline: 3px solid var(--brand); }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  #wrong li { margin-bottom: 8px; overflow-wrap: anywhere; }
+  .soft { color: var(--soft); font-size: .92rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Record real callers</h1>
+  <p>Recordings are saved on this PC only. Please don't say real names, account numbers or PINs.</p>
+</header>
+<main>
+  <section>
+    <h2>Who is speaking</h2>
+    <form id="who">
+      <label>Speaker code, not a name <input id="speaker" required pattern="[a-z0-9]{1,12}" value="p1" autocomplete="off" title="Small letters and digits, such as p1"></label>
+      <label>Gender <select id="gender" required><option value="">Choose</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
+      <label>City (optional) <input id="city" maxlength="40" autocomplete="off"></label>
+      <label>Place <select id="setting"><option value="quiet">Quiet room</option><option value="noisy">Noisy: TV, fan or street</option></select></label>
+      <button class="main" id="start">Start</button>
+    </form>
+  </section>
+
+  <section id="recorder" hidden>
+    <p id="count"></p>
+    <p id="say"></p>
+    <p id="urdu" lang="ur" dir="rtl"></p>
+    <div id="buttons">
+      <button id="record" class="main">Record</button>
+      <button id="stop" class="stop" hidden>Stop</button>
+      <button id="play">Play</button>
+      <button id="next">Next</button>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="lines" role="group" aria-label="All phrases. Shaded ones are recorded."></div>
+  </section>
+
+  <section>
+    <h2>How well is this speaker understood?</h2>
+    <button id="test">Run test on my recordings</button>
+    <span id="progress" role="status" class="soft"></span>
+    <table id="scores" hidden><thead><tr><th>Kind of speech</th><th>Understood</th><th>Pass mark</th><th>Result</th></tr></thead><tbody></tbody></table>
+    <ul id="wrong"></ul>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let phrases = [], marks = {}, done = new Set(), at = 0, mic = null, recorder = null, busy = false, clips = {}, player = null;
+
+const key = (line = phrases[at].line) => `${$("speaker").value}/${$("setting").value}/${line}`;
+const problem = async response => {
+  const {detail} = await response.json().catch(() => ({}));
+  return typeof detail === "string" ? detail : "Check the speaker code and the city.";
+};
+function status(text, bad = false) { $("status").textContent = text; $("status").className = bad ? "bad" : ""; }
+
+async function load() {
+  const data = await (await fetch("/record/phrases")).json();
+  phrases = data.phrases; marks = data.marks; done = new Set(data.done);
+}
+function draw() {
+  const phrase = phrases[at], recording = Boolean(recorder), saved = done.has(key());
+  $("count").textContent = `Phrase ${at + 1} of ${phrases.length}, ${phrases.filter(p => done.has(key(p.line))).length} recorded`;
+  $("say").textContent = phrase.say;
+  $("urdu").textContent = phrase.urdu;
+  $("record").hidden = recording; $("stop").hidden = !recording;
+  $("record").textContent = saved ? "Re-record" : "Record";
+  $("record").classList.toggle("main", !saved); $("next").classList.toggle("main", saved);
+  $("record").disabled = busy;
+  $("play").disabled = busy || recording || !clips[key()];
+  $("next").disabled = busy || recording || at === phrases.length - 1;
+  $("lines").replaceChildren(...phrases.map((p, i) => {
+    const button = document.createElement("button");
+    button.textContent = i + 1;
+    button.disabled = busy || recording;
+    if (done.has(key(p.line))) { button.className = "done"; button.setAttribute("aria-label", `${i + 1}, recorded`); }
+    if (i === at) button.setAttribute("aria-current", "true");
+    button.onclick = () => go(i);
+    return button;
+  }));
+}
+function go(i) { player?.pause(); at = i; status("Press Record, wait for \"Speak now\", then say it."); draw(); }
+
+$("who").onsubmit = async e => {
+  e.preventDefault();
+  if (mic) {  // "Change speaker or place"
+    mic.getTracks().forEach(t => t.stop()); mic = null;
+    $("recorder").hidden = true;
+  } else {
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({audio: true});
+      await load();
+    } catch (error) {
+      mic?.getTracks().forEach(t => t.stop()); mic = null;
+      alert(`The microphone isn't available: ${error.message}. Allow it for this page and press Start again.`);
+      return;
+    }
+    $("recorder").hidden = false;
+    go(Math.max(0, phrases.findIndex(p => !done.has(key(p.line)))));
+    $("record").focus();
+  }
+  for (const id of ["speaker", "gender", "city", "setting"]) $(id).disabled = Boolean(mic);
+  $("start").textContent = mic ? "Change speaker or place" : "Start";
+  $("start").disabled = false;
+};
+
+$("record").onclick = () => {
+  player?.pause();
+  const chunks = [];
+  recorder = new MediaRecorder(mic);
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstart = () => status("Speak now, then press Stop.");
+  recorder.onstop = () => { const type = recorder.mimeType; recorder = null; save(new Blob(chunks, {type})); };
+  recorder.start();
+  $("start").disabled = true;
+  draw();
+  $("stop").focus();
+};
+$("stop").onclick = () => { if (recorder?.state === "recording") recorder.stop(); };
+async function save(blob) {
+  busy = true; status("Saving…"); draw();
+  const name = key(), take = new URLSearchParams({line: phrases[at].line});
+  for (const id of ["speaker", "setting", "gender", "city"]) take.set(id, $(id).value.trim());
+  try {
+    const response = await fetch(`/record/take?${take}`, {method: "PUT", body: blob});
+    if (!response.ok) throw new Error(await problem(response));
+    done.add(name);
+    if (clips[name]) URL.revokeObjectURL(clips[name]);
+    clips[name] = URL.createObjectURL(blob);
+    const all = phrases.every(p => done.has(key(p.line)));
+    status(all ? "All phrases are recorded. Run the test below, or change the place and record again." : "Saved. Press Play to check it, or Next.");
+  } catch (error) { status(`Not saved. ${error.message}`, true); }
+  busy = false; $("start").disabled = false; draw();
+  ($("next").disabled || !done.has(name) ? $("record") : $("next")).focus();
+}
+$("play").onclick = () => { player?.pause(); player = new Audio(clips[key()]); player.play(); };
+$("next").onclick = () => { go(at + 1); $("record").focus(); };
+
+$("test").onclick = async () => {
+  if (!$("speaker").reportValidity()) return;
+  $("test").disabled = true; $("wrong").replaceChildren(); $("scores").hidden = true;
+  $("progress").textContent = "Starting…";
+  const results = [];
+  try {
+    const response = await fetch(`/record/test?speaker=${encodeURIComponent($("speaker").value)}`, {method: "POST"});
+    if (!response.ok) throw new Error(await problem(response));
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let rest = "";;) {
+      const {value, done: end} = await reader.read();
+      if (end) break;
+      const parts = (rest + value).split("\n");
+      rest = parts.pop();
+      for (const part of parts) {
+        const r = JSON.parse(part);
+        results.push(r);
+        $("progress").textContent = `${results.length} of ${r.total} checked`;
+        if (r.got !== r.expected) {
+          const item = document.createElement("li"), heard = document.createElement("bdi");
+          heard.textContent = r.heard.join(" / ") || "nothing";
+          item.append(`${r.name}: should be ${r.expected}, got ${r.got}. Heard: `, heard);
+          $("wrong").append(item);
+        }
+      }
+    }
+    if (!results.length || results.length < results[0].total) throw new Error("the test stopped early");
+  } catch (error) { $("progress").textContent = `The test didn't finish: ${error.message}`; $("test").disabled = false; return; }
+  $("scores").tBodies[0].replaceChildren(...Object.entries(marks).flatMap(([kind, mark]) => {
+    const of = results.filter(r => r.kind === kind), right = of.filter(r => r.got === r.expected).length;
+    if (!of.length) return [];
+    const row = document.createElement("tr");
+    for (const text of [kind, `${right} of ${of.length}`, `${mark * 100}%`, right >= mark * of.length ? "Pass" : "Fail"])
+      row.insertCell().textContent = text;
+    return [row];
+  }));
+  $("scores").hidden = false;
+  $("progress").textContent = `${results.filter(r => r.got === r.expected).length} of ${results.length} understood.`;
+  $("test").disabled = false;
+};
+</script>
+</body>
+</html>

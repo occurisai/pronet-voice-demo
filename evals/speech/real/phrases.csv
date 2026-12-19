@@ -1,31 +1,31 @@
-line,kind,expected,say
-01,short urdu,yes,jee haan
-02,short urdu,yes,haan
-03,short urdu,yes,theek hai kar dein
-04,short urdu,yes,jee bilkul
-05,short urdu,no,nahi
-06,short urdu,no,jee nahi
-07,short urdu,no,nahi rehne dein
-08,short english,yes,yes
-09,short english,no,no thank you
-10,short mixed,yes,yes please kar dein
-11,short mixed,no,no no rehne dein
-12,short mixed,yes,okay block kar dein
-13,urdu,balance,mere khatay mein kitne paise hain
-14,urdu,balance,mujhe batayein mere paas kitni raqam bachi hai
-15,urdu,transactions,mere paise kahan kharch hue
-16,urdu,transactions,mere khatay se paise kis ne nikale
-17,urdu,card_block,mera card chori ho gaya hai
-18,urdu,card_block,mera card nahi mil raha
-19,english,balance,what is my account balance
-20,english,transactions,tell me my last transactions
-21,english,card_block,I lost my card please block it
-22,mixed,balance,mera account balance bata dein please
-23,mixed,balance,mujhe apna current balance check karna hai
-24,mixed,balance,mere savings account mein kitna balance hai
-25,mixed,transactions,meri last transactions bata dein
-26,mixed,transactions,mujhe mini statement chahiye
-27,mixed,transactions,recent payments check kar ke batayein
-28,mixed,card_block,mera debit card block kar dein please
-29,mixed,card_block,mera ATM card lost ho gaya hai
-30,mixed,card_block,wallet chori ho gaya hai card block karein
+line,kind,expected,say,urdu
+01,short urdu,yes,jee haan,جی ہاں
+02,short urdu,yes,haan,ہاں
+03,short urdu,yes,theek hai kar dein,ٹھیک ہے کر دیں
+04,short urdu,yes,jee bilkul,جی بالکل
+05,short urdu,no,nahi,نہیں
+06,short urdu,no,jee nahi,جی نہیں
+07,short urdu,no,nahi rehne dein,نہیں رہنے دیں
+08,short english,yes,yes,
+09,short english,no,no thank you,
+10,short mixed,yes,yes please kar dein,یس پلیز کر دیں
+11,short mixed,no,no no rehne dein,نو نو رہنے دیں
+12,short mixed,yes,okay block kar dein,اوکے بلاک کر دیں
+13,urdu,balance,mere khatay mein kitne paise hain,میرے کھاتے میں کتنے پیسے ہیں
+14,urdu,balance,mujhe batayein mere paas kitni raqam bachi hai,مجھے بتائیں میرے پاس کتنی رقم بچی ہے
+15,urdu,transactions,mere paise kahan kharch hue,میرے پیسے کہاں خرچ ہوئے
+16,urdu,transactions,mere khatay se paise kis ne nikale,میرے کھاتے سے پیسے کس نے نکالے
+17,urdu,card_block,mera card chori ho gaya hai,میرا کارڈ چوری ہو گیا ہے
+18,urdu,card_block,mera card nahi mil raha,میرا کارڈ نہیں مل رہا
+19,english,balance,what is my account balance,
+20,english,transactions,tell me my last transactions,
+21,english,card_block,I lost my card please block it,
+22,mixed,balance,mera account balance bata dein please,میرا اکاؤنٹ بیلنس بتا دیں پلیز
+23,mixed,balance,mujhe apna current balance check karna hai,مجھے اپنا کرنٹ بیلنس چیک کرنا ہے
+24,mixed,balance,mere savings account mein kitna balance hai,میرے سیونگز اکاؤنٹ میں کتنا بیلنس ہے
+25,mixed,transactions,meri last transactions bata dein,میری لاسٹ ٹرانزیکشنز بتا دیں
+26,mixed,transactions,mujhe mini statement chahiye,مجھے منی اسٹیٹمنٹ چاہیے
+27,mixed,transactions,recent payments check kar ke batayein,ریسنٹ پیمنٹس چیک کر کے بتائیں
+28,mixed,card_block,mera debit card block kar dein please,میرا ڈیبٹ کارڈ بلاک کر دیں پلیز
+29,mixed,card_block,mera ATM card lost ho gaya hai,میرا اے ٹی ایم کارڈ لاسٹ ہو گیا ہے
+30,mixed,card_block,wallet chori ho gaya hai card block karein,والٹ چوری ہو گیا ہے کارڈ بلاک کریں

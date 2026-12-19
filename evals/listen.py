@@ -15,7 +15,7 @@ from pathlib import Path
 
 from voice.engines import heard_yes_or_no
 from voice.redactor import normalize
-from voice.speech import MODELS_DIR, Whisper
+from voice.speech import MODELS_DIR, SpeechToText, Whisper
 
 from .audio import decode, spoken_cases
 from .run import SPEECH_RESULT, Case, barrier
@@ -29,17 +29,24 @@ LABEL = ("**Computer voices only.** No real caller has been tested yet. The held
 REAL = Path(__file__).parent / "speech" / "real"
 
 
-def real_recordings() -> list[tuple[Case, bytes]]:
-    """Files named like p1-07.m4a, where 07 is the line in phrases.csv."""
+def phrases() -> dict[str, dict[str, str]]:
     with open(REAL / "phrases.csv", encoding="utf8") as file:
-        phrases = {row["line"]: row for row in csv.DictReader(file)}
-    out = []
-    for path in sorted(REAL.glob("p*-*.*")):
-        row = phrases[path.stem.split("-")[1]]
-        out.append((Case((row["kind"], row["expected"], f"{path.name} {row['say']}"), True), path.read_bytes()))
-    if not out:
-        raise SystemExit(f"No recordings yet. See {REAL / 'README.md'}")
-    return out
+        return {row["line"]: row for row in csv.DictReader(file)}
+
+
+def real_recordings(folder: Path = REAL, speaker: str = "*") -> list[tuple[Case, bytes]]:
+    """Files named <speaker>/<setting>/<line>.wav, made on the /record page."""
+    known = phrases()
+    return [(Case((row["kind"], row["expected"], f"{path.parent.relative_to(folder).as_posix()}/{path.stem} {row['say']}"),
+                  True), path.read_bytes())
+            for path in sorted(folder.glob(f"{speaker}/*/*.wav")) if (row := known.get(path.stem))]
+
+
+def hear(ears: SpeechToText, expected: str, clip: bytes) -> tuple[str, list[str]]:
+    """What the agent would understand, and what it heard."""
+    answer = expected in ("yes", "no")
+    readings = ears.transcribe(clip, answer=answer)
+    return (heard_yes_or_no(readings) if answer else barrier().understand_any(readings).result.intent), readings
 
 
 HUMAN = ("azeem-ahmed/Common_Voice_Corpus_22_0_Urdu", "ed986b8f7a7b10d85e861210cddacd9a8fee8568")  # CC0
@@ -90,19 +97,17 @@ def main() -> None:
     ears = Whisper(options.model)
     ears.warm_up()
     right, total, harmful, seconds = defaultdict(int), defaultdict(int), defaultdict(int), []
-    for case, clip in real_recordings() if options.real else spoken_cases():
+    clips = real_recordings() if options.real else spoken_cases()
+    if not clips:
+        raise SystemExit(f"No recordings yet. See {REAL / 'README.md'}")
+    for case, clip in clips:
         if not options.real and case.held_out == options.dev or options.kind not in case.fields[0]:
             continue
         kind, expected, text = case.fields
         started = time.perf_counter()
-        readings = ears.transcribe(clip, answer=expected in ("yes", "no"))
+        got, readings = hear(ears, expected, clip)
         seconds.append(time.perf_counter() - started)
-        if expected in ("yes", "no"):
-            got = heard_yes_or_no(readings)
-            harmful[kind] += got != "unclear" and got != expected
-        else:
-            got = barrier().understand_any(readings).result.intent
-            harmful[kind] += got not in (expected, "unknown")
+        harmful[kind] += got not in (expected, "unknown", "unclear")
         total[kind] += 1
         right[kind] += got == expected
         if (options.dev or options.real) and got != expected:
