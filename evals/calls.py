@@ -109,6 +109,8 @@ def check(case: CallCase, trace: list[dict]) -> str:
     templates = [e["template"] for e in trace if e["event"] == "reply"]
     last = [e for e in last_turn(trace) if e["event"] == "reply"]
     ended = next((e["outcome"] for e in trace if e["event"] == "call_ended"), "open")
+    if ended == "open" and any(e["event"] == "queued" for e in trace):
+        ended = "handoff"  # waiting in the queue for a person
 
     def said(names: list[str], pattern: str) -> bool:
         return any(re.fullmatch(pattern.replace("*", ".*"), n) for n in names)

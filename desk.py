@@ -19,7 +19,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from voice.insights import Costs, analytics, savings, summary
+from voice.insights import WHY_A_PERSON, Costs, analytics, savings, summary
 from voice.orchestrator import Call, Event, Orchestrator, Step
 from voice.quality import checks
 from voice.replies import REPLIES
@@ -63,6 +63,10 @@ def describe(e: dict) -> tuple[str, str] | None:
             return "alert", "The caller sounds upset"
         case "bank" if e.get("result") in ("unavailable", "failed"):
             return "alert", "The bank system didn't answer"
+        case "queued":
+            return "alert", "Waiting for a person"
+        case "told_queue":
+            return "caller", e["text"] or "(nothing heard)"
         case "taken_over":
             return "note", "A supervisor took the call"
         case "handed_back":
@@ -74,7 +78,8 @@ def describe(e: dict) -> tuple[str, str] | None:
 
 def attention(call: Call) -> list[str]:
     """Why a supervisor should look at this call."""
-    why = ["Upset"] if call.distressed else []
+    why = ["Waiting for a person"] if call.step is Step.waiting else []
+    why += ["Upset"] if call.distressed else []
     why += ["Not understood"] if call.unclear >= 2 else []
     if any(e["event"] == "pin_check" and e["result"] == "wrong" for e in call.trace) and call.step is Step.pin:
         why.append("Wrong PIN")
@@ -84,8 +89,17 @@ def attention(call: Call) -> list[str]:
 def card(call: Call) -> dict:
     trace = list(call.trace)
     lines = [{"at": e["at"], "who": said[0], "text": said[1]} for e in trace if (said := describe(e))]
+    reason = next((e["reason"] for e in reversed(trace) if e["event"] == "queued"), None)
     return {"call_id": call.call_id, "caller": trace[0]["caller"], "started": trace[0]["at"], "step": call.step.value,
-            "language": call.language, "attention": attention(call), "lines": lines}
+            "language": call.language, "attention": attention(call), "lines": lines,
+            "waiting_since": call.waiting_since if call.step is Step.waiting else None,
+            "why": WHY_A_PERSON.get(reason) if call.step is Step.waiting else None}
+
+
+def queue_first(cards: list[dict]) -> list[dict]:
+    """Callers waiting for a person come first, longest wait first. Then the other calls, newest first."""
+    waiting = sorted((c for c in cards if c["waiting_since"]), key=lambda c: c["waiting_since"])
+    return waiting + sorted((c for c in cards if not c["waiting_since"]), key=lambda c: c["started"], reverse=True)
 
 
 def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: threading.Lock,
@@ -140,7 +154,9 @@ def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: th
     if on.takeover:
         def live() -> dict:
             since = (datetime.now(timezone.utc) - QUIET).isoformat()
-            return {"calls": [card(c) for c in all_calls() if c.step is not Step.ended and c.trace[-1]["at"] > since]}
+            # A caller waiting for a person stays on the list however long they wait.
+            return {"calls": queue_first([card(c) for c in all_calls() if c.step is Step.waiting
+                                          or c.step is not Step.ended and c.trace[-1]["at"] > since])}
 
         @app.websocket("/supervisor/live")
         async def live_calls(socket: WebSocket):

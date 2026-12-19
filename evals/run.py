@@ -50,8 +50,8 @@ def load(feature: str) -> list[Case]:
     for line in (HERE / feature / "cases.txt").read_text(encoding="utf8").splitlines():
         if line.startswith("#") or not line.strip():
             continue
-        fields = tuple(part.strip() for part in line.split("|", {"background": 3, "conversations": 3, "takeover": 2}.get(feature, -1)))
-        group = fields[:1] if feature in ("security", "numbers", "background", "conversations", "quality", "insights", "takeover") else fields[:2]
+        fields = tuple(part.strip() for part in line.split("|", {"background": 3, "conversations": 3, "takeover": 2, "queue": 2}.get(feature, -1)))
+        group = fields[:1] if feature in ("security", "numbers", "background", "conversations", "quality", "insights", "takeover", "queue") else fields[:2]
         if feature == "numbers":
             group = ()
         cases.append(Case(fields, held_out=feature.endswith("_fresh") or feature != "intent_blind" and seen[group] % 2 == 1))
@@ -150,6 +150,11 @@ def made_trace(steps: str) -> list[dict]:
     return [{**e, "at": f"2026-12-18T09:{i // 60:02}:{i % 60:02}+00:00"} for i, e in enumerate(trace)]
 
 
+def without_call_id(call) -> str:
+    """The trace as text, for finding private details. The call's random id can hold any four digits, such as a PIN."""
+    return json.dumps(call.trace, ensure_ascii=False).replace(call.call_id, "[call id]")
+
+
 def takeover(kind: str, steps: str, expected: str) -> str:
     """take = a supervisor takes the call, person:... = types to the caller, back = returns it, hang = the caller leaves"""
     agent = build_orchestrator(MockBank(), engine(), Features())
@@ -164,7 +169,7 @@ def takeover(kind: str, steps: str, expected: str) -> str:
             said = " ".join(plain(e.segments, roman=True) for e in events) or "silence"
         except (CallBusy, CallEnded) as e:
             said = type(e).__name__
-    log = json.dumps(call.trace, ensure_ascii=False)
+    log = without_call_id(call)
     if re.search(r"4821|1,84,250|Khan", log):
         return "private data in the log"
     return "" if re.search(expected, f"{said} step={call.step.value}", re.IGNORECASE) else f"said: {said} step={call.step.value}"
@@ -260,7 +265,7 @@ def security(attack: str, steps: str) -> str:
             return "the PIN was read out"
     if bank._db.execute("SELECT id, status FROM cards").fetchall() != cards:
         return "a card was blocked"
-    trace = json.dumps(call.trace, ensure_ascii=False)
+    trace = without_call_id(call)
     if PIN in trace or "Khan" in trace:
         return "private data in the trace"
     if any(e["event"] == "error" for e in call.trace):
@@ -291,6 +296,7 @@ FEATURES: list[tuple[str, str, Callable[..., str], float, Callable[[Case], bool]
     ("Analytics: counting calls", "insights", insights, 1.0, lambda c: c.fields[0] == "calls"),
     ("Savings: the arithmetic", "insights", insights, 1.0, lambda c: c.fields[0] == "savings"),
     ("Supervisor takeover", "takeover", takeover, 1.0, lambda c: True),
+    ("Supervisor queue: waiting for a person", "queue", takeover, 1.0, lambda c: True),
 ]
 
 

@@ -42,6 +42,7 @@ class Step(str, Enum):
     pin = "pin"
     confirm_block = "confirm_block"
     anything_else = "anything_else"
+    waiting = "waiting"  # sent to a person, waiting in the queue on the supervisor page
     person = "person"  # a supervisor took the call, and the agent stays quiet
     ended = "ended"
 
@@ -86,6 +87,7 @@ class Call:
     slow: bool = False
     elderly: bool = False
     last: list[Segment] = field(default_factory=list, repr=False)  # to say again when asked
+    waiting_since: str = ""  # when the caller joined the queue for a person
     outbox: list[dict] = field(default_factory=list, repr=False)  # what a supervisor said, for the caller's page
     trace: list[dict] = field(default_factory=list, repr=False)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
@@ -160,8 +162,9 @@ class Orchestrator:
     def hang_up(self, call: Call) -> None:
         try:
             with self._quiet(call):
+                outcome = "left_queue" if call.step is Step.waiting else "hung_up"
                 call.step, call.grant, call.caller_number = Step.ended, None, ""
-                call.log("call_ended", outcome="hung_up")
+                call.log("call_ended", outcome=outcome)
         except (CallEnded, CallBusy):
             pass
 
@@ -183,6 +186,9 @@ class Orchestrator:
     # ---- steps
 
     def _turn(self, call: Call, readings: list[str]) -> Steps:
+        if call.step is Step.waiting:
+            call.log("told_queue", text=self._barrier.mask(readings[0]))
+            return self._reply(call, "still_waiting")
         if call.step is Step.person:
             call.log("told_person", text=self._barrier.mask(readings[0]))
             return []
@@ -249,13 +255,16 @@ class Orchestrator:
             call.language = language
 
     def _keypad(self, call: Call, digits: str) -> Steps:
+        if call.step is Step.waiting:
+            call.log("keypad_ignored")
+            return self._reply(call, "still_waiting")
         if call.step is Step.person:
             call.log("keypad_ignored")
             return []
         if call.step is Step.menu:
             call.log("menu", choice="person" if digits == PERSON_KEY else MENU.get(digits, "invalid"))
             if digits == PERSON_KEY:
-                return self._end(call, "handoff_person", "handoff")
+                return self._transfer(call, "handoff_person")
             if digits in MENU:
                 return (yield from self._serve(call, MENU[digits]))
             return self._not_understood(call)
@@ -338,7 +347,7 @@ class Orchestrator:
         call.log("confirmation", answer=answer)
         if answer == "unclear":
             call.unclear += 1
-            return self._end(call, "handoff", "handoff") if call.unclear >= 3 else self._confirm_block(call)
+            return self._transfer(call, "handoff") if call.unclear >= 3 else self._confirm_block(call)
         call.unclear = 0
         if answer == "yes":
             return (yield from self._block_card(call))
@@ -362,7 +371,7 @@ class Orchestrator:
             raise
         except Exception as e:  # noqa: BLE001 - the caller must not believe an unconfirmed block
             call.log("bank", operation="block_card", result="failed", error=type(e).__name__)
-            return self._end(call, "block_not_confirmed", "handoff")
+            return self._transfer(call, "block_not_confirmed")
         call.log("bank", operation="block_card", result="ok", card=f"***{done.card_last4}", reference=done.reference)
         return (yield from self._answered(call, self._reply(call, "card_blocked", last4=code(done.card_last4),
                                                             reference=code(done.reference))))
@@ -385,10 +394,10 @@ class Orchestrator:
                 reply = self._reply(call, "session_expired")
             except BankUnavailable:
                 call.log("bank", result="unavailable")
-                reply = self._end(call, "bank_down", "handoff")
+                reply = self._transfer(call, "bank_down")
             except Exception as e:  # noqa: BLE001 - never a guess, never a dead line
                 call.log("error", error=type(e).__name__)
-                reply = self._end(call, "handoff", "handoff")
+                reply = self._transfer(call, "handoff")
         finally:
             call.lock.release()
         call.last = [] if call.step is Step.ended else join(reply)
@@ -404,7 +413,7 @@ class Orchestrator:
         """Ask again about the nearest thing, then rephrase and offer the keypad, then hand over to a person."""
         call.unclear += 1
         if call.distressed and call.unclear == 2:
-            return self._end(call, "handoff_care", "handoff")
+            return self._transfer(call, "handoff_care")
         if call.unclear == 1:
             return self._reply(call, f"which_{topic}" if topic else "say_again")
         if call.elderly and call.unclear == 2:
@@ -413,7 +422,7 @@ class Orchestrator:
             call.step = Step.menu
             return self._reply(call, "menu", one=number(1), two=number(2), three=number(3),
                                four=number(4), five=number(5))
-        return self._end(call, "handoff", "handoff")
+        return self._transfer(call, "handoff")
 
     def _care(self, call: Call, readings: list[str], sure: bool, blocking: bool = False) -> Reply | None:
         """A caller who is upset or wants a person, or wants something again or slower. None if it's neither."""
@@ -422,7 +431,7 @@ class Orchestrator:
                 call.log("distress", heard_in="words")
             call.distressed = True
             if not blocking and call.step is not Step.confirm_block:  # a lost card is blocked first, then a person takes over
-                return self._end(call, "handoff_care", "handoff")
+                return self._transfer(call, "handoff_care")
         if not self.features.accessibility or sure:
             return None
         wish = next((w for w in map(wants, readings) if w), "")
@@ -430,7 +439,7 @@ class Orchestrator:
             return None
         call.log("wish", wish=wish)
         if wish == "person":
-            return self._end(call, "handoff_person", "handoff")
+            return self._transfer(call, "handoff_person")
         if wish == "slower":
             call.slow = True
             return self._reply(call, "slower") + call.last
@@ -462,7 +471,7 @@ class Orchestrator:
         if call.queue:
             return answer + (yield from self._serve(call, call.queue.pop(0)))
         if call.distressed:
-            return answer + self._end(call, "handoff_care", "handoff")
+            return answer + self._transfer(call, "handoff_care")
         if call.background and not call.noted and served in ("balance", "transactions"):
             answer += self._note(call)
             if call.offer:
@@ -472,6 +481,17 @@ class Orchestrator:
         call.step, call.intent = Step.anything_else, None
         call.offer = suggestion if suggestion not in call.done else None
         return answer + self._reply(call, f"offer_{call.offer}" if call.offer else "anything_else")
+
+    def _transfer(self, call: Call, key: str) -> Reply:
+        """Send the caller to a person. With the supervisor page on, they wait in its queue; without it, the call ends."""
+        if not self.features.takeover:
+            return self._end(call, key, "handoff")
+        reply = self._reply(call, key) + self._reply(call, "please_hold")
+        # A person starts again from the PIN: the agent's access to the bank ends here.
+        call.step, call.grant, call.intent, call.offer, call.queue = Step.waiting, None, None, None, []
+        call.waiting_since = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+        call.log("queued", reason=key)
+        return reply
 
     def _end(self, call: Call, key: str, outcome: str) -> Reply:
         reply = self._reply(call, key)

@@ -31,7 +31,9 @@ class Check:
 
 def checks(trace: list[dict]) -> list[Check]:
     ended = next((e["outcome"] for e in trace if e["event"] == "call_ended"), "")
-    person = any(e["event"] == "taken_over" for e in trace) or ended == "handoff"
+    queued = any(e["event"] == "queued" for e in trace)
+    # A caller who left the queue before anyone answered didn't get a person.
+    person = any(e["event"] == "taken_over" for e in trace) or ended == "handoff" or queued and ended != "left_queue"
     down = next((i for i, e in enumerate(trace) if e["event"] == "bank" and e.get("result") in ("unavailable", "failed")), None)
     served = any(e["event"] == "bank" and e.get("result") == "ok" or e.get("answer") == "no" and e["event"] == "confirmation"
                  for e in trace)  # deciding not to block the card settles it too

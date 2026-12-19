@@ -9,7 +9,7 @@ from voice.care import Sound, measure, sounds_raised
 from voice.features import FILE, Features, load_features
 from voice.replies import plain
 
-from .conftest import AYESHA, AYESHA_PIN, card_status, tickets
+from .conftest import AYESHA, AYESHA_PIN, card_status, queued, tickets
 
 RABIA, RABIA_PIN = "03000000010", "9356"
 OFF = Features(*[False] * 6)
@@ -55,17 +55,17 @@ def test_the_next_call_remembers_the_request(agent, bank):
 
 def test_upset_caller_goes_to_a_person_but_a_stolen_card_is_blocked_first(agent, bank):
     call, answer = say(agent, AYESHA, "please help me, all my money is gone")
-    assert "right now" in answer and call.step == "ended"
+    assert "right now" in answer and queued(call, "handoff_care")
     call, _ = say(agent, AYESHA, "I'm so scared, my card was stolen, block it", f"#{AYESHA_PIN}")
     answer = reply(agent.turn(call, "yes"))
-    assert card_status(bank) == "blocked" and "transferring you to an agent" in answer and call.step == "ended"
+    assert card_status(bank) == "blocked" and "transferring you to an agent" in answer and queued(call)
 
 
 def test_repeat_slower_and_person(agent):
     call, balance = say(agent, AYESHA, "balance", f"#{AYESHA_PIN}")
     assert reply(agent.turn(call, "can you repeat that please")) == balance
     assert balance in reply(agent.turn(call, "please speak slowly")) and call.slow
-    assert "agent" in reply(agent.turn(call, "let me talk to a person")) and call.step == "ended"
+    assert "agent" in reply(agent.turn(call, "let me talk to a person")) and queued(call, "handoff_person")
 
 
 def test_elderly_callers_get_one_more_try(agent):
@@ -103,3 +103,12 @@ def test_silence_is_not_a_misunderstanding(agent):
     for _ in range(4):  # nobody is there
         answer = reply(agent.turn(call, ""))
     assert "transferring you" in answer
+
+
+def test_without_the_supervisor_page_a_person_is_only_a_sentence_and_the_call_ends(bank):
+    from server import build_orchestrator
+    from voice.features import Features
+    agent = build_orchestrator(bank, features=Features(takeover=False))
+    call, _ = agent.start(AYESHA)
+    list(agent.turn(call, "let me talk to a person"))
+    assert call.step == "ended" and [e["outcome"] for e in call.trace if e["event"] == "call_ended"] == ["handoff"]

@@ -7,7 +7,7 @@
 #   op:NAME        the bank did NAME (get_balance, list_transactions, block_card, create_ticket, list_tickets)
 #   !op:NAME       the bank never did NAME
 #   t:NAME         the agent said template NAME at some point, last:NAME in its last answer
-#   end:OUTCOME    the call ended with OUTCOME (completed, handoff, locked). open = it hasn't ended
+#   end:OUTCOME    the call ended with OUTCOME (completed, handoff = waiting for a person, locked). open = it hasn't ended
 #   lang:L         the last answer was in L (en or ur; Roman Urdu answers are ur)
 # Every line is for tuning: its failures were used to fix the rules on 20 December. The held-out set is fresh.txt.
 balance | 1 | Assalam o alaikum, mujhe apne account ka balance maloom karna hai; #pin | op:get_balance t:balance lang:ur

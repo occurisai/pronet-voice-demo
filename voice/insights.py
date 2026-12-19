@@ -26,7 +26,7 @@ def summary(trace: list[dict]) -> dict:
     outcome = next((e["outcome"] for e in trace if e["event"] == "call_ended"), "open")
     reason = next((e["template"] for e in reversed(replies) if e["template"] in WHY_A_PERSON), None)
     served = any(e["event"] == "bank" and e.get("result") == "ok" for e in trace)
-    with_person = outcome == "handoff" or any(e["event"] == "taken_over" for e in trace)
+    with_person = outcome == "handoff" or any(e["event"] in ("taken_over", "queued") for e in trace)
     return {"started": trace[0]["at"], "seconds": round((finished - started).total_seconds()),
             "caller": trace[0].get("caller", ""), "requests": list(dict.fromkeys(requests)), "outcome": outcome,
             "language": next((e["language"] for e in reversed(replies) if "language" in e), "ur"),

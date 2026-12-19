@@ -37,3 +37,9 @@ def card_status(bank, number=AYESHA):
 def tickets(bank):
     return [tuple(row) for row in bank._db.execute("SELECT reference, summary FROM tickets")
             if row[0] not in SEEDED]
+
+
+def queued(call, reason=None):
+    """Sent to a person: waiting in the supervisor's queue, with the agent's bank access gone."""
+    reasons = [e["reason"] for e in call.trace if e["event"] == "queued"]
+    return call.step == "waiting" and call.grant is None and bool(reasons) and (reason is None or reasons[-1] == reason)

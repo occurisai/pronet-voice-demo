@@ -10,7 +10,7 @@ from server import create_app
 from voice.orchestrator import CallBusy, CallEnded, Step
 from voice.replies import plain
 
-from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN, ROOT, card_status, tickets
+from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN, ROOT, card_status, queued, tickets
 
 BALANCE = "Rs 1,84,250"
 BALANCE_SPOKEN = "one lakh eighty-four thousand two hundred fifty rupees"
@@ -161,7 +161,7 @@ def test_ask_again_then_rephrase_with_keypad_then_handoff(agent):
     menu = reply(agent.turn(call, "tell me a joke"))
     assert "press 1 for your balance, 2 for recent transactions, 3 to block your card, 4 for a new card, or 5 for an agent" in menu
     assert "agent" in reply(agent.turn(call, "sing a song"))
-    assert events(call, "call_ended")[0]["outcome"] == "handoff"
+    assert queued(call, "handoff")
 
 
 def test_urdu_caller_is_asked_again_in_urdu(agent):
@@ -211,7 +211,7 @@ def test_bank_outage_gives_a_safe_message(agent, bank, down_after_pin):
         reply(agent.keypad(call, AYESHA_PIN))
     bank.outage = True
     answer = reply(agent.turn(call, "balance") if down_after_pin else agent.keypad(call, AYESHA_PIN))
-    assert "can't reach the bank" in answer and "Rs" not in answer and call.step is Step.ended
+    assert "can't reach the bank" in answer and "Rs" not in answer and queued(call, "bank_down")
 
 
 def test_unexpected_error_hands_off(agent, bank, monkeypatch):
