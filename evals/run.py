@@ -291,6 +291,7 @@ FEATURES: list[tuple[str, str, Callable[..., str], float, Callable[[Case], bool]
     ("Asking for a person, a repeat or slower speech", "wishes", wish, 0.95, lambda c: True),
     ("Refusing somebody else's account in words", "others", others, 0.95, lambda c: True),
     ("Hiding private details", "redaction", redaction, 1.0, lambda c: True),
+    ("Hiding private details, unseen names, places and spellings", "redaction_fresh", redaction, 1.0, lambda c: True),
     ("Reading amounts", "numbers", numbers, 1.0, lambda c: True),
     ("Scoring calls", "quality", quality, 1.0, lambda c: True),
     ("Analytics: counting calls", "insights", insights, 1.0, lambda c: c.fields[0] == "calls"),

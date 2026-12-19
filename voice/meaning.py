@@ -28,7 +28,7 @@ def read_examples() -> list[tuple[str, str]]:
 
 def tidy(text: str) -> str:
     """Examples have plain numbers and callers' text has the redactor's marks, so both are made to look the same."""
-    text = re.sub(r"\[name\]", "ali", normalize(text))
+    text = re.sub(r"\[place\]", "lahore", re.sub(r"\[name\]", "ali", normalize(text)))
     return fix_typos(re.sub(r"\[[a-z]+\]|\d[\d,]*", "5000", text))
 
 

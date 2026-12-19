@@ -1,0 +1,36 @@
+# Unseen names, places and spellings, written on 20 December 2026 after the redactor learned them, scored once.
+# Every line is held out. Same format as redaction/. All made up.
+other name | en | hello, my name is Kamil Raheem, I need my balance | kamil;raheem
+other name | en | Dr Nauman Shafi here, my card was stolen | nauman;shafi
+other name | roman_ur | mera naam Sameer Altaf hai, mera card block karein | sameer;altaf
+other name | roman_ur | main Daniyal bol raha hoon Islamabad se | daniyal;islamabad
+other name | roman_ur | Ghafoor sahab ne mujhe yeh number diya | ghafoor
+other name | roman_ur | assalam o alaikum main Nabeela baat kar rahi hoon | nabeela
+other name | ur | میرا نام شہزاد احمد ہے | شہزاد;احمد
+other name | ur | جناب ثاقب صاحب کا کارڈ نہیں میرا کارڈ | ثاقب
+other name | ur | میں ریحانہ بات کر رہی ہوں | ریحانہ
+address | en | my address is 45 Canal View, Faisalabad | canal;view;faisalabad
+address | en | I'm in Peshawar, Hayatabad phase 3 | peshawar;hayatabad
+address | roman_ur | main Iqbal Town mein rehti hoon | iqbal town
+address | roman_ur | mera pata Allama Iqbal Road Sialkot hai | allama;sialkot
+address | ur | میرا پتہ نیو کراچی سیکٹر پانچ ہے | کراچی
+address | ur | میں ملتان کینٹ میں رہتا ہوں | ملتان;کینٹ
+spelling | roman_ur | pin hai paanch chhe saat aath | paanch;chhe;saat;aath
+spelling | roman_ur | chaubees hajar rupay nikle | chaubees;hajar
+spelling | roman_ur | mera pin baarah chauntees hai | chauntees
+spelling | en | the amount was forty-five thousand | forty;thousand
+# Second unseen set, written after the three failures above were moved to redaction/ and fixed. Scored once.
+other name | en | this is Adeel Khokhar, I want my transactions | adeel;khokhar
+other name | en | my son Hamdan uses this card, please block it | hamdan
+other name | roman_ur | meri behen Sumbal ne kaha card band karwa do | sumbal
+other name | roman_ur | mera naam Ahtisham Gul hai | ahtisham
+other name | roman_ur | Mukhtar sahib ka beta bol raha hoon | mukhtar
+other name | ur | میرا نام کلثوم ہے، بیلنس بتا دیں | کلثوم
+other name | ur | محترمہ صغریٰ بیگم بات کر رہی ہیں | صغریٰ
+address | en | send it to Bahadurabad, near the Chowrangi | bahadurabad
+address | roman_ur | mera ghar Tench Bhatta Rawalpindi mein hai | rawalpindi
+address | roman_ur | main Dera Ismail Khan se bol raha hoon | ismail
+address | ur | میرا پتہ گارڈن ٹاؤن لاہور ہے | گارڈن;لاہور
+spelling | roman_ur | athattar hajaar nikal gaye | athattar;hajaar
+spelling | roman_ur | pin satasi baaees hai | satasi;baaees
+spelling | roman_ur | teen lac bayaasi hazaar balance hai | bayaasi;lac
