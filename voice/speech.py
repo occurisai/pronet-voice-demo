@@ -96,13 +96,16 @@ def stitch(clips: Iterable[tuple[str, np.ndarray]]) -> bytes:
         loudest = float(np.abs(samples).max(initial=0))
         parts.append(samples * (0.8 / loudest) if loudest else samples)  # both voices equally loud
         previous = lang
-    joined = np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
+    return as_wav(np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32))
+
+
+def as_wav(samples: np.ndarray) -> bytes:
     out = io.BytesIO()
     with wave.open(out, "wb") as f:
         f.setnchannels(1)
         f.setsampwidth(2)
         f.setframerate(RATE)
-        f.writeframes((joined * 32767).astype("<i2").tobytes())
+        f.writeframes((samples * 32767).astype("<i2").tobytes())
     return out.getvalue()
 
 

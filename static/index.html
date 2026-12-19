@@ -73,6 +73,7 @@
       <select id="number"></select>
     </div>
     <label id="elderly-label"><input type="checkbox" id="elderly"> Elderly caller: slower voice, more patience</label>
+    <label id="save-label" hidden><input type="checkbox" id="save"> Save this call for testing, on this computer only</label>
     <button id="call" class="main">Call</button>
     <button id="talk" class="main" disabled>Hold to talk</button>
     <div id="pin" role="status" aria-live="polite"></div>
@@ -112,7 +113,7 @@ const EVENTS = {
   reply: "Reply chosen", filler: "Filler said", confirmation: "Confirmation", answer: "Answer", alert: "Alert",
   call_ended: "Call ended", speech_to_text: "Speech to text", text_to_speech: "Text to speech", menu: "Keypad choice",
   speech_ignored: "Speech ignored", keypad_ignored: "Keypad ignored", session_expired: "Session expired", error: "Error",
-  distress: "Caller sounds upset", wish: "Caller asked for", several_requests: "Several requests"};
+  distress: "Caller sounds upset", wish: "Caller asked for", several_requests: "Several requests", recording_saved: "Recording saved"};
 
 let call = null, step = "", busy = false, pin = "", voice = false;
 let mic = null, recorder = null, released = 0, lines = [];
@@ -190,7 +191,7 @@ async function showTrace() {
 
 function refresh() {
   const live = Boolean(call) && step !== "ended", ready = live && !busy;
-  $("number").disabled = $("elderly").disabled = live;
+  $("number").disabled = $("elderly").disabled = $("save").disabled = live;
   $("call").textContent = live ? "Hang up" : "Call";
   $("call").classList.toggle("stop", live);
   $("call").disabled = busy && !live;
@@ -266,7 +267,7 @@ $("call").onclick = async () => {
   try {
     voice = (await (await fetch("/health")).json()).voice;
     if (voice) mic = await navigator.mediaDevices?.getUserMedia({audio: true}).catch(() => null) ?? null;
-    const response = await fetch("/calls", {method: "POST", ...json({caller_number: $("number").value, elderly: $("elderly").checked})});
+    const response = await fetch("/calls", {method: "POST", ...json({caller_number: $("number").value, elderly: $("elderly").checked, save: $("save").checked})});
     if (!response.ok) throw new Error("the server refused the call");
     const line = await response.json();
     call = line.call_id; step = line.step;
@@ -348,7 +349,7 @@ document.addEventListener("keydown", e => {  // the computer's number keys work 
   else if (e.key === "Backspace") press("⌫");
 });
 
-fetch("/health").then(r => r.json()).then(h => { $("not-ready").hidden = h.ready; $("elderly-label").hidden = !h.accessibility; });
+fetch("/health").then(r => r.json()).then(h => { $("not-ready").hidden = h.ready; $("elderly-label").hidden = !h.accessibility; $("save-label").hidden = !h.can_save; });
 for (const [number, name] of CUSTOMERS) $("number").add(new Option(`${number}, ${name}`, number));
 refresh();
 </script>

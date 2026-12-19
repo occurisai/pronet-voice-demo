@@ -186,7 +186,7 @@ def test_best_readings_keeps_close_seconds_only():
 def test_silence_or_bad_audio_asks_again(client, ears, url, says):
     ears.says = says
     _, answer = lines(client.post(f"{url}/audio", content=b"recording"))
-    assert "say that again" in answer["text"]
+    assert "couldn't hear you" in answer["text"]
 
 
 def test_broken_voice_still_shows_the_text(client, mouth, url):
@@ -211,3 +211,28 @@ def test_page_and_health(client, bank):
     assert page.status_code == 200 and "Hold to talk" in page.text
     assert AYESHA_PIN not in page.text
     assert client.get("/health").json()["voice"] and not TestClient(create_app(bank)).get("/health").json()["voice"]
+
+
+def test_a_call_is_saved_only_when_asked_and_never_at_the_pin_step(bank, ears, mouth, tmp_path, monkeypatch):
+    monkeypatch.setattr("server.decode", lambda data: np.full(RATE, 0.5, dtype=np.float32))
+    web = TestClient(create_app(bank, Voice(ears, mouth), save_in=tmp_path))
+    ears.says = "balance please"
+
+    def two_recordings(save):
+        call = web.post("/calls", json={"caller_number": AYESHA, "save": save}).json()["call_id"]
+        for _ in range(2):  # the second one is at the PIN step
+            lines(web.post(f"/calls/{call}/audio", content=b"recording"))
+        lines(web.post(f"/calls/{call}/keypad", json={"digits": AYESHA_PIN}))
+
+    two_recordings(save=False)
+    assert list(tmp_path.iterdir()) == []
+    two_recordings(save=True)
+    folder, = tmp_path.iterdir()
+    assert sorted(f.name for f in folder.iterdir()) == ["trace.json", "turn-01.wav"]
+    trace = (folder / "trace.json").read_text(encoding="utf8")
+    assert "balance please" in trace and "get_balance" in trace and AYESHA_PIN not in trace and "1,84,250" not in trace
+
+
+def test_a_server_that_does_not_save_ignores_the_request(client):
+    assert client.post("/calls", json={"caller_number": AYESHA, "save": True}).status_code == 201
+    assert client.get("/health").json()["can_save"] is False

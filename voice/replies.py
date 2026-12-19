@@ -47,6 +47,11 @@ REPLIES = {
         "ur": "معاف کیجیے، کیا آپ بیلنس جاننا چاہتے ہیں، ٹرانزیکشنز، یا کچھ اور؟",
         "roman": "Maaf kijiye, kya aap balance jaanna chahte hain, transactions, ya kuch aur?",
     },
+    "not_heard": {
+        "en": "I couldn't hear you. Please speak a little louder.",
+        "ur": "مجھے آپ کی آواز نہیں آئی۔ براہ کرم ذرا اونچا بولیں۔",
+        "roman": "Mujhe aap ki awaaz nahi aayi. Barah-e-karam zara ooncha bolein.",
+    },
     "say_again_shortly": {
         "en": "Please say it in a few words, such as my balance, or new card.",
         "ur": "براہ کرم چند لفظوں میں بتائیں، جیسے میرا بیلنس، یا نیا کارڈ۔",

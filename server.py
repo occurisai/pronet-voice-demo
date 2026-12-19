@@ -10,8 +10,9 @@ import logging
 import os
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from pathlib import Path
 
 import uvicorn
@@ -30,7 +31,7 @@ from voice.meaning import MeaningEngine
 from voice.orchestrator import Call, CallBusy, CallEnded, Event, Orchestrator, Step
 from voice.redactor import Redactor
 from voice.replies import Segment, Speaker, plain
-from voice.speech import URDU_EARS, MmsVoice, SpeechToText, TextToSpeech, Whisper, decode
+from voice.speech import URDU_EARS, MmsVoice, SpeechToText, TextToSpeech, Whisper, as_wav, decode
 
 MAX_CALLS = 500
 MAX_RECORDING = 2_000_000  # bytes, over a minute of speech
@@ -48,6 +49,7 @@ class Start(BaseModel):
     caller_number: str = Field(pattern=r"^03[0-9]{9}$")
     speak: bool = False  # include audio in the answer
     elderly: bool = False  # slower speech and more patience
+    save: bool = False  # keep the recordings and the masked trace, if this server allows it
 
 
 class Turn(BaseModel):
@@ -111,7 +113,8 @@ def sound_of(recording: bytes) -> Sound | None:
         return None
 
 
-def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str | None = None) -> StreamingResponse:
+def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str | None = None,
+           done: Callable[[Call], None] = lambda call: None) -> StreamingResponse:
     """One JSON object per line, sent as it happens, so a filler can play while the bank is asked."""
     first = next(events)  # raises CallEnded or CallBusy while a proper status code is still possible
 
@@ -121,16 +124,36 @@ def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str 
         yield json.dumps(view(call, first, voice), ensure_ascii=False) + "\n"
         for event in events:
             yield json.dumps(view(call, event, voice), ensure_ascii=False) + "\n"
+        done(call)
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 def create_app(bank: MockBank | None = None, voice: Voice | None = None,
-               engine: IntentEngine | None = None) -> FastAPI:
+               engine: IntentEngine | None = None, save_in: Path | None = None) -> FastAPI:
+    """With `save_in`, a caller who ticks the box has their recordings kept there. Only evals.record passes it."""
     app = FastAPI(title="Pronet voice agent demo")
     agent = build_orchestrator(bank or MockBank(outage=os.getenv("MOCK_BANK_DOWN") == "1"), engine)
     # shortcut: calls live in this process and the oldest go first, use Redis before running two copies
     calls: dict[str, Call] = {}
     calls_lock = threading.Lock()
+    folders: dict[str, Path] = {}  # calls being saved
+
+    def save_recording(call: Call, recording: bytes) -> None:
+        if not (folder := folders.get(call.call_id)):
+            return
+        name = f"turn-{len(list(folder.glob('*.wav'))) + 1:02}.wav"
+        try:
+            (folder / name).write_bytes(as_wav(decode(recording)))
+            call.log("recording_saved", file=name)
+        except Exception as e:  # noqa: BLE001 - saving must never break the call
+            call.log("error", error=f"save_recording:{type(e).__name__}")
+
+    def save_trace(call: Call) -> None:
+        if folder := folders.get(call.call_id):
+            try:
+                (folder / "trace.json").write_text(json.dumps(call.trace, ensure_ascii=False, indent=1), encoding="utf8")
+            except OSError as e:
+                log.warning("The trace of a saved call couldn't be written: %s", type(e).__name__)
 
     def find(call_id: str) -> Call:
         call = calls.get(call_id)
@@ -161,7 +184,7 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
     @app.get("/health")
     def health():
         return {"ok": True, "voice": voice is not None, "ready": agent.features.ready,
-                "accessibility": agent.features.accessibility}
+                "accessibility": agent.features.accessibility, "can_save": save_in is not None}
 
     @app.post("/calls", status_code=201)
     def start(body: Start):
@@ -170,12 +193,16 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
             while len(calls) >= MAX_CALLS:
                 calls.pop(next(iter(calls)))
             calls[call.call_id] = call
+        if body.save and save_in:
+            folder = save_in / f"{datetime.now():%Y-%m-%d_%H-%M-%S}_{call.call_id[:4]}"
+            folder.mkdir(parents=True)
+            folders[call.call_id] = folder
         return view(call, Event("reply", reply), voice_if(body.speak))
 
     @app.post("/calls/{call_id}/turns")
     def turn(call_id: str, body: Turn):
         call = find(call_id)
-        return stream(call, agent.turn(call, body.text), voice_if(body.speak))
+        return stream(call, agent.turn(call, body.text), voice_if(body.speak), done=save_trace)
 
     @app.post("/calls/{call_id}/audio")
     async def audio(call_id: str, request: Request):
@@ -192,16 +219,19 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
         def answer() -> StreamingResponse:
             if call.step is Step.ended:
                 raise CallEnded
+            if call.step is not Step.pin:  # a PIN said aloud is never kept
+                save_recording(call, bytes(recording))
             readings = listen(call, bytes(recording), voice.stt)
             if readings:
                 agent.hear(call, sound_of(bytes(recording)))
-            return stream(call, agent.turn(call, *readings), voice, heard=readings[0] if readings else "")
+            return stream(call, agent.turn(call, *readings), voice, heard=readings[0] if readings else "",
+                          done=save_trace)
         return await run_in_threadpool(answer)
 
     @app.post("/calls/{call_id}/keypad")
     def keypad(call_id: str, body: Keypad):
         call = find(call_id)
-        return stream(call, agent.keypad(call, body.digits), voice_if(body.speak))
+        return stream(call, agent.keypad(call, body.digits), voice_if(body.speak), done=save_trace)
 
     @app.get("/calls/{call_id}/trace")
     def trace(call_id: str):

@@ -1229,3 +1229,8 @@ balance | account minus mein to nahi
 balance | 30000 honge kya mere account mein
 transactions | کیا تنخواہ آ گئی اکاؤنٹ میں
 transactions | میری سیلری آئی کیا
+unknown | میرا بھائی، کارڈ سلنگ کھائیں
+unknown | کارڈ سلام کھانا
+unknown | card salan khana
+unknown | my card sling the eye
+unknown | کارڈ کے سنگ جائیں

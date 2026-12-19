@@ -66,6 +66,7 @@ models.
 |---|---|
 | Call page only | `python server.py` |
 | Call page, plus http://localhost:8000/record for recording test voices | `pip install -r requirements-eval.txt`, then `python -m evals.record` |
+| Keep a test call | With `python -m evals.record` running, tick "Save this call for testing" before pressing Call |
 | Type a call in the terminal | `python cli.py` |
 | Docker | `docker compose up --build` |
 
@@ -148,10 +149,10 @@ to fix something, it no longer counts as held out, so write new ones.
 | The fallback menu lacked options | Fixed: five choices with matching keys |
 | Goodbye came in Urdu after the caller switched to English | Fixed |
 | The second "please repeat" was vague | Fixed: it asks about the closest topic |
-| Two turns where nothing was heard counted as failures, so the third went straight to a person | **Open** |
-| A garbled sentence, "میرا بھائی، کارڈ سلنگ کھائیں", led to "do you want to block your card?" The caller said no, so nothing was blocked | **Open** |
+| Two turns where nothing was heard counted as failures, so the third went straight to a person | Fixed: it says it couldn't hear, and only counts silence after the second time |
+| A garbled sentence, "میرا بھائی، کارڈ سلنگ کھائیں", led to "do you want to block your card?" The caller said no, so nothing was blocked | Fixed for this sentence and similar ones: it asks what they want to do with the card. Other garbled sentences may still be taken for a request |
 
-Cases for the fixed ones are in `evals/conversations/cases.txt`.
+The cases are in `evals/conversations/cases.txt`.
 
 ### Limits
 
@@ -183,10 +184,9 @@ Cases for the fixed ones are in `evals/conversations/cases.txt`.
 **Finish step 3 (smarter calls).** Several requests at once, memory, proactive help, handing over upset callers, and slower
 speech are built and pass on typed cases. Left:
 
-- [ ] Fix the two open bugs above
 - [ ] Get short spoken Urdu answers to 98%. Better recordings will probably help more than another model
 - [ ] Improve the raised-voice check to 90%, or delete it
-- [ ] Add a "save this call for testing" option to the call page, off by default, so test calls become eval data
+- [ ] Write down what was really said in each saved call, then add those calls to the eval sets
 
 **Record real speakers.** Best with 3 to 5 people of different ages and home cities, in a quiet and a noisy room, about 5
 minutes each. [How to](evals/speech/real/README.md). This is the most useful thing a teammate can do without writing code.

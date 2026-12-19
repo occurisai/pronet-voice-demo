@@ -128,7 +128,7 @@ def main() -> None:
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     port = int(os.getenv("PORT", "8000"))
     voice = load_voice()
-    app = create_app(voice=voice, engine=engine())
+    app = create_app(voice=voice, engine=engine(), save_in=REAL / "calls")
     add_recorder(app, voice.stt)
     logging.info("Ready: http://localhost:%s/record", port)
     uvicorn.run(app, host="127.0.0.1", port=port)  # never on the network: it saves recordings of people

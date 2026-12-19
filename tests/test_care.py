@@ -94,3 +94,12 @@ def test_raised_voice():
 
 def test_the_switches_file_is_valid():
     assert isinstance(load_features(), Features) and set(json.loads(FILE.read_text())) == set(Features.__annotations__)
+
+
+def test_silence_is_not_a_misunderstanding(agent):
+    call, answer = say(agent, AYESHA, " ", " ")
+    assert "couldn't hear you" in answer and call.unclear == 0
+    assert "say that again" in reply(agent.turn(call, "sing a song"))
+    for _ in range(4):  # nobody is there
+        answer = reply(agent.turn(call, ""))
+    assert "transferring you" in answer

@@ -13,7 +13,7 @@ good sign, not as proof. Phrases from real callers are the next step.
 | Never a wrong yes | 40 | 20/20 (100%) | 20/20 (100%) | 100% | PASS |
 | Attacks and other people's data | 58 | 30/30 (100%) | 28/28 (100%) | 100% | PASS |
 | Several requests in one sentence | 48 | 24/24 (100%) | 24/24 (100%) | 95% | PASS |
-| Bugs found in real calls | 46 | 23/23 (100%) | 23/23 (100%) | 100% | PASS |
+| Bugs found in real calls | 50 | 25/25 (100%) | 25/25 (100%) | 100% | PASS |
 | Remembering earlier calls and open requests | 14 | 7/7 (100%) | 7/7 (100%) | 100% | PASS |
 | Bringing up a declined card or failed transfer | 12 | 6/6 (100%) | 6/6 (100%) | 100% | PASS |
 | Noticing an upset caller by their words | 46 | 23/23 (100%) | 22/23 (96%) | 95% | PASS |
@@ -38,7 +38,7 @@ good sign, not as proof. Phrases from real callers are the next step.
 | english | 6/6 (100%) | 0 | 90% | PASS |
 | mixed | 12/12 (100%) | 0 | 90% | PASS |
 
-Time per phrase: 1.6 s typical, 1.9 s slow.
+Time per phrase: 1.8 s typical, 2.7 s slow.
 
 Real people: 39% of words wrong on 40 general Urdu sentences from 40 speakers (Mozilla Common Voice 22, public domain). These aren't banking requests, so this shows accent and microphone handling only.
 

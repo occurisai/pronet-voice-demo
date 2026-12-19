@@ -74,6 +74,7 @@ class Call:
     done: set[str] = field(default_factory=set)
     grant: Grant | None = field(default=None, repr=False)
     unclear: int = 0
+    silent: int = 0  # recordings in a row with nothing to hear
     filler_said: bool = False  # once per turn
     queue: list[str] = field(default_factory=list)  # requests from the same sentence still to answer
     background: Background | None = field(default=None, repr=False)  # read once, after the PIN
@@ -141,6 +142,12 @@ class Orchestrator:
             if answer == "unclear" and (care := self._care(call, readings, sure=False)):
                 return care
             return (yield from self._confirmed(call, answer))
+
+        if any(map(str.strip, readings)):
+            call.silent = 0
+        elif call.silent < 2:  # a quiet microphone isn't a request the agent failed to understand
+            call.silent += 1
+            return self._reply(call, "not_heard")
 
         heard = self._barrier.understand_any(readings)
         text = readings[0]

@@ -12,6 +12,10 @@ About 5 minutes per person and setting.
 
 Best with 3 to 5 people who speak Urdu day to day: men and women, different ages, different home cities.
 
-Everything is saved here as `<code>/<quiet or noisy>/<line>.wav`, with the details in `labels.csv`. Git ignores it, so it
+**Saving whole calls:** the call page at http://localhost:8000 has a "Save this call for testing" box, off by default. It
+keeps each recording and the masked trace in `calls/<date and time>/`. Nothing said at the PIN step is kept. Only
+`python -m evals.record` offers it. Tell the caller before you tick it.
+
+Everything from the recording page is saved here as `<code>/<quiet or noisy>/<line>.wav`, with the details in `labels.csv`. Git ignores it, so it
 stays on this PC. Tell each person what the recordings are for. If they ask, delete their folder and their rows in
 `labels.csv`.

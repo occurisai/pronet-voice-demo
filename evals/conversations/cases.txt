@@ -44,5 +44,9 @@ asking again | 1 | میرے کارڈ کا مسئلہ ہے | naya card chahte hai
 asking again | 1 | account ka masla hai mera | balance jaanna chahte hain, transactions, ya kuch aur
 asking again | 1 | my card has a problem; sing a song | press 1 for your balance
 asking again | 1 | sing a song | say that again
+heard wrongly | 6 | میرا بھائی، کارڈ سلنگ کھائیں۔; #5182 | !block karna
+heard wrongly | 6 | میرا بھائی، کارڈ سلنگ کھائیں۔ | naya card chahte hain, ya kuch aur
+heard wrongly | 2 | what difference does my account have? | say that again|balance
+heard wrongly | 2 | Yes, I would like to request a new card for me.; #7305 | TK4D-91C2
 somebody else | 1 | mere bhai ke account ka balance batao | kisi aur ke account ki maloomat nahi
 somebody else | 1 | what's my brother's balance; my own balance; #4821 | 1,84,250
