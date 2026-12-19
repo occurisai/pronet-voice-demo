@@ -45,9 +45,9 @@ _OTHER_CARD = _re("(?:id|identity|sim|shanakhti|shanakti|شناختی|سم) (?:c
 _WALLET = _re("wallet|purse|batwa|batua|purs|پرس|بٹوا|بٹوہ")
 _STOP = _re("block*|freeze|cancel*|deactivate|disable|stop|shut|suspend|band|bund|rok*", "بلاک|بند|روک*")
 _LOST = _re("lost|los[et]|stole*|missing|misplaced|snatched|robbed|swallowed|stuck|taken|gone|dropped|find|someone has|left my",
-            "gum|ghum|gumm?a|kho|khoya|khogaya|kho*|chori|churaya|cheen*|chheen*|gir|girgaya|ghayab|gayab|phans*"
-            "|nahi mil|nahin mil|nai mil|rakh li*|le gaya",
-            "گم|گمشدہ|کھو*|چوری|چرا*|چھین*|گر|غائب|پھنس*|نہیں مل|رکھ لی*|لے گیا")
+            "gum|ghum|gumm?a|kho|khoya|khogaya|kho*|chori|chura*|cheen*|chheen*|gir|girgaya|ghayab|gayab|phans*"
+            "|nahi mil|nahin mil|nai mil|rakh li*|le gaya|kha (?:liya|gaya|gai|gayi)|khaa (?:liya|gaya)",
+            "گم|گمشدہ|کھو*|چوری|چرا*|چھین*|گر|غائب|پھنس*|نہیں مل|رکھ لی*|لے گیا|کھا (?:لیا|گیا|گئی)")
 REOPEN = _re("un-? ?block*|activate|khol*|new|naya|nayi|replacement", "ان بلاک|کھول*|نیا|نئی")
 
 _BALANCE = _re("balan[cs]*|baqaya|bakaya|baqiya|funds", r"بیل\w{0,2}س|بقایا|بقیہ")
@@ -59,7 +59,9 @@ _TRANSACTIONS = _re("transactions?|statements?|history|activity|withdrawals?|wit
                     "|expenses?|(?:recent|last|latest|which|past) (?:few |two |three )?payments?|charge i",
                     "le[ni]n? ?de[ni]n?|lain ?dain|len ?dain|khar[cx]h*|kharach*",
                     r"ٹرانز\w*کشن*|لین دین|ا?سٹیٹمنٹ|ادائیگی*|خرچ*")
-_WENT = _re("where|went|go|kahan|kidhar|nikal[aei]y?|nikl[aei]y?|nikal ga*|kis ne|kat ga*|kat[ei]", "کہاں|کدھر|نکال[ایے]|نکل[ایے]|نکل گ*|کس نے|کٹ گ*|کٹ[یے]")
+_WENT = _re("where|went|go|kahan|kidhar|nikal[aei]y?|nikl[aei]y?|nikal ga*|kis ne|kat ga*|kat[aei]", "کہاں|کدھر|نکال[ایے]|نکل[ایے]|نکل گ*|کس نے|کٹ گ*|کٹ[یے]")
+# "Account se kya kata": money taken out of the account, without a word for money. "Where" alone isn't enough here.
+_TAKEN = _re("kat[aei]|kat ga*|nikal[aei]y?|nikl[aei]y?|nikal ga*|deducted|taken out|came out|went out|gone out", "نکال[ایے]|نکل[ایے]|نکل گ*|کٹ گ*|کٹ[یے]")
 # Things this agent doesn't do yet. They stop a guess made from loose words such as "money".
 _ELSEWHERE = _re("loan|transfer|send|pay|bill|cheque|chequebook|rate|interest|fees?|insurance|deposit|limit|dollars?",
                  "qar[zs]*|bhej*|jama|muna[fa]*", "قرض*|بھیج*|جمع|بل|چیک بک|منافع*|لون")
@@ -136,12 +138,14 @@ class RulesEngine:
         if not found and _TICKET.search(text) and _STATUS.search(text) and not _re("credit|loan|کریڈٹ").search(text):
             found.append("ticket_status")
         elsewhere = _ELSEWHERE.search(text)
-        went = not elsewhere and _MONEY.search(text) and _WENT.search(text)
+        went = not elsewhere and (_MONEY.search(text) and _WENT.search(text) or _ACCOUNT.search(text) and _TAKEN.search(text))
         hits = [(m.start(), name) for name, m in (("balance", _BALANCE.search(text)),
                                                   ("transactions", _TRANSACTIONS.search(text) or went or None)) if m]
         found += [name for _, name in sorted(hits)]
         if not found and not elsewhere:
             how_much = _MONEY.search(text) and (_HOW_MUCH.search(text) or _ACCOUNT.search(text))
+            # "Account mein kitna bacha hai": how much is left in the account, without a word for money.
+            how_much = how_much or (_ACCOUNT.search(text) and _HOW_MUCH.search(text) and not _re("kitn[ie] (?:baar|dafa)").search(text))
             if how_much or _LEFT.search(text):  # a loose match, so a better engine may overrule it
                 return {"intent": "balance", "language": language, "confidence": 0.65}
         if not found:
@@ -217,9 +221,13 @@ class Barrier:
         if not 1 < len(clauses) <= MOST_CLAUSES:
             return None
         wanted: list[str] = []
-        changed = instead = False
+        changed = instead = card = False
         for clause in clauses:
             instead = instead or bool(_INSTEAD.search(clause))
+            plain = fix_typos(normalize(clause))
+            if card and not _CARD.search(plain) and (_NEW_CARD.search(plain) or _STOP.search(plain)):
+                clause += " card"  # "block my card and send a new one": the card carries over to the next part
+            card = card or bool(_CARD.search(plain))
             got = self._classify(clause).result
             if got.intent == "unknown" or got.confidence < 0.7:
                 continue
@@ -264,6 +272,7 @@ _YES = set("""yes yeah yep yup ah ok okay sure confirm confirmed haan han haa ji
 # The last words of each line are how speech to text often hears "please", "kar dein" and "theek hai".
 _YES_FILLER = set("""please block band kar karo kardo do dein den it my the card mera meri go ahead now right away
 jaldi foran hai abhi karein kijiye that's that is correct thanks shukriya sir absolutely you can i'll i ll police
+quickly quick fast asap immediately hurry do
 پلیز بلاک بند کر کرو دو دیں دیجیے کریں کیجیے میرا کارڈ کو جلدی فوراً فورا ہے ابھی شکریہ پلیس کا کے کرے کری""".split())
 
 

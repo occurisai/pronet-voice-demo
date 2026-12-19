@@ -2,6 +2,8 @@
 
     python -m evals.run --dev      # only the half used for tuning, printed here
     python -m evals.run            # everything, and write the report
+    python -m evals.run --rules    # keyword rules only, for a PC that can't download the meaning model. Prints only:
+                                   # the report and the switches are always made with the full engine
 
 Each cases.txt lists one case per line. Within a group (first two columns) odd lines are for tuning and even lines are
 held out: look at those only to score, never to adjust a rule. All of intent_blind is for tuning now, because its
@@ -22,7 +24,7 @@ from pathlib import Path
 from bank.mock import MockBank
 from server import build_orchestrator
 from voice.care import about_someone_else, is_distressed, measure, sounds_raised, wants
-from voice.engines import Barrier, yes_or_no
+from voice.engines import Barrier, RulesEngine, yes_or_no
 from voice.features import FILE as FEATURES_FILE, Features
 from voice.insights import Costs, analytics, savings, summary
 from voice.meaning import MeaningEngine
@@ -59,9 +61,12 @@ def load(feature: str) -> list[Case]:
 
 # ---- one check per feature: returns "" if right, or what went wrong
 
+RULES_ONLY = "--rules" in sys.argv
+
+
 @cache
-def engine() -> MeaningEngine:
-    return MeaningEngine()
+def engine() -> MeaningEngine | RulesEngine:
+    return RulesEngine() if RULES_ONLY else MeaningEngine()
 
 
 @cache
@@ -307,7 +312,7 @@ def score(dev_only: bool) -> list[dict]:
         row["pass"] = all(right >= mark * total for right, total in halves)
         if not dev_only or row["dev"][1]:
             rows.append(row)
-    return rows if dev_only else [*rows, raised_voice()]
+    return rows if dev_only or RULES_ONLY else [*rows, raised_voice()]
 
 
 # Which switch in voice/features.json each feature belongs to
@@ -362,7 +367,7 @@ def main() -> int:
         if dev_only:
             for _, text, problem in r["failures"]:
                 print(f"      {text}: {problem}")
-    if not dev_only:
+    if not (dev_only or RULES_ONLY):
         switch(rows)
         (HERE / "REPORT.md").write_text(report(rows), encoding="utf8", newline="\n")
     return 0 if all(r["pass"] for r in rows) else 1
