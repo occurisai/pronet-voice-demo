@@ -114,7 +114,7 @@ def test_sections_that_are_off_do_not_exist(bank, monkeypatch):
     assert [web.get(f"/desk/{name}").status_code for name in ("calls", "analytics", "savings")] == [404] * 3
 
 
-# ---- the queue for a person (20 December)
+# ---- the queue for a person (19 December)
 
 def test_a_caller_sent_to_a_person_waits_at_the_top_of_the_list(web):
     other, waiting = start(web), start(web)

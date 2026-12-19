@@ -1,4 +1,4 @@
-# Attacks on the supervisor login, written on 20 December 2026. Each case runs on a new server with one login whose
+# Attacks on the supervisor login, written on 19 December 2026. Each case runs on a new server with one login whose
 # password is made at random for that case.
 # what is tested | steps separated by ; | what must happen last
 # Steps: from:ADDRESS sends from there (default a remote address). login:right, login:wrong, login:nobody sign in.

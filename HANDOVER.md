@@ -9,6 +9,11 @@ scored yet.
 **Who does what:** Kashaf owns [integration](#8-integration-owner-kashaf). Everything in
 [section 7](#7-work-left) still needs an owner.
 
+**Later on 19 December** (branch `handover-remaining`): whole calls on localhost for the 10 demo customers
+(`python -m evals.calls`), with what they showed fixed. Callers sent to a person now wait in a queue on the supervisor page.
+The supervisor page has a login. The redactor knows common names and places, and `create_ticket` takes a retry key. See
+[section 9](#9-what-changed-later-on-19-december).
+
 ## 1. What this is and why
 
 Pronet (CEO: Zia Saleem) wants voice agents to replace the press-1, press-2 phone menus at its bank customers. A caller
@@ -69,13 +74,17 @@ models.
 | Call page, plus http://localhost:8000/record for recording test voices | `pip install -r requirements-eval.txt`, then `python -m evals.record` |
 | Supervisor page | With the server running, open http://localhost:8000/supervisor. Start a call in another tab to take it over |
 | Make the 500 past calls again | `python -m evals.make_calls`, about 2 minutes |
+| Whole calls for the 10 demo customers over HTTP on localhost | `python -m evals.calls`, about 20 seconds |
+| A supervisor login | `python -m auth add NAME`, then put the line it prints in `SUPERVISOR_LOGINS` in `.env` |
 | Keep a test call | With `python -m evals.record` running, tick "Save this call for testing" before pressing Call |
 | Type a call in the terminal | `python cli.py` |
 | Docker | `docker compose up --build` |
 
 **Settings** go in `.env`, which git ignores. `.env.example` explains each one: `BANK_NAME`, `AGENT_NAME`, `NUMBER_STYLE`,
 `VOICE`, `WHISPER_SIZE`, `TTS_PROVIDER`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `MOCK_BANK_DOWN`,
-`CLAUDE_ENGINE_ENABLED` (leave at 0) and `DEMO_DOMAIN`.
+`CLAUDE_ENGINE_ENABLED` (leave at 0), `DEMO_DOMAIN`, and for the supervisor login `SUPERVISOR_LOGINS`, `SESSION_SECRET`,
+`SESSION_HOURS`, `LOGIN_TRIES` and `LOGIN_PAUSE_MINUTES`. Without `SUPERVISOR_LOGINS`, the supervisor page opens only on this
+computer.
 
 **Get your own free Azure key.** Don't share one. In the [Azure portal](https://portal.azure.com), create a Speech resource
 with the tier **Free F0**, open "Keys and Endpoint", and put KEY 1 and the region in your `.env`. The free tier covers
@@ -104,7 +113,9 @@ Restarting the server undoes card blocks and PIN lockouts.
 python -m pytest             # code tests, about 35 seconds
 python -m evals.listen       # spoken cases, about 3 minutes
 python -m evals.demo_gate    # whole calls, typed and spoken
+python -m evals.calls        # whole calls over HTTP on localhost, a fresh bank for each
 python -m evals.run          # typed cases. Run it last: it updates REPORT.md and the feature switches
+python -m evals.run --rules  # the same with keyword rules only, on a PC that can't download the meaning model. Prints only
 ```
 
 The evals need `pip install -r requirements-eval.txt`. On Windows, set `PYTHONUTF8=1` first so Urdu prints properly. GitHub runs the code tests and a Docker build on every push.
@@ -129,6 +140,10 @@ Scores on 19 December 2026. [evals/REPORT.md](evals/REPORT.md) has the latest, w
 | Hiding private details | 27/27 | 100% | PASS |
 | Reading amounts | 25/25 | 100% | PASS |
 | Supervisor takeover | 13/13 | 100% | PASS |
+| Supervisor queue: waiting for a person (new) | 13/13 | 100% | PASS, rules only |
+| Supervisor login: attacks (new) | 16/16 | 100% | PASS |
+| Whole calls on localhost, unseen (new) | 65/66 (98%) | 95% | PASS, rules only |
+| Hiding names, places and spellings, unseen (new) | 30/33 (91%) | 100% | **FAIL** |
 | Scoring calls for rules and service | 31/31 | 100% | PASS |
 | Analytics: counting calls | 6/6 | 100% | PASS |
 | Savings: the arithmetic | 5/5 | 100% | PASS |
@@ -140,6 +155,10 @@ Scores on 19 December 2026. [evals/REPORT.md](evals/REPORT.md) has the latest, w
 | Demo gate (scripted whole calls) | all 6 checks | all | PASS |
 
 The phrases were written by the same developer as the code, and some sets are small. Read these as a good sign, not proof.
+The new rows were scored later on 19 December on a PC that couldn't download the speech and meaning models, so with keyword
+rules only (`--rules`). The meaning model only decides what the rules can't, so the full scores should be the same or better,
+but nobody has checked yet. **Run `python -m evals.run` on a PC with the models before trusting them.** On that PC,
+`--rules` gave the same result for every older case as before the changes, and 5 more right.
 One scoring rule was corrected after a held-out case showed it was wrong, so those 31 are no longer truly unseen.
 
 **When you change how requests are understood:** tune only on cases marked as tuning. Once you have used a held-out case
@@ -171,14 +190,16 @@ The cases are in `evals/conversations/cases.txt`.
 - **Delay:** understanding a spoken phrase took about 1.6 seconds in the last test and 1 to 3 seconds in most of the first
   real calls. Uzma then takes 0.2 to 1.1 seconds for most replies.
 - Recordings in `evals/speech/real/` are ignored by git. They stay on the PC that made them, so a fresh clone has none.
-- The redactor knows only names on the bank's customer list. It misses other names, addresses and unusual spellings.
-  Fix this before switching on any cloud engine.
-- "Transferring you to an agent" is only a sentence. No transfer happens, and the call ends.
+- The redactor knows the bank's customer names, a list of common Pakistani names and places (`voice/lexicon.txt`), and
+  phrases such as "mera naam ... hai". It still misses rare names said with no such phrase, and some spellings: 30 of 33 on
+  its newest unseen set, against 100%. Keep the cloud engine off until a tested name detector is added.
+- A caller sent to a person waits in the supervisor page's queue, but only in this demo. A real queue comes with the phone line.
 - The 500 past calls on the supervisor page are made up. The agent really answered them, but who called, why and when were invented.
 - The Savings page proves only that the arithmetic is right. Every starting number is a guess.
 - The supervisor page checks for news 4 times a second, which is fine for a few dozen calls.
 - Closing or reloading the call page hangs up.
-- The pages have no login, so anyone who can open the supervisor page can take over calls. Keep the server on localhost until they do.
+- The supervisor page needs a login once `SUPERVISOR_LOGINS` is set. The call page has none, on purpose, because it stands in
+  for a phone. Anyone who can open it can make calls to the made-up bank, so don't put it online without a login of its own.
 
 ## 6. Security notes
 
@@ -213,7 +234,7 @@ Recordings are ignored by git, so share them another way, and only with the spea
 **2. Smaller items**
 
 - [ ] The raised-voice check scores 89% against 90%, so it is switched off. Improve it or delete it
-- [ ] "I'm transferring you to an agent" ends the call. It should put the caller in a queue that the supervisor page shows
+- [x] "I'm transferring you to an agent" puts the caller in a queue on the supervisor page (later on 19 December)
 - [ ] A supervisor types and Uzma speaks the words. Real voice between supervisor and caller comes with the phone line
 - [ ] Replace the guesses on the Savings page with Pronet's real costs
 - [ ] A native speaker should review the Urdu sentences
@@ -223,8 +244,9 @@ your spending limit needs to be increased". Someone who manages billing for occu
 `python -m pytest` yourself before each push. The Docker build hasn't been checked since the supervisor page was added.
 
 **4. Put the demo online.** The plan is Oracle Cloud's Always Free ARM server (2 OCPU, 12 GB), for the demo only. Check the
-current free limits first. Before that, add a login, set `DEMO_DOMAIN` for HTTPS in the `Caddyfile`, and measure the delay
-on that server. **Nothing is deployed yet, and Rizwan decides when.**
+current free limits first. The supervisor login is done. Still to do: a login for the call page, `DEMO_DOMAIN` for HTTPS in the
+`Caddyfile`, a Docker build (not checked since the supervisor page; `auth.py` is now copied in) and the delay on that server.
+**Nothing is deployed yet, and Rizwan decides when.**
 
 **5. Later: a Claude engine.** `ClaudeEngine` in `voice/engines.py` is where it goes, behind the redactor. It costs money per
 call, so it needs approval. Fix the redactor's gaps first.
@@ -249,7 +271,7 @@ Nothing here has been started. The bank items come from the plan and need confir
 - [ ] Read-only operations first. Add the ones that change something later
 - [ ] Mutual TLS with certificates from the bank
 - [ ] Short-lived tokens for one customer and one call. The demo bank already works this way, so copy its tests
-- [ ] A key on every change so a retry can't do it twice. `block_card` has one; `create_ticket` still needs one
+- [x] A key on every change so a retry can't do it twice. `block_card` and `create_ticket` both have one
 - [ ] Timeouts, a circuit breaker and rate limits
 - [ ] PINs checked by the bank's own service, never stored here
 
@@ -279,3 +301,20 @@ Nothing here has been started. The bank items come from the plan and need confir
 6. How many calls run at once at the busiest time, and what delay is acceptable?
 7. Are calls recorded today, who may hear them, and how long are they kept?
 8. Who approves the Urdu wording and the security review?
+
+## 9. What changed later on 19 December
+
+| What | How it was checked |
+|---|---|
+| `evals/calls`: whole calls over HTTP on localhost for the 10 demo customers, a fresh bank for each. Checks read the masked trace, so no case holds a PIN or an amount | 156 calls. The first set's failures were fixed and became tuning. Two unseen sets after that: 35/39, then those 4 fixed, then 65/66 in all |
+| Fixed: "account mein kitna bacha hai", money "kata" or "came out" of an account, "chura liya", an ATM that "kha liya" the card, "yes quickly", "block my card and send a new one", someone else's card, angry callers | Regression tests in `tests/test_localhost_calls.py` |
+| A caller sent to a person waits in a queue (`Step.waiting`). The agent's bank access ends there, so a person starts again from the PIN. The supervisor page shows waiting callers first, longest wait first, with why and how long. Hanging up while waiting ends as `left_queue`, scored as no person | `evals/queue` 26/26, tests in `tests/test_desk.py` |
+| Supervisor login (`auth.py`): PBKDF2 hashes in `.env`, a signed cookie that expires, wrong passwords pause a name. With no logins, only this computer | `evals/login` 32 attacks, all refused, `tests/test_auth.py` |
+| Redactor: common names and places, how callers say them, Roman Urdu numbers 21 to 99 and their spellings | `redaction` 101/101; unseen 30/33, **below its mark** |
+| `create_ticket` takes a retry key | `tests/test_bank.py` |
+| A flaky privacy check in `evals/run.py`: the random call id could hold "4821" | Found by running the attacks 25 times. Regression test in `tests/test_evals.py` |
+| `auth.py` was missing from the Docker image | A test now checks that the image has every module the server imports |
+
+Not done, because this PC couldn't download the speech models (huggingface.co was blocked): spoken "haan" and "nahi",
+the raised-voice check, `evals.demo_gate`, `evals.listen` and a full `evals.run`. REPORT.md and `voice/features.json` are
+therefore unchanged. Run them on a PC with the models before merging.

@@ -17,7 +17,7 @@ def test_held_out_phrases_are_not_training_examples(feature):
 
 
 def test_a_call_id_that_holds_the_pin_digits_is_not_a_leak(monkeypatch):
-    """Found on 20 December: about 1 security case in 1,500 failed because the random call id held 4821."""
+    """Found on 19 December: about 1 security case in 1,500 failed because the random call id held 4821."""
     import uuid
 
     from evals import run

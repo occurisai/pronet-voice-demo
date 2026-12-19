@@ -448,3 +448,19 @@ def test_cli_says_so_when_the_pin_is_empty_or_wrong():
     assert "Main ne koi PIN nahi suna, barah-e-karam 4 digits darj karein." in run.stdout
     assert "Yeh PIN durust nahi. Dobara koshish karein, aap ke paas 2 koshishein baaqi hain." in run.stdout
     assert "aap ke paas 1 koshish baaqi hai." in run.stdout
+
+
+def test_the_docker_image_has_every_module_the_server_imports():
+    """auth.py was nearly left out of the image on 19 December, which would have crashed the container at start."""
+    import ast
+    copied = " ".join(line for line in (ROOT / "Dockerfile").read_text().splitlines() if line.startswith("COPY"))
+    for source in ("server.py", "desk.py"):
+        for node in ast.walk(ast.parse((ROOT / source).read_text(encoding="utf8"))):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+                for name in names:
+                    top = name.split(".")[0]
+                    if (ROOT / f"{top}.py").exists():
+                        assert f"{top}.py" in copied, f"{top}.py is imported by {source} but not copied into the image"
+                    elif (ROOT / top).is_dir():
+                        assert f"{top}/" in copied, f"{top}/ is imported by {source} but not copied into the image"

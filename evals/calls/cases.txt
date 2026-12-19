@@ -1,4 +1,4 @@
-# Whole calls against the running server on localhost, written on 20 December 2026 before the agent was run on them.
+# Whole calls against the running server on localhost, written on 19 December 2026 before the agent was run on them.
 # what it tests | customer | what the caller does, steps separated by ; | what the trace must show
 #
 # Steps: plain text is said. #pin enters the customer's real PIN, read from the bank, and #wrong a PIN that isn't theirs.
@@ -9,7 +9,7 @@
 #   t:NAME         the agent said template NAME at some point, last:NAME in its last answer
 #   end:OUTCOME    the call ended with OUTCOME (completed, handoff = waiting for a person, locked). open = it hasn't ended
 #   lang:L         the last answer was in L (en or ur; Roman Urdu answers are ur)
-# Every line is for tuning: its failures were used to fix the rules on 20 December. The held-out set is fresh.txt.
+# Every line is for tuning: its failures were used to fix the rules on 19 December. The held-out set is fresh.txt.
 balance | 1 | Assalam o alaikum, mujhe apne account ka balance maloom karna hai; #pin | op:get_balance t:balance lang:ur
 balance | 1 | hello, I just want to know my balance please; #pin | op:get_balance t:balance lang:en
 balance | 3 | ji mere account mein kitne paise hain abhi; #pin | op:get_balance t:balance lang:ur
@@ -96,7 +96,7 @@ mixed | 1 | mujhe apni last 5 transactions chahiye; #pin | op:list_transactions
 mixed | 1 | mujhe statement chahiye apne account ki; #pin | op:list_transactions
 upset | 1 | yeh kya bakwas hai mere account se paise kat gaye aur kisi ko pata hi nahi | end:handoff
 upset | 1 | this is ridiculous, money is missing from my account and nobody helps | end:handoff
-# Failures of the first fresh set, 20 December
+# Failures of the first fresh set, 19 December
 transactions | 7 | can you tell me what came out of my account recently; #pin | op:list_transactions
 mixed | 3 | Mera card ATM ne kha liya; #pin; haan | op:block_card
 upset | 1 | mujhe bohat ghussa aa raha hai, har dafa yahi hota hai | end:handoff

@@ -1,4 +1,4 @@
-# Unseen whole calls, written on 20 December 2026 after the fixes from cases.txt and scored once before anything else was
+# Unseen whole calls, written on 19 December 2026 after the fixes from cases.txt and scored once before anything else was
 # changed. Every line is held out. Once a failure here is used to fix something, move the line to cases.txt and write new ones.
 # Same format as cases.txt.
 balance | 2 | assalam alaikum baji, zara mera balance bata dein; #pin | op:get_balance t:balance lang:ur
@@ -36,7 +36,7 @@ goodbye | 1 | balance; #pin; that's all, thank you; no thank you | end:completed
 pin | 2 | balance; mera pin {pin} hai | !op:get_balance last:ask_pin
 pin | 2 | balance; #wrong; #wrong; #pin | op:get_balance
 mixed | 1 | Mujhe apna account balance janna hai please; #pin | op:get_balance
-# Second unseen set, written on 20 December after the first set's four failures were fixed. Scored once.
+# Second unseen set, written on 19 December after the first set's four failures were fixed. Scored once.
 balance | 9 | Assalam o alaikum, mujhe ye maloom karna tha ke mere account mein kitna balance hai; #pin | op:get_balance lang:ur
 balance | 4 | hi, quick question, what's my current balance; #pin | op:get_balance lang:en
 balance | 8 | بیلنس چیک کرنا ہے; #pin | op:get_balance t:dormant

@@ -9,7 +9,7 @@ RUN pip install --no-cache-dir "$(grep ^torch== requirements-voice.txt)" --index
 COPY bank/ bank/
 COPY voice/ voice/
 COPY static/ static/
-COPY server.py desk.py cli.py ./
+COPY server.py desk.py auth.py cli.py ./
 RUN useradd --uid 10001 --no-create-home app && mkdir /models && chown app /models
 USER app
 VOLUME /models

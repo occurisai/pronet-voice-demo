@@ -1,4 +1,4 @@
-"""Names outside the bank's list, places and Roman Urdu number spellings (20 December 2026)."""
+"""Names outside the bank's list, places and Roman Urdu number spellings (19 December 2026)."""
 import pytest
 
 from bank.mock import MockBank

@@ -1,4 +1,4 @@
-# Unseen names, places and spellings, written on 20 December 2026 after the redactor learned them, scored once.
+# Unseen names, places and spellings, written on 19 December 2026 after the redactor learned them, scored once.
 # Every line is held out. Same format as redaction/. All made up.
 other name | en | hello, my name is Kamil Raheem, I need my balance | kamil;raheem
 other name | en | Dr Nauman Shafi here, my card was stolen | nauman;shafi

@@ -1,4 +1,4 @@
-# Callers the agent sends to a person wait in a queue on the supervisor page. Written on 20 December 2026.
+# Callers the agent sends to a person wait in a queue on the supervisor page. Written on 19 December 2026.
 # what is tested | what happens, separated by ; (take, back, hang, person:... as in takeover/) | what the caller hears last, and the step
 # Odd lines in a group are for tuning, even lines are held out.
 waits | mujhe kisi insaan se baat karni hai | line par rahein.*step=waiting

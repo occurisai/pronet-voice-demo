@@ -1,4 +1,4 @@
-"""Regression tests for the misunderstandings found by calling the agent on localhost (evals/calls), 20 December 2026."""
+"""Regression tests for the misunderstandings found by calling the agent on localhost (evals/calls), 19 December 2026."""
 import pytest
 
 from bank.mock import MockBank

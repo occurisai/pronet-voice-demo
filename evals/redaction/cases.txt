@@ -61,7 +61,7 @@ amount | roman_ur | derh lakh bheje thay | derh;lakh
 amount | ur | پچاس ہزار روپے کٹ گئے | پچاس;ہزار
 amount | ur | ڈیڑھ لاکھ بھیجے تھے | ڈیڑھ;لاکھ
 amount | ur | ۲۵۰۰۰ روپے بھیجیں | 25000
-# Names that aren't on the bank's list, addresses and unusual number spellings. Written on 20 December 2026,
+# Names that aren't on the bank's list, addresses and unusual number spellings. Written on 19 December 2026,
 # before the redactor knew about them. All made up.
 other name | en | my name is Usman Tariq and I want my balance | usman;tariq
 other name | en | hi, this is Saima Batool calling about my card | saima;batool
@@ -99,7 +99,7 @@ spelling | roman_ur | pin chhey saat ath panch hai | chhey;saat;ath;panch
 spelling | roman_ur | sattar hajar rupay kat gaye | sattar;hajar
 spelling | en | my pin is fower ate too won | fower;ate
 spelling | en | it was twenty-two thousand, five hundred | twenty;thousand;five
-# Failures of the first unseen set (redaction_fresh), used to fix the redactor on 20 December
+# Failures of the first unseen set (redaction_fresh), used to fix the redactor on 19 December
 other name | en | I'm calling for my mother Zahida, she lost her card | zahida
 address | roman_ur | card Wah Cantt bhej dein | wah;cantt
 spelling | roman_ur | do lakh pachattar hazar ki transaction thi | pachattar;hazar
