@@ -1,6 +1,6 @@
 """The supervisor page: live calls with one-click takeover, scored calls, analytics and savings.
 
-shortcut: it has no login, so keep the server on this computer until there is one.
+Everything here needs a login (auth.py). Without logins in .env it answers only on this computer.
 """
 from __future__ import annotations
 
@@ -14,9 +14,11 @@ from functools import cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
+
+from auth import COOKIE, Logins
 from pydantic import BaseModel, Field
 
 from voice.insights import WHY_A_PERSON, Costs, analytics, savings, summary
@@ -25,6 +27,7 @@ from voice.quality import checks
 from voice.replies import REPLIES
 
 PAGE = Path(__file__).with_name("static") / "supervisor.html"
+LOGIN_PAGE = Path(__file__).with_name("static") / "login.html"
 PAST = Path(__file__).with_name("bank") / "past_calls.jsonl"  # made up, see evals/make_calls.py
 QUIET = timedelta(minutes=10)  # a call with no news for this long has been left
 
@@ -103,19 +106,48 @@ def queue_first(cards: list[dict]) -> list[dict]:
 
 
 def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: threading.Lock,
-             find: Callable[[str], Call], show: Callable[[Call, Event], dict]) -> None:
+             find: Callable[[str], Call], show: Callable[[Call, Event], dict], logins: Logins | None = None) -> None:
     on = agent.features
+    logins = logins or Logins.from_env()
+
+    def signed_in(request: Request) -> None:
+        if not logins.allowed(request.cookies.get(COOKIE), request.client and request.client.host):
+            raise HTTPException(401, "please sign in" if logins.on else "the supervisor page only opens on this computer")
+    guard = [Depends(signed_in)]
+
+    @app.get("/login", include_in_schema=False)
+    def login_page():
+        return FileResponse(LOGIN_PAGE)
+
+    @app.post("/login", include_in_schema=False)
+    def login(request: Request, name: str = Form(max_length=64), password: str = Form(max_length=256)):
+        cookie = logins.check(name, password) if logins.on else None
+        if cookie is None:
+            return RedirectResponse("/login?failed=1", 303)
+        answer = RedirectResponse("/supervisor", 303)
+        answer.set_cookie(COOKIE, cookie, max_age=int(logins.hours * 3600), httponly=True, samesite="strict",
+                          secure=request.url.scheme == "https")
+        return answer
+
+    @app.post("/logout", include_in_schema=False)
+    def logout():
+        answer = RedirectResponse("/login", 303)
+        answer.delete_cookie(COOKIE)
+        return answer
 
     def all_calls() -> list[Call]:
         with lock:
             return list(calls.values())
 
-    async def follow(socket: WebSocket, news: Callable[[], object]) -> bool:
+    async def follow(socket: WebSocket, news: Callable[[], object], supervisor: bool = False) -> bool:
         """Send `news()` whenever it changes, until the page closes. False if the page wasn't let in.
 
         shortcut: it looks 4 times a second, use a message queue for more than a few dozen calls at once."""
         # A page from another site could otherwise open this, because browsers allow that for WebSockets.
         if urlsplit(socket.headers.get("origin", "")).netloc != socket.headers.get("host"):
+            await socket.close(1008)
+            return False
+        if supervisor and not logins.allowed(socket.cookies.get(COOKIE), socket.client and socket.client.host):
             await socket.close(1008)
             return False
         await socket.accept()
@@ -160,23 +192,23 @@ def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: th
 
         @app.websocket("/supervisor/live")
         async def live_calls(socket: WebSocket):
-            await follow(socket, live)
+            await follow(socket, live, supervisor=True)
 
         def tell(call: Call, event: Event) -> dict:
             call.outbox.append(show(call, event))
             return {"step": call.step.value}
 
-        @app.post("/calls/{call_id}/takeover")
+        @app.post("/calls/{call_id}/takeover", dependencies=guard)
         def takeover(call_id: str):
             call = find(call_id)
             return tell(call, agent.take_over(call))
 
-        @app.post("/calls/{call_id}/say")
+        @app.post("/calls/{call_id}/say", dependencies=guard)
         def say(call_id: str, body: Message):
             call = find(call_id)
             return tell(call, agent.person_says(call, body.text))
 
-        @app.post("/calls/{call_id}/handback")
+        @app.post("/calls/{call_id}/handback", dependencies=guard)
         def handback(call_id: str):
             call = find(call_id)
             return tell(call, agent.hand_back(call))
@@ -187,21 +219,25 @@ def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: th
         return own[::-1] + past_calls()
 
     @app.get("/supervisor", include_in_schema=False)
-    def page():
+    def page(request: Request) -> Response:
+        if not logins.allowed(request.cookies.get(COOKIE), request.client and request.client.host):
+            if logins.on:
+                return RedirectResponse("/login", 303)
+            raise HTTPException(403, "the supervisor page only opens on this computer until logins are set in .env")
         return FileResponse(PAGE)
 
-    @app.get("/desk")
+    @app.get("/desk", dependencies=guard)
     def what_is_on():
         return {"takeover": on.takeover, "quality": on.quality, "analytics": on.analytics, "savings": on.savings,
                 "ready": on.ready, "costs": Costs()}
 
     if on.quality:
-        @app.get("/desk/calls")
+        @app.get("/desk/calls", dependencies=guard)
         def scored(problems: bool = False, limit: int = 60):
             rows = [r for r in finished() if r["failed"] or not problems]
             return {"total": len(rows), "calls": [{k: v for k, v in r.items() if k != "trace"} for r in rows[:max(0, limit)]]}
 
-        @app.get("/desk/calls/{call_id}")
+        @app.get("/desk/calls/{call_id}", dependencies=guard)
         def one(call_id: str):
             row = next((r for r in finished() if r["id"] == call_id), None)
             if row is None:
@@ -210,12 +246,12 @@ def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: th
                     "lines": [{"at": e["at"], "who": said[0], "text": said[1]} for e in row["trace"] if (said := describe(e))]}
 
     if on.analytics:
-        @app.get("/desk/analytics")
+        @app.get("/desk/analytics", dependencies=guard)
         def numbers():
             rows = finished()
             return {"made_up": sum(r["made_up"] for r in rows), "real": sum(not r["made_up"] for r in rows), **analytics(rows)}
 
     if on.savings:
-        @app.post("/desk/savings")
+        @app.post("/desk/savings", dependencies=guard)
         def money(costs: Costs):
             return savings(costs)

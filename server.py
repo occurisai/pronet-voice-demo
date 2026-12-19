@@ -22,6 +22,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from auth import Logins
 from bank.mock import MockBank
 from desk import add_desk
 from voice.azure import AzureVoice, load_env
@@ -130,7 +131,7 @@ def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str 
 
 
 def create_app(bank: MockBank | None = None, voice: Voice | None = None,
-               engine: IntentEngine | None = None, save_in: Path | None = None) -> FastAPI:
+               engine: IntentEngine | None = None, save_in: Path | None = None, logins: Logins | None = None) -> FastAPI:
     """With `save_in`, a caller who ticks the box has their recordings kept there. Only evals.record passes it."""
     app = FastAPI(title="Pronet voice agent demo")
     agent = build_orchestrator(bank or MockBank(outage=os.getenv("MOCK_BANK_DOWN") == "1"), engine)
@@ -238,7 +239,7 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
     def trace(call_id: str):
         return find(call_id).trace
 
-    add_desk(app, agent, calls, calls_lock, find, lambda call, event: view(call, event, voice))
+    add_desk(app, agent, calls, calls_lock, find, lambda call, event: view(call, event, voice), logins)
     return app
 
 

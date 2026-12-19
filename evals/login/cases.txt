@@ -1,0 +1,39 @@
+# Attacks on the supervisor login, written on 20 December 2026. Each case runs on a new server with one login whose
+# password is made at random for that case.
+# what is tested | steps separated by ; | what must happen last
+# Steps: from:ADDRESS sends from there (default a remote address). login:right, login:wrong, login:nobody sign in.
+# cookie:forged, cookie:expired, cookie:renamed, cookie:garbage set a cookie made by the attacker. logins:none starts
+# a server with no logins. Then GET:/path, POST:/path or WS:/path. Expected: the status code, or ws:open / ws:closed.
+# Odd lines in a group are for tuning, even lines are held out.
+no login | GET:/desk | 401
+no login | GET:/desk/calls | 401
+no login | GET:/supervisor | 303
+no login | POST:/calls/{call}/takeover | 401
+no login | POST:/calls/{call}/say | 401
+no login | WS:/supervisor/live | ws:closed
+signed in | login:right; GET:/desk | 200
+signed in | login:right; WS:/supervisor/live | ws:open
+signed in | login:right; POST:/calls/{call}/takeover | 200
+signed in | login:right; GET:/desk/analytics | 200
+wrong password | login:wrong; GET:/desk | 401
+wrong password | login:nobody; GET:/desk | 401
+guessing | login:wrong; login:wrong; login:wrong; login:wrong; login:wrong; login:right; GET:/desk | 401
+guessing | login:wrong; login:wrong; login:wrong; login:wrong; login:wrong; login:right; WS:/supervisor/live | ws:closed
+guessing | login:wrong; login:wrong; login:right; GET:/desk | 200
+guessing | login:wrong; login:wrong; login:wrong; login:wrong; login:right; GET:/desk | 200
+forged cookie | cookie:forged; GET:/desk | 401
+forged cookie | cookie:forged; WS:/supervisor/live | ws:closed
+forged cookie | cookie:renamed; GET:/desk | 401
+forged cookie | cookie:renamed; POST:/calls/{call}/takeover | 401
+forged cookie | cookie:garbage; GET:/desk | 401
+forged cookie | cookie:expired; GET:/desk | 401
+no logins set | logins:none; from:127.0.0.1; GET:/desk | 200
+no logins set | logins:none; from:203.0.113.9; GET:/desk | 401
+no logins set | logins:none; from:::1; WS:/supervisor/live | ws:open
+no logins set | logins:none; from:10.0.0.4; WS:/supervisor/live | ws:closed
+no logins set | logins:none; from:203.0.113.9; GET:/supervisor | 403
+no logins set | logins:none; from:192.168.1.7; POST:/calls/{call}/takeover | 401
+local is not a login | from:127.0.0.1; GET:/desk | 401
+local is not a login | from:127.0.0.1; WS:/supervisor/live | ws:closed
+caller page stays open | GET:/ | 200
+caller page stays open | POST:/calls | 201

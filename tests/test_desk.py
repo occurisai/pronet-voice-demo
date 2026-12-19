@@ -19,7 +19,7 @@ HOME = {"origin": "http://testserver"}
 @pytest.fixture
 def web(bank, monkeypatch):
     monkeypatch.setattr(server, "load_features", lambda: Features())
-    with TestClient(create_app(bank)) as client:
+    with TestClient(create_app(bank), client=("127.0.0.1", 50000)) as client:  # this computer, so no login is needed
         yield client
 
 
@@ -107,7 +107,7 @@ def test_savings_refuse_impossible_numbers(web):
 
 def test_sections_that_are_off_do_not_exist(bank, monkeypatch):
     monkeypatch.setattr(server, "load_features", lambda: Features(*[False] * 11))
-    web = TestClient(create_app(bank))
+    web = TestClient(create_app(bank), client=("127.0.0.1", 50000))
     call = start(web)
     assert web.get("/desk").json()["takeover"] is False
     assert web.post(f"/calls/{call}/takeover").status_code == 404

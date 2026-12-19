@@ -50,8 +50,8 @@ def load(feature: str) -> list[Case]:
     for line in (HERE / feature / "cases.txt").read_text(encoding="utf8").splitlines():
         if line.startswith("#") or not line.strip():
             continue
-        fields = tuple(part.strip() for part in line.split("|", {"background": 3, "conversations": 3, "takeover": 2, "queue": 2}.get(feature, -1)))
-        group = fields[:1] if feature in ("security", "numbers", "background", "conversations", "quality", "insights", "takeover", "queue") else fields[:2]
+        fields = tuple(part.strip() for part in line.split("|", {"background": 3, "conversations": 3, "takeover": 2, "queue": 2, "login": 2}.get(feature, -1)))
+        group = fields[:1] if feature in ("security", "numbers", "background", "conversations", "quality", "insights", "takeover", "queue", "login") else fields[:2]
         if feature == "numbers":
             group = ()
         cases.append(Case(fields, held_out=feature.endswith("_fresh") or feature != "intent_blind" and seen[group] % 2 == 1))
@@ -297,6 +297,8 @@ FEATURES: list[tuple[str, str, Callable[..., str], float, Callable[[Case], bool]
     ("Savings: the arithmetic", "insights", insights, 1.0, lambda c: c.fields[0] == "savings"),
     ("Supervisor takeover", "takeover", takeover, 1.0, lambda c: True),
     ("Supervisor queue: waiting for a person", "queue", takeover, 1.0, lambda c: True),
+    ("Supervisor login: attacks", "login", lambda *f: __import__("evals.login_check", fromlist=["attack"]).attack(*f), 1.0,
+     lambda c: True),
 ]
 
 

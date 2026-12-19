@@ -68,6 +68,7 @@
   <h1>Demo Bank supervisor</h1>
   <p>Every customer and call here is made up.</p>
   <p id="not-ready" hidden><strong>Not ready for Zia.</strong> Some features haven't passed their tests yet.</p>
+  <form method="post" action="/logout" style="margin-left: auto"><button style="padding: 4px 10px">Sign out</button></form>
 </header>
 <nav role="tablist" aria-label="Sections">
   <button role="tab" data-tab="takeover">Live calls</button>
@@ -137,7 +138,9 @@
 const $ = id => document.getElementById(id);
 const make = (tag, text = "", className = "") => Object.assign(document.createElement(tag), {textContent: text, className});
 const get = async (url, options) => {
-  const response = await fetch(url, options), body = await response.json();
+  const response = await fetch(url, options);
+  if (response.status === 401) { location.href = "/login"; throw new Error("please sign in"); }
+  const body = await response.json();
   if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "that number isn't allowed");
   return body;
 };

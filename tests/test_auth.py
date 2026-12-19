@@ -1,0 +1,72 @@
+"""The supervisor login (auth.py)."""
+import secrets
+
+import pytest
+
+from auth import Logins, hash_password, login_line
+
+
+@pytest.fixture
+def logins():
+    password = secrets.token_urlsafe(16)
+    name, salt, digest = login_line("sana", password).split(":")
+    return Logins({name: (salt, digest)}, secrets.token_bytes(32), hours=8, tries=3, pause_minutes=15), password
+
+
+def test_the_password_is_never_stored():
+    password = secrets.token_urlsafe(16)
+    line = login_line("sana", password)
+    assert password not in line and line.split(":")[2] == hash_password(password, line.split(":")[1])
+
+
+@pytest.mark.parametrize("name, password", [("a:b", "x" * 12), ("a,b", "x" * 12), ("", "x" * 12), ("sana", "short")])
+def test_bad_names_and_short_passwords_are_refused(name, password):
+    with pytest.raises(ValueError):
+        login_line(name, password)
+
+
+def test_a_right_password_gives_a_cookie_for_that_name(logins):
+    logins, password = logins
+    assert logins.who(logins.check("sana", password)) == "sana"
+    assert logins.check("sana", password + "x") is None and logins.check("nobody", password) is None
+
+
+def test_guessing_pauses_the_name_even_for_the_right_password(logins):
+    logins, password = logins
+    for _ in range(3):
+        logins.check("sana", "guess", now=1000)
+    assert logins.check("sana", password, now=1001) is None
+    assert logins.check("sana", password, now=1000 + 15 * 60 + 1) is not None  # the pause ends
+
+
+def test_a_cookie_expires(logins):
+    logins, _ = logins
+    cookie = logins.sign("sana", now=0)
+    assert logins.who(cookie, now=8 * 3600 - 1) == "sana" and logins.who(cookie, now=8 * 3600 + 1) is None
+
+
+def test_a_cookie_for_a_removed_name_stops_working(logins):
+    logins, _ = logins
+    cookie = logins.sign("sana")
+    logins.users.clear()
+    assert logins.who(cookie) is None
+
+
+def test_without_logins_only_this_computer_is_let_in():
+    open_ = Logins({}, b"k")
+    assert open_.allowed(None, "127.0.0.1") and open_.allowed(None, "::1")
+    assert not open_.allowed(None, "10.0.0.2") and not open_.allowed(None, "testclient") and not open_.allowed(None, None)
+
+
+def test_settings_come_from_the_environment(monkeypatch):
+    line = login_line("sana", secrets.token_urlsafe(16))
+    monkeypatch.setenv("SUPERVISOR_LOGINS", f"{line}, {login_line('omar', secrets.token_urlsafe(16))}")
+    monkeypatch.setenv("SESSION_HOURS", "2")
+    monkeypatch.setenv("LOGIN_TRIES", "4")
+    loaded = Logins.from_env()
+    assert set(loaded.users) == {"sana", "omar"} and loaded.hours == 2 and loaded.tries == 4 and loaded.on
+
+
+def test_no_logins_in_the_environment(monkeypatch):
+    monkeypatch.delenv("SUPERVISOR_LOGINS", raising=False)
+    assert not Logins.from_env().on
