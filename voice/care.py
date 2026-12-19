@@ -67,7 +67,7 @@ def wants(text: str) -> Literal["person", "slower", "repeat", ""]:
 _SALAAM = _re("a?s+al+a+m*", "salam|salaam|adaab", "السلام|اسلام علیکم|سلام|آداب")
 _HELLO = _re("hello|hi|hey|helo|good (?:morning|afternoon|evening)|can you hear me|anyone there", "kaise hain|kaisi hain|aap kaise*|kya haal",
              "ہیلو|ہیلوں|ہائے|کیسے ہیں|کیسی ہیں|کیا حال")
-_WHO = _re("who are you|what are you|your name|(?:are|r) you (?:a |an )?(?:robot|bot|computer|machine|ai|human|real|recording)*|is this (?:a )?(?:robot|bot|recording|ai)"
+_WHO = _re("who are you|what are you|your name|(?:are|r) you (?:a |an )?(?:robot|bot|computer|machine|ai|human|real|recording)*|is this (?:a )?(?:robot|bot|recording|ai)|am i (?:talking|speaking) to (?:a |an )?(?:real |actual )*(?:robot|bot|computer|machine|ai|human|person|someone real)"
            "|am i (?:talking|speaking) to (?:a |an )?(?:robot|bot|computer|machine|ai|human)",
            "kaun (?:ho|hain|bol*)|aap ka naam|tumhara naam|(?:aap|tum|kya) (?:kya )?(?:aap |tum )?(?:insaan|robot|computer|machine|ai)",
            "کون (?:ہو|ہیں|بول*)|آپ کا نام|تمہارا نام|(?:آپ|تم) (?:انسان|روبوٹ|کمپیوٹر|مشین)")

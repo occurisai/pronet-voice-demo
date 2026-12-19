@@ -273,6 +273,16 @@ REPLIES = {
         "ur": "میں سمجھ سکتی ہوں کہ یہ مشکل وقت ہے۔ میں ابھی آپ کو نمائندے سے ملا رہی ہوں۔",
         "roman": "Main samajh sakti hoon ke yeh mushkil waqt hai. Main abhi aap ko numainde se mila rahi hoon.",
     },
+    "person_joined": {
+        "en": "One of our team is joining the call now. Please go ahead.",
+        "ur": "اب ہماری ٹیم کی ایک رکن آپ سے بات کریں گی۔ جی بتائیے۔",
+        "roman": "Ab hamari team ki aik rukn aap se baat karein gi. Ji bataiye.",
+    },
+    "agent_back": {
+        "en": "I'm back to help you. Is there anything else?",
+        "ur": "میں دوبارہ آپ کی مدد کے لیے حاضر ہوں۔ کوئی اور کام؟",
+        "roman": "Main dobara aap ki madad ke liye haazir hoon. Koi aur kaam?",
+    },
     "goodbye": {
         "en": "Thank you for calling. Goodbye.",
         "ur": "کال کرنے کا شکریہ۔ خدا حافظ۔",

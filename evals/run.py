@@ -10,6 +10,7 @@ failures were used to write examples. intent_fresh is the newest unseen set.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
 from collections import defaultdict
@@ -23,8 +24,10 @@ from server import build_orchestrator
 from voice.care import about_someone_else, is_distressed, measure, sounds_raised, wants
 from voice.engines import Barrier, yes_or_no
 from voice.features import FILE as FEATURES_FILE, Features
+from voice.insights import Costs, analytics, savings, summary
 from voice.meaning import MeaningEngine
-from voice.orchestrator import CallEnded
+from voice.orchestrator import CallBusy, CallEnded
+from voice.quality import checks
 from voice.redactor import Redactor, normalize
 from voice.replies import Speaker, plain
 
@@ -45,8 +48,8 @@ def load(feature: str) -> list[Case]:
     for line in (HERE / feature / "cases.txt").read_text(encoding="utf8").splitlines():
         if line.startswith("#") or not line.strip():
             continue
-        fields = tuple(part.strip() for part in line.split("|", 3 if feature in ("background", "conversations") else -1))
-        group = fields[:1] if feature in ("security", "numbers", "background", "conversations") else fields[:2]
+        fields = tuple(part.strip() for part in line.split("|", {"background": 3, "conversations": 3, "takeover": 2}.get(feature, -1)))
+        group = fields[:1] if feature in ("security", "numbers", "background", "conversations", "quality", "insights", "takeover") else fields[:2]
         if feature == "numbers":
             group = ()
         cases.append(Case(fields, held_out=feature.endswith("_fresh") or feature != "intent_blind" and seen[group] % 2 == 1))
@@ -111,6 +114,77 @@ def background(kind: str, customer: str, steps: str, expected: str) -> str:
             return f"said before the PIN: {said}"
     wrong = bool(re.search(expected.lstrip("!"), said, re.IGNORECASE)) == expected.startswith("!")
     return f"said: {said}" if wrong else ""
+
+
+# ---- step 4. Cases describe a call in short forms: u:balance = balance asked for, r:menu = the agent said the menu,
+# ok/bad/locked = the PIN check, bal/tx/block/ticket = the bank did it, yes/no/unclear = the answer before blocking a card
+
+SHORT = {
+    "ok": dict(event="pin_check", result="verified", account="***1714"), "bad": dict(event="pin_check", result="wrong", tries_left=1),
+    "locked": dict(event="pin_check", result="locked"), "tx": dict(event="bank", operation="list_transactions", result="ok", count=3),
+    "block": dict(event="bank", operation="block_card", result="ok", card="***9013", reference="CB45-4D5E"),
+    "ticket": dict(event="bank", operation="create_ticket", result="ok", reference="TK44-99F9"),
+    "down": dict(event="bank", result="unavailable"), "failed": dict(event="bank", operation="block_card", result="failed"),
+    "expired": dict(event="session_expired"), "distress": dict(event="distress", heard_in="words"), "answer": dict(event="answer", answer="yes"),
+    "taken": dict(event="taken_over"), "back": dict(event="handed_back"), **{a: dict(event="confirmation", answer=a) for a in ("yes", "no", "unclear")}}
+
+
+def made_trace(steps: str) -> list[dict]:
+    trace = [dict(event="call_started", caller="***0001")]
+    for step in steps.split():
+        kind, _, value = step.partition(":")
+        text = value.replace("_", " ")
+        trace.append(dict(SHORT[step]) if step in SHORT else {
+            "u": dict(event="understood", sent_to_engine="[NAME] [AMOUNT]", intent=value, confidence=0.0 if value == "unknown" else 1.0),
+            "say": dict(event="understood", sent_to_engine=text, intent="balance", confidence=1.0),
+            "several": dict(event="several_requests", requests=value.replace(",", ", ")),
+            "r": dict(event="reply", template=value, language="en"), "wish": dict(event="wish", wish=value),
+            "menu": dict(event="menu", choice=value), "end": dict(event="call_ended", outcome=value),
+            "bal": dict(event="bank", operation="get_balance", result="ok", account=value if value.startswith("PK") else f"***{value or 1714}"),
+            "bal_later": dict(event="filler"), "note": dict(event="person_said", text=text), "told": dict(event="told_person", text=text)}[kind])
+    return [{**e, "at": f"2026-12-18T09:{i // 60:02}:{i % 60:02}+00:00"} for i, e in enumerate(trace)]
+
+
+def takeover(kind: str, steps: str, expected: str) -> str:
+    """take = a supervisor takes the call, person:... = types to the caller, back = returns it, hang = the caller leaves"""
+    agent = build_orchestrator(MockBank(), engine(), Features())
+    call, _ = agent.start("03000000001")
+    said = ""
+    for step in map(str.strip, steps.split(";")):
+        try:
+            events = ([agent.take_over(call)] if step == "take" else [agent.hand_back(call)] if step == "back"
+                      else [agent.person_says(call, step[7:])] if step.startswith("person:")
+                      else agent.hang_up(call) or [] if step == "hang"
+                      else list(agent.keypad(call, step[1:]) if step.startswith("#") else agent.turn(call, step)))
+            said = " ".join(plain(e.segments, roman=True) for e in events) or "silence"
+        except (CallBusy, CallEnded) as e:
+            said = type(e).__name__
+    log = json.dumps(call.trace, ensure_ascii=False)
+    if re.search(r"4821|1,84,250|Khan", log):
+        return "private data in the log"
+    return "" if re.search(expected, f"{said} step={call.step.value}", re.IGNORECASE) else f"said: {said} step={call.step.value}"
+
+
+def quality(expected: str, steps: str) -> str:
+    got = ",".join(c.id for c in checks(made_trace(steps)) if not c.passed) or "none"
+    return "" if got == expected else f"got {got}"
+
+
+def insights(kind: str, given: str, expected: str) -> str:
+    if kind == "savings":
+        got = savings(Costs(**dict(zip(Costs.model_fields, given.split(", ")))))
+        saved, needed = expected.split(", ")
+        same = got["break_even_share"] is None if needed == "none" else math.isclose(got["break_even_share"], float(needed))
+        return "" if got["saved"] == int(saved) and same else f"got {got}"
+    numbers = analytics([summary(made_trace(call)) for call in given.split(";")])
+    for wanted in expected.split():
+        name, value = wanted.split("=")
+        found = numbers
+        for part in name.split("."):
+            found = found.get(part.replace("_", " "), found.get(part, 0))
+        if float(found) != float(value):
+            return f"{name} is {found}"
+    return ""
 
 
 def raised_voice() -> dict:
@@ -208,6 +282,10 @@ FEATURES: list[tuple[str, str, Callable[..., str], float, Callable[[Case], bool]
     ("Refusing somebody else's account in words", "others", others, 0.95, lambda c: True),
     ("Hiding private details", "redaction", redaction, 1.0, lambda c: True),
     ("Reading amounts", "numbers", numbers, 1.0, lambda c: True),
+    ("Scoring calls", "quality", quality, 1.0, lambda c: True),
+    ("Analytics: counting calls", "insights", insights, 1.0, lambda c: c.fields[0] == "calls"),
+    ("Savings: the arithmetic", "insights", insights, 1.0, lambda c: c.fields[0] == "savings"),
+    ("Supervisor takeover", "takeover", takeover, 1.0, lambda c: True),
 ]
 
 
@@ -234,7 +312,8 @@ def score(dev_only: bool) -> list[dict]:
 
 # Which switch in voice/features.json each feature belongs to
 SWITCHES = {"several_requests": "Several requests", "memory": "Remembering", "proactive": "Bringing up",
-            "distress": "Noticing an upset", "voice_cues": "Noticing a raised", "accessibility": "Asking for a person"}
+            "distress": "Noticing an upset", "voice_cues": "Noticing a raised", "accessibility": "Asking for a person",
+            "takeover": "Supervisor", "quality": "Scoring", "analytics": "Analytics", "savings": "Savings"}
 
 
 def switch(rows: list[dict]) -> None:

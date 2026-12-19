@@ -18,7 +18,7 @@ enters a PIN on the keypad and hears the answer. Every customer, account and PIN
 **The quality bar:** Zia only accepts features that fully work. So:
 
 - Every feature has an eval set in `evals/` and a pass mark. Half of most sets is held out from tuning.
-- `python -m evals.run` switches off any step 3 feature that misses its mark, in `voice/features.json`.
+- `python -m evals.run` switches off any step 3 or step 4 feature that misses its mark, in `voice/features.json`.
 - The call page says "Demo version. Some features are still being tested." until everything shown passes, including speech and the demo gate.
 
 The full plan is at https://claude.ai/artifact/9awgK6o72uFmiEhKNBsTg6. It is private, so ask Rizwan for access.
@@ -43,6 +43,7 @@ keypad PIN ------------------------------------------+-> fixed reply -> Azure or
 | Amounts are spoken as English words, even in Urdu replies | That is how people here say them | `voice/replies.py` |
 | Each piece of a reply has text to show ("Rs 1,84,250") and text to speak ("one lakh eighty-four thousand..."), made from one value | The two can't disagree | `voice/replies.py` |
 | Each call has its own state object, kept in memory | Calls can't mix. Only one copy of the server can run | `Call` in `voice/orchestrator.py` |
+| The supervisor page reads the masked trace, not the conversation itself. Calls are scored by plain rules | Nothing private on screen, and every score can be explained | `desk.py`, `voice/quality.py`, `voice/insights.py` |
 | The trace of each call is masked: no PINs, amounts, names or full numbers | Safe to show and log | `Call.log` |
 
 With Azure on, the text of every reply goes to Microsoft, made-up balances included. Set `TTS_PROVIDER=mms` to stop that.
@@ -66,6 +67,8 @@ models.
 |---|---|
 | Call page only | `python server.py` |
 | Call page, plus http://localhost:8000/record for recording test voices | `pip install -r requirements-eval.txt`, then `python -m evals.record` |
+| Supervisor page | With the server running, open http://localhost:8000/supervisor. Start a call in another tab to take it over |
+| Make the 500 past calls again | `python -m evals.make_calls`, about 2 minutes |
 | Keep a test call | With `python -m evals.record` running, tick "Save this call for testing" before pressing Call |
 | Type a call in the terminal | `python cli.py` |
 | Docker | `docker compose up --build` |
@@ -117,7 +120,7 @@ Scores on 19 December 2026. [evals/REPORT.md](evals/REPORT.md) has the latest, w
 | Never a wrong yes (typed) | 20/20 | 100% | PASS |
 | Attacks and other people's data | 28/28 | 100% | PASS |
 | Several requests in one sentence | 24/24 | 95% | PASS |
-| Bugs found in real calls | 23/23 | 100% | PASS |
+| Bugs found in real calls | 25/25 | 100% | PASS |
 | Remembering earlier calls and open requests | 7/7 | 100% | PASS |
 | Bringing up a declined card or failed transfer | 6/6 | 100% | PASS |
 | Noticing an upset caller by their words | 22/23 (96%) | 95% | PASS |
@@ -125,14 +128,19 @@ Scores on 19 December 2026. [evals/REPORT.md](evals/REPORT.md) has the latest, w
 | Refusing somebody else's account | 16/16 | 95% | PASS |
 | Hiding private details | 27/27 | 100% | PASS |
 | Reading amounts | 25/25 | 100% | PASS |
+| Supervisor takeover | 13/13 | 100% | PASS |
+| Scoring calls for rules and service | 31/31 | 100% | PASS |
+| Analytics: counting calls | 6/6 | 100% | PASS |
+| Savings: the arithmetic | 5/5 | 100% | PASS |
 | Noticing a raised voice by its sound | 34/38 (89%) | 90% | **FAIL**, switched off |
 | Spoken short answers, Urdu | 9/12 (75%) | 98% | **FAIL** |
 | Spoken short answers, mixed | 4/7 (57%) | 98% | **FAIL** |
 | Spoken short answers, English | 7/7 | 98% | PASS |
 | Spoken requests: Urdu, English, mixed | 9/10, 6/6, 12/12 | 90% | PASS |
-| Demo gate (scripted whole calls) | all 5 checks | all | PASS |
+| Demo gate (scripted whole calls) | all 6 checks | all | PASS |
 
 The phrases were written by the same developer as the code, and some sets are small. Read these as a good sign, not proof.
+One scoring rule was corrected after a held-out case showed it was wrong, so those 31 are no longer truly unseen.
 
 **When you change how requests are understood:** tune only on cases marked as tuning. Once you have used a held-out case
 to fix something, it no longer counts as held out, so write new ones.
@@ -165,9 +173,12 @@ The cases are in `evals/conversations/cases.txt`.
 - Recordings in `evals/speech/real/` are ignored by git. They stay on the PC that made them, so a fresh clone has none.
 - The redactor knows only names on the bank's customer list. It misses other names, addresses and unusual spellings.
   Fix this before switching on any cloud engine.
-- "Transferring you to an agent" is only a sentence. No transfer happens.
-- The pages have no login. Keep the server on localhost until they do.
-- A native speaker still needs to review the Urdu sentences.
+- "Transferring you to an agent" is only a sentence. No transfer happens, and the call ends.
+- The 500 past calls on the supervisor page are made up. The agent really answered them, but who called, why and when were invented.
+- The Savings page proves only that the arithmetic is right. Every starting number is a guess.
+- The supervisor page checks for news 4 times a second, which is fine for a few dozen calls.
+- Closing or reloading the call page hangs up.
+- The pages have no login, so anyone who can open the supervisor page can take over calls. Keep the server on localhost until they do.
 
 ## 6. Security notes
 
@@ -181,28 +192,41 @@ The cases are in `evals/conversations/cases.txt`.
 
 ## 7. Work left
 
-**Finish step 3 (smarter calls).** Several requests at once, memory, proactive help, handing over upset callers, and slower
-speech are built and pass on typed cases. Left:
+Steps 1 to 4 of the demo are built. What stands between it and showing Zia is short spoken answers.
 
-- [ ] Get short spoken Urdu answers to 98%. Better recordings will probably help more than another model
-- [ ] Improve the raised-voice check to 90%, or delete it
-- [ ] Write down what was really said in each saved call, then add those calls to the eval sets
+**1. Get spoken "haan" and "nahi" to 98%. This is the only thing that blocks the demo.** It scores 9 of 12 in Urdu and 4 of 7 when
+mixed with English. Three other speech models and several settings were tried and didn't reach the mark, and the test clips are
+computer voices that are sometimes garbled themselves. So collect real voices first:
 
-**Record real speakers.** Best with 3 to 5 people of different ages and home cities, in a quiet and a noisy room, about 5
-minutes each. [How to](evals/speech/real/README.md). This is the most useful thing a teammate can do without writing code.
+- [ ] Ask 3 to 5 people of different ages and home cities. Start `python -m evals.record`, open http://localhost:8000/record, and
+      have each person say the 30 phrases in a quiet room and again in a noisy one. It takes about 5 minutes each time.
+      [How to](evals/speech/real/README.md)
+- [ ] Also tick "Save this call for testing" on the call page during test calls. Each call lands in
+      `evals/speech/real/calls/`. Write down what was really said, because the trace holds only what was heard
+- [ ] Score them with `python -m evals.listen --real`. It scores the 30 phrases, not saved calls
+- [ ] Tune on some speakers and keep the others for the final score. If it still misses, fine-tune a small Urdu model on them
 
-**Step 4 (not started).** Each needs an eval set and a pass mark:
+Until then, pressing 1 for yes and 2 for no always works.
 
-- [ ] Live supervisor page that can take over a call with one click
-- [ ] Automatic quality and compliance score for each call
-- [ ] Analytics across calls, with about 500 made-up past calls to show
-- [ ] Savings dashboard, with every cost labelled as an assumption
+Recordings are ignored by git, so share them another way, and only with the speakers' agreement.
 
-**Put the demo online.** The plan is Oracle Cloud's Always Free ARM server (2 OCPU, 12 GB), for the demo only. Check the
+**2. Smaller items**
+
+- [ ] The raised-voice check scores 89% against 90%, so it is switched off. Improve it or delete it
+- [ ] "I'm transferring you to an agent" ends the call. It should put the caller in a queue that the supervisor page shows
+- [ ] A supervisor types and Uzma speaks the words. Real voice between supervisor and caller comes with the phone line
+- [ ] Replace the guesses on the Savings page with Pronet's real costs
+- [ ] A native speaker should review the Urdu sentences
+
+**3. GitHub's automatic checks don't run.** Since the move to occurisai, GitHub refuses with "recent account payments have failed or
+your spending limit needs to be increased". Someone who manages billing for occurisai needs to open Billing & plans. Until then, run
+`python -m pytest` yourself before each push. The Docker build hasn't been checked since the supervisor page was added.
+
+**4. Put the demo online.** The plan is Oracle Cloud's Always Free ARM server (2 OCPU, 12 GB), for the demo only. Check the
 current free limits first. Before that, add a login, set `DEMO_DOMAIN` for HTTPS in the `Caddyfile`, and measure the delay
 on that server. **Nothing is deployed yet, and Rizwan decides when.**
 
-**Later: a Claude engine.** `ClaudeEngine` in `voice/engines.py` is where it goes, behind the redactor. It costs money per
+**5. Later: a Claude engine.** `ClaudeEngine` in `voice/engines.py` is where it goes, behind the redactor. It costs money per
 call, so it needs approval. Fix the redactor's gaps first.
 
 ## 8. Integration (owner: Kashaf)

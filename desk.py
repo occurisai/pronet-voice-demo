@@ -1,0 +1,205 @@
+"""The supervisor page: live calls with one-click takeover, scored calls, analytics and savings.
+
+shortcut: it has no login, so keep the server on this computer until there is one.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import threading
+from collections.abc import Callable
+from datetime import datetime, timedelta, timezone
+from functools import cache
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from voice.insights import Costs, analytics, savings, summary
+from voice.orchestrator import Call, Event, Orchestrator, Step
+from voice.quality import checks
+from voice.replies import REPLIES
+
+PAGE = Path(__file__).with_name("static") / "supervisor.html"
+PAST = Path(__file__).with_name("bank") / "past_calls.jsonl"  # made up, see evals/make_calls.py
+QUIET = timedelta(minutes=10)  # a call with no news for this long has been left
+
+
+class Message(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+
+
+@cache
+def past_calls() -> list[dict]:
+    if not PAST.exists():
+        return []
+    calls = [json.loads(line) for line in PAST.read_text(encoding="utf8").splitlines()]
+    rows = [{"id": c["id"], "made_up": True, "trace": c["trace"], **summary(c["trace"])} for c in calls]
+    return sorted(rows, key=lambda r: r["started"], reverse=True)
+
+
+def describe(e: dict) -> tuple[str, str] | None:
+    """(who, what they said or did). Amounts and names show as dots, because only the sentence is in the trace."""
+    match e["event"]:
+        case "reply":
+            sentence = REPLIES[e["template"]]
+            return "agent", re.sub(r"\{\w+\}", "•••", sentence.get("en") or sentence["roman"])  # the greeting has no English
+        case "understood":
+            return "caller", e["sent_to_engine"] or "(nothing heard)"
+        case "confirmation":
+            return "caller", {"yes": "Yes", "no": "No"}.get(e["answer"], "(unclear yes or no)")
+        case "told_person":
+            return "caller", e["text"] or "(nothing heard)"
+        case "person_said":
+            return "person", e["text"]
+        case "pin_check":
+            return "note", {"verified": "PIN correct", "wrong": f"Wrong PIN, {e.get('tries_left')} tries left",
+                            "locked": "Locked after three wrong PINs"}.get(e["result"], "PIN not 4 digits")
+        case "distress":
+            return "alert", "The caller sounds upset"
+        case "bank" if e.get("result") in ("unavailable", "failed"):
+            return "alert", "The bank system didn't answer"
+        case "taken_over":
+            return "note", "A supervisor took the call"
+        case "handed_back":
+            return "note", "The agent has the call again"
+        case "call_ended":
+            return "note", f"Call ended: {e['outcome'].replace('_', ' ')}"
+    return None
+
+
+def attention(call: Call) -> list[str]:
+    """Why a supervisor should look at this call."""
+    why = ["Upset"] if call.distressed else []
+    why += ["Not understood"] if call.unclear >= 2 else []
+    if any(e["event"] == "pin_check" and e["result"] == "wrong" for e in call.trace) and call.step is Step.pin:
+        why.append("Wrong PIN")
+    return why
+
+
+def card(call: Call) -> dict:
+    trace = list(call.trace)
+    lines = [{"at": e["at"], "who": said[0], "text": said[1]} for e in trace if (said := describe(e))]
+    return {"call_id": call.call_id, "caller": trace[0]["caller"], "started": trace[0]["at"], "step": call.step.value,
+            "language": call.language, "attention": attention(call), "lines": lines}
+
+
+def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: threading.Lock,
+             find: Callable[[str], Call], show: Callable[[Call, Event], dict]) -> None:
+    on = agent.features
+
+    def all_calls() -> list[Call]:
+        with lock:
+            return list(calls.values())
+
+    async def follow(socket: WebSocket, news: Callable[[], object]) -> bool:
+        """Send `news()` whenever it changes, until the page closes. False if the page wasn't let in.
+
+        shortcut: it looks 4 times a second, use a message queue for more than a few dozen calls at once."""
+        # A page from another site could otherwise open this, because browsers allow that for WebSockets.
+        if urlsplit(socket.headers.get("origin", "")).netloc != socket.headers.get("host"):
+            await socket.close(1008)
+            return False
+        await socket.accept()
+        sent = None
+        listening = asyncio.create_task(socket.receive_text())
+        try:
+            while not listening.done():
+                if (now := news()) and now != sent:
+                    await socket.send_json(now)
+                    sent = now
+                await asyncio.wait({listening}, timeout=0.25)
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+        finally:
+            listening.cancel()
+            await asyncio.gather(listening, return_exceptions=True)
+        return True
+
+    @app.websocket("/calls/{call_id}/live")
+    async def caller_line(socket: WebSocket, call_id: str):
+        """What a supervisor says reaches the caller's page here. Closing it hangs up."""
+        call = calls.get(call_id)
+        if call is None:
+            await socket.close(1008)
+            return
+        told = 0
+
+        def new_lines() -> dict | None:
+            nonlocal told
+            lines = call.outbox[told:]
+            told += len(lines)
+            return {"upto": told, "lines": lines} if lines else None
+        if await follow(socket, new_lines):
+            await run_in_threadpool(agent.hang_up, call)
+
+    if on.takeover:
+        def live() -> dict:
+            since = (datetime.now(timezone.utc) - QUIET).isoformat()
+            return {"calls": [card(c) for c in all_calls() if c.step is not Step.ended and c.trace[-1]["at"] > since]}
+
+        @app.websocket("/supervisor/live")
+        async def live_calls(socket: WebSocket):
+            await follow(socket, live)
+
+        def tell(call: Call, event: Event) -> dict:
+            call.outbox.append(show(call, event))
+            return {"step": call.step.value}
+
+        @app.post("/calls/{call_id}/takeover")
+        def takeover(call_id: str):
+            call = find(call_id)
+            return tell(call, agent.take_over(call))
+
+        @app.post("/calls/{call_id}/say")
+        def say(call_id: str, body: Message):
+            call = find(call_id)
+            return tell(call, agent.person_says(call, body.text))
+
+        @app.post("/calls/{call_id}/handback")
+        def handback(call_id: str):
+            call = find(call_id)
+            return tell(call, agent.hand_back(call))
+
+    def finished() -> list[dict]:
+        own = [{"id": c.call_id, "made_up": False, "trace": t, **summary(t)}
+               for c in all_calls() if c.step is Step.ended and (t := list(c.trace))]
+        return own[::-1] + past_calls()
+
+    @app.get("/supervisor", include_in_schema=False)
+    def page():
+        return FileResponse(PAGE)
+
+    @app.get("/desk")
+    def what_is_on():
+        return {"takeover": on.takeover, "quality": on.quality, "analytics": on.analytics, "savings": on.savings,
+                "ready": on.ready, "costs": Costs()}
+
+    if on.quality:
+        @app.get("/desk/calls")
+        def scored(problems: bool = False, limit: int = 60):
+            rows = [r for r in finished() if r["failed"] or not problems]
+            return {"total": len(rows), "calls": [{k: v for k, v in r.items() if k != "trace"} for r in rows[:max(0, limit)]]}
+
+        @app.get("/desk/calls/{call_id}")
+        def one(call_id: str):
+            row = next((r for r in finished() if r["id"] == call_id), None)
+            if row is None:
+                raise HTTPException(404, "no such call")
+            return {"checks": [{"name": c.name, "rule": c.rule, "passed": c.passed} for c in checks(row["trace"])],
+                    "lines": [{"at": e["at"], "who": said[0], "text": said[1]} for e in row["trace"] if (said := describe(e))]}
+
+    if on.analytics:
+        @app.get("/desk/analytics")
+        def numbers():
+            rows = finished()
+            return {"made_up": sum(r["made_up"] for r in rows), "real": sum(not r["made_up"] for r in rows), **analytics(rows)}
+
+    if on.savings:
+        @app.post("/desk/savings")
+        def money(costs: Costs):
+            return savings(costs)

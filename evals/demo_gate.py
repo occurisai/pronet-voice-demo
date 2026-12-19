@@ -120,6 +120,27 @@ def step_three() -> None:
     caller.expect("نمائندے", "ended")
 
 
+def supervisor() -> None:
+    web = fresh()
+    if not web.get("/desk").json()["takeover"]:
+        return  # switched off, so it isn't shown
+    caller = Caller(web, AYESHA)
+    caller.say("mera balance batao")
+    caller.press("4821")
+    assert web.post(f"{caller.url}/takeover").json()["step"] == "person"
+    caller.say("block my card")
+    assert caller.answer["segments"] == [] and caller.answer["step"] == "person", "the agent spoke over the supervisor"
+    web.post(f"{caller.url}/say", json={"text": "I can help with that."})
+    web.post(f"{caller.url}/handback")
+    caller.say("block my card")
+    caller.expect("9013", "confirm_block")
+    caller.say("yes")
+    caller.expect("is blocked", "anything_else")
+    caller.say("no, goodbye")
+    newest = web.get("/desk/calls?limit=1").json()["calls"][0]
+    assert newest["compliant"] and not newest["made_up"], f"the call broke a rule: {newest['failed']}"
+
+
 def things_go_wrong() -> None:
     web = fresh()
     caller = Caller(web, AYESHA)
@@ -159,7 +180,7 @@ def spoken_call() -> None:
 
 def main() -> int:
     failed = 0
-    for check in (every_customer, long_call, step_three, things_go_wrong, spoken_call):
+    for check in (every_customer, long_call, step_three, supervisor, things_go_wrong, spoken_call):
         try:
             check()
             print(f"PASS  {check.__name__.replace('_', ' ')}", flush=True)

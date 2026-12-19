@@ -191,6 +191,13 @@ class Barrier:
     def __init__(self, redactor: Redactor, engine: IntentEngine, several: bool = True):
         self._redactor, self._engine, self._several = redactor, engine, several
 
+    def mask(self, text: str) -> str:
+        """For screens and logs."""
+        try:
+            return self._redactor.redact(text)
+        except Exception:  # noqa: BLE001 - never show what couldn't be cleaned
+            return "[hidden]"
+
     def understand_any(self, readings: list[str]) -> Understanding:
         """Take the most likely transcript that makes sense. Each one is redacted first, like typed text."""
         understood = [self.understand(text) for text in readings or [""]]
@@ -229,10 +236,7 @@ class Barrier:
 
     def safe_to_show(self, text: str) -> str:
         """What to put on the screen: the caller's own words, or the cleaned ones if they held a number or a name."""
-        try:
-            clean = self._redactor.redact(text)
-        except Exception:  # noqa: BLE001 - fail closed
-            return "[hidden]"
+        clean = self.mask(text)
         return clean if "[" in clean else text
 
     def _understand(self, text: str) -> Understanding:

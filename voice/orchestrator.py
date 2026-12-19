@@ -16,6 +16,7 @@ import logging
 import threading
 import uuid
 from collections.abc import Callable, Generator, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -41,6 +42,7 @@ class Step(str, Enum):
     pin = "pin"
     confirm_block = "confirm_block"
     anything_else = "anything_else"
+    person = "person"  # a supervisor took the call, and the agent stays quiet
     ended = "ended"
 
 
@@ -64,7 +66,7 @@ class CallBusy(Exception):
 
 @dataclass(frozen=True)
 class Event:
-    kind: str  # "filler" or "reply"
+    kind: str  # "filler", "reply" or "person" (typed by a supervisor)
     segments: list[Segment]
 
 
@@ -94,6 +96,7 @@ class Call:
     slow: bool = False
     elderly: bool = False
     last: list[Segment] = field(default_factory=list, repr=False)  # to say again when asked
+    outbox: list[dict] = field(default_factory=list, repr=False)  # what a supervisor said, for the caller's page
     trace: list[dict] = field(default_factory=list, repr=False)
     said: list[str] = field(default_factory=list, repr=False)  # cleaned sentences, for a person who takes over
     references: list[str] = field(default_factory=list)
@@ -141,16 +144,52 @@ class Orchestrator:
     def safe_to_show(self, text: str) -> str:
         return self._barrier.safe_to_show(text)
 
-    def hang_up(self, call: Call) -> bool:
-        """The caller put the phone down, so their access ends now. False if a turn is still being answered."""
-        if not call.lock.acquire(blocking=False):
-            return False
+    # ---- a supervisor on the line
+
+    def take_over(self, call: Call) -> Event:
+        """The agent stops and a person talks to the caller. Returns what the caller hears."""
+        with self._quiet(call):
+            if call.step is Step.person:
+                raise CallBusy
+            call.step, call.offer, call.queue = Step.person, None, []
+            call.log("taken_over")
+            return Event("reply", self._reply(call, "person_joined"))
+
+    def person_says(self, call: Call, text: str) -> Event:
+        with self._quiet(call):
+            if call.step is not Step.person:
+                raise CallBusy
+            call.log("person_said", text=self._barrier.mask(text))
+            language = "ur" if language_of(text) == "ur" else "en"
+            return Event("person", [Segment(language, text, roman=text if language == "ur" else "")])
+
+    def hand_back(self, call: Call) -> Event:
+        with self._quiet(call):
+            if call.step is not Step.person:
+                raise CallBusy
+            call.step = Step.anything_else if call.grant else Step.request
+            call.intent, call.unclear, call.silent, call.distressed = None, 0, 0, False
+            call.log("handed_back")
+            return Event("reply", self._reply(call, "agent_back"))
+
+    def hang_up(self, call: Call) -> None:
         try:
-            if call.step is not Step.ended:
-                self._close(call, "caller_hung_up")
+            with self._quiet(call):
+                self._close(call, "hung_up")
+        except (CallEnded, CallBusy):
+            pass
+
+    @contextmanager
+    def _quiet(self, call: Call) -> Iterator[None]:
+        """Wait for the agent to finish its turn, so two of them never change a call at once."""
+        if not call.lock.acquire(timeout=10):
+            raise CallBusy
+        try:
+            if call.step is Step.ended:
+                raise CallEnded
+            yield
         finally:
             call.lock.release()
-        return True
 
     def keypad(self, call: Call, digits: str) -> Iterator[Event]:
         return self._guarded(call, self._keypad, digits)
@@ -158,6 +197,9 @@ class Orchestrator:
     # ---- steps
 
     def _turn(self, call: Call, readings: list[str]) -> Steps:
+        if call.step is Step.person:
+            call.log("told_person", text=self._barrier.mask(readings[0]))
+            return []
         if call.step is Step.pin:
             # Anything said here may be a PIN, so it goes nowhere.
             call.log("speech_ignored", reason="waiting_for_keypad_pin")
@@ -234,6 +276,9 @@ class Orchestrator:
             call.language = language
 
     def _keypad(self, call: Call, digits: str) -> Steps:
+        if call.step is Step.person:
+            call.log("keypad_ignored")
+            return []
         if call.step is Step.menu:
             call.log("menu", choice="person" if digits == PERSON_KEY else MENU.get(digits, "invalid"))
             if digits == PERSON_KEY:
@@ -298,10 +343,12 @@ class Orchestrator:
                 answer = self._reply(call, "no_transactions")
         elif intent == "ticket_status":
             call.background = self._bank.get_background(token, account)  # this call may have added one
+            call.log("bank", operation="list_tickets", result="ok", count=len(call.background.tickets))
             call.noted = True
             answer = [part for t in call.background.tickets for part in self._ticket(call, t)]
             answer = answer or self._reply(call, "no_tickets")
         elif waiting := self._waiting_for_card(token, account):
+            call.log("bank", operation="list_tickets", result="ok")
             answer = self._reply(call, "already_requested", reference=code(waiting))
         else:
             reference = self._bank.create_ticket(token, account, "replacement card")

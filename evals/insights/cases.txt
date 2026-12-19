@@ -1,0 +1,25 @@
+# savings: calls a month, share done alone, person minutes, Rs a minute, agent minutes, Rs a minute, fixed Rs | saved a month, break-even share
+# Worked out by hand. Nothing here is a real price.
+savings | 1000, 0.5, 4, 10, 2, 1, 0 | 18000, 0.05
+savings | 1000, 0, 4, 10, 2, 1, 0 | -2000, 0.05
+savings | 1000, 1, 4, 10, 2, 1, 0 | 38000, 0.05
+savings | 100000, 0.4, 4, 25, 2, 5, 1000000 | 2000000, 0.2
+savings | 100000, 0.2, 4, 25, 2, 5, 1000000 | 0, 0.2
+savings | 0, 0.5, 4, 25, 2, 5, 1000 | -1000, none
+savings | 2000, 0.25, 5, 20, 1, 4, 10000 | 32000, 0.09
+savings | 500, 0.6, 3, 30, 2, 5, 5000 | 17000, 0.222
+savings | 10000, 0.3, 0, 25, 2, 5, 0 | -100000, none
+savings | 50000, 0.1, 6, 15, 3, 10, 500000 | -1550000, 0.444
+# calls: each call step by step, calls separated by ; | what the numbers must be
+calls | u:balance ok bal end:completed; u:balance ok bal end:completed | calls=2 alone=2 alone_share=1.0 requests.balance=2
+calls | u:balance ok bal end:completed; distress r:handoff_care end:handoff | calls=2 alone=1 alone_share=0.5 why_a_person.Upset_caller=1
+calls | u:balance ok bal r:balance; u:balance ok bal end:completed | calls=1 alone=1
+calls | u:card_block ok r:confirm_block yes block end:completed; u:unknown r:handoff end:handoff; bad bad locked end:locked; r:greeting end:hung_up | calls=4 alone=1 alone_share=0.25 outcomes.locked=1 outcomes.hung_up=1 why_a_person.Not_understood=1
+calls | u:balance bal end:completed; u:balance ok bal end:completed | compliant_share=0.5 calls=2
+calls | u:unknown r:goodbye end:completed | calls=1 alone=0 alone_share=0.0
+calls | several:balance,transactions ok bal tx end:completed | requests.balance=1 requests.transactions=1
+calls | u:balance ok bal taken r:person_joined end:hung_up | alone=0 why_a_person.Supervisor_took_over=1
+calls | u:balance ok down r:bank_down end:handoff; wish:person r:handoff_person end:handoff | why_a_person.Bank_system_down=1 why_a_person.Asked_for_a_person=1 alone=0
+calls | u:balance ok bal u:balance bal end:completed | requests.balance=1 service=75
+calls | u:balance ok bal end:completed; u:balance ok bal end:completed; u:unknown r:handoff end:handoff | alone_share=0.667 calls=3
+calls | u:balance ok bal r:balance taken r:person_joined back r:agent_back end:completed | alone=0 calls=1

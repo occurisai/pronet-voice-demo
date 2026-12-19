@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bank.mock import MockBank
+from desk import add_desk
 from voice.azure import AzureVoice, load_env
 from voice.engines import Barrier, IntentEngine, make_engine
 from voice.care import Sound, measure
@@ -77,7 +78,7 @@ def view(call: Call, event: Event, voice: Voice | None = None) -> dict:
     out = {"type": event.kind, "call_id": call.call_id, "text": plain(event.segments),
            "text_roman": plain(event.segments, roman=True), "segments": [asdict(s) for s in event.segments],
            "language": call.language, "step": call.step.value, "ended": call.step is Step.ended}
-    if voice:
+    if voice and event.segments:
         out["audio"] = say_aloud(call, event.segments, voice.tts)
     return out
 
@@ -235,17 +236,11 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
         call = find(call_id)
         return stream(call, agent.keypad(call, body.digits), voice_if(body.speak), done=save_trace)
 
-    @app.post("/calls/{call_id}/end", status_code=204)
-    def end(call_id: str):
-        call = find(call_id)
-        if not agent.hang_up(call):
-            calls.pop(call_id, None)  # the running turn finishes, but nobody can reach the call again
-        save_trace(call)
-
     @app.get("/calls/{call_id}/trace")
     def trace(call_id: str):
         return find(call_id).trace
 
+    add_desk(app, agent, calls, calls_lock, find, lambda call, event: view(call, event, voice))
     return app
 
 

@@ -74,15 +74,6 @@ def test_a_finished_call_has_no_summary(agent):
     assert not [e for e in call.trace if e["event"] == "handoff_summary"]
 
 
-def test_hanging_up_ends_access(bank):
-    client = TestClient(create_app(bank=bank))
-    call = client.post("/calls", json={"caller_number": AYESHA}).json()["call_id"]
-    client.post(f"/calls/{call}/turns", json={"text": "balance"})
-    client.post(f"/calls/{call}/keypad", json={"digits": AYESHA_PIN})
-    assert client.post(f"/calls/{call}/end").status_code == 204
-    assert client.post(f"/calls/{call}/turns", json={"text": "balance"}).status_code == 409
-
-
 def test_a_pin_said_aloud_is_not_shown(agent):
     assert "4821" not in agent.safe_to_show("mera pin 4821 hai")
     assert agent.safe_to_show("Mera balance batayein") == "Mera balance batayein"
