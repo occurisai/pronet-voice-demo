@@ -1,16 +1,21 @@
-"""A cloned voice on this machine's graphics card. Recordings and text never leave the PC.
+"""A cloned voice, made on this machine. Recordings and text never leave the PC.
 
     python voice_server/server.py      # then record at http://localhost:8030
 
 It needs its own environment, because it uses another version of torch than the demo:
-    pip install torch==2.8.0+cu128 torchaudio==2.8.0+cu128 --extra-index-url https://download.pytorch.org/whl/cu128
+    pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
     pip install omnivoice soundfile fastapi uvicorn
 
-OmniVoice's weights are licensed CC-BY-NC: fine for this demo, not for a paid product.
+A processor takes several seconds for a sentence, so every sentence is kept on disk once it is made. Run
+`python -m evals.prepare_voice` before a demo to make them all. That store holds made-up customers only: switch it off
+(KEEP_AUDIO=no) before any real one. With a graphics card build of torch it is fast enough without it.
+
+OmniVoice's weights are licensed CC-BY-NC, so this is for testing. A paid product needs another voice model.
 Only clone a voice whose owner agreed to it.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import re
@@ -31,6 +36,8 @@ HERE = Path(__file__).parent
 VOICES = Path(os.getenv("VOICES_DIR") or HERE / "voices")  # ignored by git
 MODEL, REVISION = "k2-fsa/OmniVoice", "3fc979d1cd72492cd679c5ac2611e0d7ac047ba1"
 RATE = 24000
+KEEP = os.getenv("KEEP_AUDIO", "yes") == "yes"
+PAUSE = np.zeros(int(RATE * 0.22), dtype=np.float32)  # between sentences
 STEPS = int(os.getenv("VOICE_STEPS", "16"))  # 32 sounds a little better and takes twice as long
 # Read this aloud in a natural, friendly tone. It mixes both languages because the agent does.
 SCRIPT = ("السلام علیکم، میں آپ کی کیا مدد کر سکتی ہوں؟ آپ کا بیلنس two lakh fifty thousand rupees ہے۔",
@@ -46,10 +53,12 @@ class Say(BaseModel):
 class Cloner:
     def __init__(self) -> None:
         from huggingface_hub import snapshot_download
-        folder = snapshot_download(MODEL, revision=REVISION, cache_dir=os.getenv("OMNI_MODELS_DIR"))
-        self._model = OmniVoice.from_pretrained(folder, device_map="cuda:0", dtype=torch.float16)
-        self._lock = threading.Lock()  # one sentence at a time on the card
-        self._prompt = None
+        folder = os.getenv("OMNIVOICE_DIR") or snapshot_download(MODEL, revision=REVISION)
+        card = torch.cuda.is_available()
+        self._model = OmniVoice.from_pretrained(folder, device_map="cuda:0" if card else "cpu",
+                                                dtype=torch.float16 if card else torch.float32)
+        self._lock = threading.Lock()  # one sentence at a time
+        self._prompt, self._who = None, ""
         self.load()
 
     @property
@@ -61,18 +70,36 @@ class Cloner:
             with self._lock:
                 self._prompt = self._model.create_voice_clone_prompt(
                     ref_audio=str(VOICES / "agent.wav"), ref_text=(VOICES / "agent.txt").read_text(encoding="utf8"))
+                self._who = hashlib.sha256((VOICES / "agent.wav").read_bytes()).hexdigest()
 
     def say(self, text: str, language: str, slow: bool) -> np.ndarray:
+        """Sentence by sentence, so the fixed ones are ready and only a new amount has to be made."""
+        parts = []
+        for sentence in re.findall(r"[^.?!۔؟]+(?:[.?!۔؟]+(?=\s|$)|[.?!۔؟])*", text):
+            if sentence.strip():
+                parts += [self._sentence(sentence.strip(), language, slow), PAUSE]
+        return np.concatenate(parts[:-1]) if parts else PAUSE
+
+    def _sentence(self, text: str, language: str, slow: bool) -> np.ndarray:
+        key = hashlib.sha256("\n".join((self._who, str(STEPS), language, str(slow), text)).encode()).hexdigest()
+        kept = VOICES / "kept" / f"{key}.wav"
+        if kept.exists():
+            return sf.read(kept, dtype="float32")[0]
         with self._lock:
             torch.manual_seed(0)  # the same sentence always sounds the same
-            return self._model.generate(text=text, language=language, voice_clone_prompt=self._prompt, num_step=STEPS,
-                                        speed=0.82 if slow else 1.0)[0]
+            audio = np.asarray(self._model.generate(text=text, language=language, voice_clone_prompt=self._prompt,
+                                                    num_step=STEPS, speed=0.82 if slow else 1.0)[0], dtype=np.float32)
+        loudest = float(np.abs(audio).max(initial=0))
+        audio = audio * (0.85 / loudest) if loudest else audio
+        if KEEP:
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            sf.write(kept, audio, RATE, subtype="PCM_16")
+        return audio
 
 
 def wav(samples: np.ndarray) -> bytes:
     out = io.BytesIO()
-    loudest = float(np.abs(samples).max(initial=0))
-    sf.write(out, samples * (0.85 / loudest) if loudest else samples, RATE, format="WAV", subtype="PCM_16")
+    sf.write(out, samples, RATE, format="WAV", subtype="PCM_16")
     return out.getvalue()
 
 

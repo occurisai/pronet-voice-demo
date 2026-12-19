@@ -19,11 +19,17 @@ from .speech import TextToSpeech
 REST = 30  # seconds without the service after a failure, so a caller doesn't wait for it on every reply
 
 
-def ask_service(text: str, language: str, slow: bool) -> bytes:
+def spoken(segments: list[Segment], slow: bool) -> tuple[str, str, bool]:
+    """The whole reply as one request, so it sounds like one person. An English line by itself is English."""
+    segments = join(segments)
+    return " ".join(s.spoken for s in segments), "ur" if any(s.lang == "ur" for s in segments) else "en", slow
+
+
+def ask_service(text: str, language: str, slow: bool, timeout: float = 12) -> bytes:
     port = int(os.getenv("CLONED_VOICE_PORT") or 8030)
     request = urllib.request.Request(f"http://127.0.0.1:{port}/speak", headers={"Content-Type": "application/json"},
                                      data=json.dumps({"text": text, "language": language, "slow": slow}).encode())
-    with urllib.request.urlopen(request, timeout=12) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read()
 
 
@@ -34,16 +40,15 @@ class ClonedVoice:
         self._rest_until, self._lock = 0.0, threading.Lock()
 
     def warm_up(self, replies: list[list[Segment]]) -> int:
-        """Prepare whole fixed replies, so they play at once."""
+        """Load whole fixed replies, so they play at once. `python -m evals.prepare_voice` makes them beforehand."""
         for segments in replies:
-            if holds_no_customer_data(join(segments)):
-                self.speak(segments)
+            if holds_no_customer_data(join(segments)) and self.speak(segments)[1]["voice"] != "cloned":
+                break  # not running, or the lines weren't made beforehand
         return len(self._kept)
 
     def speak(self, segments: list[Segment], slow: bool = False) -> tuple[bytes, dict]:
         segments = join(segments)
-        # One request for the whole reply, so it sounds like one person. An English line by itself is English.
-        what = " ".join(s.spoken for s in segments), "ur" if any(s.lang == "ur" for s in segments) else "en", slow
+        what = spoken(segments, slow)
         if what in self._kept:
             return self._kept[what], {"voice": "cloned"}
         problem = "resting" if time.monotonic() < self._rest_until else ""
@@ -59,8 +64,8 @@ class ClonedVoice:
         if problem:
             if problem != "resting":
                 self._rest_until = time.monotonic() + REST
-            spoken, details = self._backup.speak(segments, slow)
-            return spoken, {**details, "fallback": ", ".join(filter(None, [f"cloned_{problem}", details.get("fallback")]))}
+            audio, details = self._backup.speak(segments, slow)
+            return audio, {**details, "fallback": ", ".join(filter(None, [f"cloned_{problem}", details.get("fallback")]))}
         if holds_no_customer_data(segments):
             with self._lock:
                 self._kept[what] = audio
