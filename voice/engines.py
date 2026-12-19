@@ -64,6 +64,10 @@ _WENT = _re("where|went|go|kahan|kidhar|nikal[aei]y?|nikl[aei]y?|nikal ga*|kis n
 _ELSEWHERE = _re("loan|transfer|send|pay|bill|cheque|chequebook|rate|interest|fees?|insurance|deposit|limit|dollars?",
                  "qar[zs]*|bhej*|jama|muna[fa]*", "قرض*|بھیج*|جمع|بل|چیک بک|منافع*|لون")
 
+# Questions about how something works, where "balance" or "statement" alone doesn't mean "read me mine".
+_ABOUT = _re("minimum|fees?|charges|limit|app|website|online|visa|embassy|mobile|low|spend|how do i|how to",
+             "kam se kam|zaroori|kaise|mohar", "کم از کم|چارجز|فیس|لمٹ|ایپ|موبائل|ویزا|کیسے")
+
 _ROMAN = _re("mer[aei]|mujh*|mujhay|apn[aei]|bata*|bta*|btae?n|kar|kr|kar[oen]*|kard[oe]n?|krdo|krd[oe]|karwa*|dein?|dijiye|dain"
              "|hain?|hay|tha|thi|ky[aou]n?|kitn*|ka|ki|ke|ko|ne|se|mein|nahin?|haan|chahi*|gay[aei]|gai|gya|dikha*|pichl*"
              "|aakhri|akhri|paise|paisay|raqam|kho|gum|chori|len|zara|janab|bhai|foran|jaldi|aap|hua|hue|kaun|kab|kahan")
@@ -103,6 +107,8 @@ class RulesEngine:
                 return {"intent": "balance", "language": language, "confidence": 0.65}
         if not found:
             return {"intent": "unknown", "language": language, "confidence": 0.0}
+        if found[0] != "card_block" and _ABOUT.search(text):
+            return {"intent": found[0], "language": language, "confidence": 0.65}
         return {"intent": found[0], "language": language, "confidence": 1.0 if len(found) == 1 else 0.7}
 
 
