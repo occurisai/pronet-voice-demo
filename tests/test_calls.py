@@ -4,15 +4,25 @@ import pytest
 from fastapi.testclient import TestClient
 
 from server import create_app
-from voice.orchestrator import CallEnded, Step
+from voice.orchestrator import CallBusy, CallEnded, Step
+from voice.replies import plain
 
 from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN
+
+BALANCE = "one lakh eighty-four thousand two hundred fifty rupees"
+
+
+def reply(events):
+    """The text of the last event, which must be the only reply."""
+    events = list(events)
+    assert [e.kind for e in events] in (["reply"], ["filler", "reply"])
+    return plain(events[-1].segments)
 
 
 def verified(agent, request, number=AYESHA, pin=AYESHA_PIN):
     call, _ = agent.start(number)
-    agent.turn(call, request)
-    return call, agent.keypad(call, pin)
+    reply(agent.turn(call, request))
+    return call, reply(agent.keypad(call, pin))
 
 
 def events(call, name):
@@ -23,181 +33,329 @@ def card_status(bank, number=AYESHA):
     return bank._by_phone[number]["card_status"]
 
 
+# ---- the basic flow
+
 def test_full_balance_call(agent):
     call, greeting = agent.start(AYESHA)
-    assert "welcome" in greeting
-    assert "keypad" in agent.turn(call, "what is my balance")
-    reply = agent.keypad(call, AYESHA_PIN)
-    assert "PKR 184,250" in reply and "Anything else?" in reply
-    assert "10,035" in agent.turn(call, "recent transactions")  # no second PIN in the same call
-    assert "Goodbye" in agent.turn(call, "no thanks")
+    assert "Demo Bank" in plain(greeting)
+    assert "keypad" in reply(agent.turn(call, "what is my balance"))
+    assert BALANCE in reply(agent.keypad(call, AYESHA_PIN))
+    assert "one thousand thirty-five rupees out" in reply(agent.turn(call, "recent transactions"))  # no second PIN
+    assert "Goodbye" in reply(agent.turn(call, "no thanks"))
     assert events(call, "call_ended")[0]["outcome"] == "completed"
     with pytest.raises(CallEnded):
-        agent.turn(call, "balance")
-
-
-@pytest.mark.parametrize("text", ["mera balance bata dein", "میرا بیلنس بتا دیں"])
-def test_urdu_callers_hear_urdu(agent, text):
-    _, reply = verified(agent, text)
-    assert "آپ کا بیلنس 184,250 روپے ہے" in reply
-
-
-def test_one_english_word_does_not_switch_an_urdu_call(agent):
-    call, _ = verified(agent, "mera balance bata dein")
-    assert "آپ کا بیلنس" in agent.turn(call, "balance")
-    assert "Your balance" in agent.turn(call, "what is my balance")
-
-
-def test_urdu_transactions(agent):
-    _, reply = verified(agent, "میری ٹرانزیکشنز دکھائیں")
-    assert "17 دسمبر، موبائل لوڈ، 1,035 روپے خرچ" in reply
+        reply(agent.turn(call, "balance"))
 
 
 def test_three_wrong_pins_lock_and_alert(agent):
     call, _ = agent.start(AYESHA)
-    agent.turn(call, "balance")
-    assert "Tries left: 2" in agent.keypad(call, "0000")
-    assert "Tries left: 1" in agent.keypad(call, "0000")
-    assert "locked" in agent.keypad(call, "0000")
+    reply(agent.turn(call, "balance"))
+    assert "Tries left: two" in reply(agent.keypad(call, "0000"))
+    assert "Tries left: one" in reply(agent.keypad(call, "0000"))
+    assert "locked" in reply(agent.keypad(call, "0000"))
     assert call.step is Step.ended and events(call, "alert")[0]["kind"] == "pin_lockout"
-    _, reply = verified(agent, "balance")  # a new call with the right PIN is still locked
-    assert "locked" in reply and "184,250" not in reply
+    _, answer = verified(agent, "balance")  # a new call with the right PIN is still locked
+    assert "locked" in answer and BALANCE not in answer
 
 
 def test_hanging_up_does_not_give_more_tries(agent):
     for _ in range(2):
         verified(agent, "balance", pin="0000")
-    _, reply = verified(agent, "balance", pin="0000")
-    assert "locked" in reply
+    assert "locked" in verified(agent, "balance", pin="0000")[1]
 
 
 def test_malformed_keypad_entry_is_not_a_try(agent):
     call, _ = agent.start(AYESHA)
-    agent.turn(call, "balance")
+    reply(agent.turn(call, "balance"))
     for entry in ("", "12", "48211", "abcd", "۴۸۲۱"):
-        assert "4-digit" in agent.keypad(call, entry)
-    assert "184,250" in agent.keypad(call, AYESHA_PIN)
+        assert "four-digit" in reply(agent.keypad(call, entry))
+    assert BALANCE in reply(agent.keypad(call, AYESHA_PIN))
 
 
 def test_speech_at_the_pin_step_goes_nowhere(agent, monkeypatch):
     call, _ = agent.start(AYESHA)
-    agent.turn(call, "balance")
+    reply(agent.turn(call, "balance"))
     monkeypatch.setattr(agent._barrier, "understand", lambda text: pytest.fail("engine was asked"))
-    assert "keypad" in agent.turn(call, "bara chauntees")
+    assert "keypad" in reply(agent.turn(call, "bara chauntees"))
     assert "chauntees" not in json.dumps(call.trace)
 
 
-def test_unclear_twice_hands_off(agent):
+# ---- language
+
+@pytest.mark.parametrize("text", ["mera balance bata dein", "میرا بیلنس بتا دیں"])
+def test_urdu_callers_hear_urdu_with_english_amounts(agent, text):
     call, _ = agent.start(AYESHA)
-    assert "didn't understand" in agent.turn(call, "what is the weather")
-    assert "agent" in agent.turn(call, "tell me a joke")
+    reply(agent.turn(call, text))
+    segments = list(agent.keypad(call, AYESHA_PIN))[-1].segments
+    assert [s.lang for s in segments] == ["ur", "en", "ur"]
+    assert segments[0].text == "آپ کا بیلنس" and segments[1].text == BALANCE
+
+
+def test_language_can_switch_mid_call(agent):
+    call, _ = verified(agent, "what is my balance")
+    assert "آپ کی حالیہ ٹرانزیکشنز" in reply(agent.turn(call, "meri transactions batao"))
+    assert "آپ کا بیلنس" in reply(agent.turn(call, "balance"))  # one English word doesn't switch back
+    assert "Your balance" in reply(agent.turn(call, "what is my balance"))
+
+
+# ---- filler
+
+def test_filler_comes_before_the_bank_is_asked(agent, bank, monkeypatch):
+    asked = []
+    for name in ("verify_pin", "get_balance", "list_transactions", "block_card", "create_ticket"):
+        real = getattr(bank, name)
+        monkeypatch.setattr(bank, name, lambda *a, _n=name, _r=real: asked.append(_n) or _r(*a))
+    call, _ = agent.start(AYESHA)
+    assert [e.kind for e in agent.turn(call, "mera balance batao")] == ["reply"]  # no lookup, no filler
+    for step, value, expected in [
+        (agent.keypad, AYESHA_PIN, ["verify_pin", "get_balance"]),
+        (agent.turn, "transactions", ["list_transactions"]),
+        (agent.turn, "card block", []),
+        (agent.turn, "haan", ["block_card"]),
+        (agent.turn, "haan", ["create_ticket"]),
+    ]:
+        asked.clear()
+        turn = step(call, value)
+        first = next(turn)
+        assert asked == []
+        if expected:
+            assert first.kind == "filler" and "ایک لمحہ" in plain(first.segments)
+        assert [e.kind for e in turn] == (["reply"] if expected else [])
+        assert asked == expected
+
+
+# ---- not understood
+
+def test_ask_again_then_rephrase_with_keypad_then_handoff(agent):
+    call, _ = agent.start(AYESHA)
+    assert "say that again" in reply(agent.turn(call, "what is the weather"))
+    menu = reply(agent.turn(call, "tell me a joke"))
+    assert "press one for balance, two for recent transactions, three to block your card" in menu
+    assert "agent" in reply(agent.turn(call, "sing a song"))
     assert events(call, "call_ended")[0]["outcome"] == "handoff"
+
+
+def test_urdu_caller_is_asked_again_in_urdu(agent):
+    call, _ = agent.start(AYESHA)
+    assert "دوبارہ بتائیے" in reply(agent.turn(call, "mujhe kya karna hai"))
+    assert "دبائیں" in reply(agent.turn(call, "mujhe kya karna hai"))
+
+
+@pytest.mark.parametrize("digit, expected", [
+    ("1", BALANCE), ("2", "recent transactions"), ("3", "nine zero one three, yes or no")])
+def test_keypad_menu(agent, digit, expected):
+    call, _ = agent.start(AYESHA)
+    reply(agent.turn(call, "what is the weather"))
+    reply(agent.turn(call, "what is the weather"))
+    assert "PIN" in reply(agent.keypad(call, digit))
+    assert expected in reply(agent.keypad(call, AYESHA_PIN))
+
+
+def test_speech_still_works_at_the_menu_and_a_bad_key_hands_off(agent):
+    for action, value, expected in ((agent.turn, "balance", "PIN"), (agent.keypad, "9", "agent")):
+        call, _ = agent.start(AYESHA)
+        reply(agent.turn(call, "what is the weather"))
+        reply(agent.turn(call, "what is the weather"))
+        assert expected in reply(action(call, value))
+
+
+def test_keypad_is_not_a_menu_until_offered(agent):
+    call, _ = agent.start(AYESHA)
+    assert "don't need the keypad" in reply(agent.keypad(call, "1"))
 
 
 def test_understanding_resets_the_unclear_count(agent):
     call, _ = agent.start(AYESHA)
-    agent.turn(call, "what is the weather")
-    agent.turn(call, "balance")
-    agent.keypad(call, AYESHA_PIN)
-    assert "didn't understand" in agent.turn(call, "what is the weather")
+    reply(agent.turn(call, "what is the weather"))
+    reply(agent.turn(call, "balance"))
+    reply(agent.keypad(call, AYESHA_PIN))
+    assert "say that again" in reply(agent.turn(call, "what is the weather"))
 
+
+# ---- bank trouble
 
 @pytest.mark.parametrize("down_after_pin", [False, True])
 def test_bank_outage_gives_a_safe_message(agent, bank, down_after_pin):
     call, _ = agent.start(AYESHA)
-    agent.turn(call, "balance")
+    reply(agent.turn(call, "balance"))
     if down_after_pin:
-        agent.keypad(call, AYESHA_PIN)
+        reply(agent.keypad(call, AYESHA_PIN))
     bank.outage = True
-    reply = agent.turn(call, "balance") if down_after_pin else agent.keypad(call, AYESHA_PIN)
-    assert "can't reach the bank" in reply and "PKR" not in reply and call.step is Step.ended
+    answer = reply(agent.turn(call, "balance") if down_after_pin else agent.keypad(call, AYESHA_PIN))
+    assert "can't reach the bank" in answer and "rupee" not in answer and call.step is Step.ended
 
 
 def test_unexpected_error_hands_off(agent, bank, monkeypatch):
     monkeypatch.setattr(bank, "get_balance", lambda *a: 1 / 0)
-    call, reply = verified(agent, "balance")
-    assert "agent" in reply and events(call, "error")[0]["error"] == "ZeroDivisionError"
+    call, answer = verified(agent, "balance")
+    assert "agent" in answer and events(call, "error")[0]["error"] == "ZeroDivisionError"
 
+
+def test_expired_session_asks_for_the_pin_again(agent, bank):
+    bank.session_seconds = 0
+    call, answer = verified(agent, "balance")
+    assert "session has expired" in answer and "rupee" not in answer
+    bank.session_seconds = 300
+    assert BALANCE in reply(agent.keypad(call, AYESHA_PIN))
+
+
+# ---- card block
 
 def test_card_block_needs_an_explicit_yes(agent, bank):
-    call, reply = verified(agent, "block my card")
-    assert "yes or no" in reply and card_status(bank) == "active"
-    assert "yes or no" in agent.turn(call, "hmm, block card")
+    call, answer = verified(agent, "block my card")
+    assert "card ending nine zero one three, yes or no" in answer and card_status(bank) == "active"
+    assert "yes or no" in reply(agent.turn(call, "hmm, block card"))
     assert card_status(bank) == "active"
-    assert "9013 is blocked" in agent.turn(call, "yes")
+    assert "nine zero one three is blocked" in reply(agent.turn(call, "yes"))
+    assert card_status(bank) == "blocked"
+
+
+def test_confirmation_unclear_twice_hands_off_without_blocking(agent, bank):
+    call, _ = verified(agent, "block my card")
+    reply(agent.turn(call, "hmm"))
+    assert "agent" in reply(agent.turn(call, "hmm")) and card_status(bank) == "active"
+
+
+@pytest.mark.parametrize("answer", ["haan", "ji", "جی ہاں", "yes"])
+def test_card_block_confirmed(agent, bank, answer):
+    call, question = verified(agent, "mera card block kar do")
+    assert "nine zero one three" in question and "ہاں یا نہیں" in question
+    reply(agent.turn(call, answer))
     assert card_status(bank) == "blocked"
 
 
 @pytest.mark.parametrize("answer", ["no", "nahi", "haan nahi ruko", "نہیں"])
 def test_card_block_declined(agent, bank, answer):
     call, _ = verified(agent, "block my card")
-    agent.turn(call, answer)
+    assert "not blocked" in reply(agent.turn(call, answer))
     assert card_status(bank) == "active" and call.step is Step.anything_else
 
 
 def test_card_block_twice_in_a_call_blocks_once(agent, bank):
     call, _ = verified(agent, "mera card block kar do")
-    first = agent.turn(call, "haan")
-    agent.turn(call, "card block kar do")
-    assert agent.turn(call, "haan") == first
+    first = reply(agent.turn(call, "haan"))
+    reply(agent.turn(call, "card block kar do"))
+    assert reply(agent.turn(call, "haan")) == first
     assert len(bank._blocks) == 1
 
 
 def test_outage_during_block_never_claims_success(agent, bank):
     call, _ = verified(agent, "block my card")
     bank.outage = True
-    reply = agent.turn(call, "yes")
-    assert "could not confirm" in reply and "is blocked. Your reference" not in reply
+    answer = reply(agent.turn(call, "yes"))
+    assert "could not confirm" in answer and "Your reference" not in answer
 
 
-def test_expired_session_asks_for_the_pin_again(agent, bank):
-    bank.session_seconds = 0
-    call, reply = verified(agent, "balance")
-    assert "session has expired" in reply and "PKR" not in reply
-    bank.session_seconds = 300
-    assert "184,250" in agent.keypad(call, AYESHA_PIN)
+@pytest.mark.parametrize("text, calm", [
+    ("my card is stolen", "Don't worry"), ("card chori ho gaya", "فکر نہ کریں"),
+    ("card gum gaya", "فکر نہ کریں"), ("میرا کارڈ چوری ہو گیا ہے", "فکر نہ کریں")])
+def test_stolen_card_goes_straight_to_pin_then_confirmation(agent, bank, text, calm):
+    call, _ = agent.start(AYESHA)
+    assert reply(agent.turn(call, text)).startswith(calm) and call.step is Step.pin
+    assert "nine zero one three" in reply(agent.keypad(call, AYESHA_PIN))
+    assert card_status(bank) == "active"
+    reply(agent.turn(call, "haan"))
+    assert card_status(bank) == "blocked"
 
+
+def test_routine_block_is_not_treated_as_urgent(agent):
+    call, _ = agent.start(AYESHA)
+    assert "Don't worry" not in reply(agent.turn(call, "please block my card"))
+
+
+# ---- next step
+
+def test_balance_suggests_transactions_then_stops_suggesting(agent):
+    call, answer = verified(agent, "what is my balance")
+    assert answer.endswith("recent transactions too?")
+    answer = reply(agent.turn(call, "yes please"))
+    assert "Mobile top-up" in answer and answer.endswith("Anything else I can help with?")
+
+
+def test_transactions_suggest_balance(agent):
+    call, answer = verified(agent, "meri transactions dikhao")
+    assert answer.endswith("بیلنس بھی سننا چاہیں گے؟")
+    assert BALANCE in reply(agent.turn(call, "haan bata dein"))
+
+
+def test_card_block_suggests_a_replacement_ticket(agent, bank):
+    call, _ = verified(agent, "block my card")
+    assert reply(agent.turn(call, "yes")).endswith("request a new card for you?")
+    assert not bank.tickets
+    assert "ticket" in reply(agent.turn(call, "yes"))
+    assert [t["summary"] for t in bank.tickets.values()] == ["replacement card"]
+
+
+def test_declining_a_suggestion_does_not_hang_up(agent):
+    call, _ = verified(agent, "balance")
+    assert reply(agent.turn(call, "nahi")) == "Anything else I can help with?"
+    assert "Goodbye" in reply(agent.turn(call, "nahi"))
+
+
+def test_goodbye_ends_the_call_at_once(agent):
+    call, _ = verified(agent, "balance")
+    assert "Goodbye" in reply(agent.turn(call, "bas, khuda hafiz"))
+
+
+# ---- isolation, trace and HTTP
 
 def test_calls_do_not_share_state(agent):
     a, _ = agent.start(AYESHA)
     b, _ = agent.start(BILAL)
-    agent.turn(a, "balance")
+    reply(agent.turn(a, "balance"))
     assert b.step is Step.request
-    agent.turn(b, "میرا بیلنس بتا دیں")
-    assert "184,250" in agent.keypad(a, AYESHA_PIN)
-    assert b.grant is None and b.step is Step.pin
-    reply = agent.keypad(b, BILAL_PIN)
-    assert "52,900" in reply and "184,250" not in reply
+    reply(agent.turn(b, "میرا بیلنس بتا دیں"))
+    assert BALANCE in reply(agent.keypad(a, AYESHA_PIN))
+    assert b.grant is None and b.step is Step.pin and not b.done
+    answer = reply(agent.keypad(b, BILAL_PIN))
+    assert "fifty-two thousand nine hundred rupees" in answer and BALANCE not in answer
     assert (a.language, b.language) == ("en", "ur")
     assert {e["call_id"] for e in a.trace}.isdisjoint(e["call_id"] for e in b.trace)
+
+
+def test_second_turn_waits_its_turn_and_a_dropped_one_frees_the_call(agent):
+    call, _ = agent.start(AYESHA)
+    reply(agent.turn(call, "balance"))
+    turn = agent.keypad(call, AYESHA_PIN)
+    next(turn)
+    with pytest.raises(CallBusy):
+        next(agent.turn(call, "balance"))
+    turn.close()  # the client went away during the filler
+    assert BALANCE in reply(agent.keypad(call, AYESHA_PIN))
 
 
 def test_trace_has_no_customer_data(agent, caplog):
     caplog.set_level("INFO", logger="audit")
     call, _ = agent.start(AYESHA)
-    agent.turn(call, "I am Ayesha Khan, account 00990100001714, pin 4821, cnic 12345-1234567-1, balance")
-    agent.keypad(call, "9999")
-    agent.keypad(call, AYESHA_PIN)
-    agent.turn(call, "transactions")
-    agent.turn(call, "no")
+    reply(agent.turn(call, "I am Ayesha Khan, account 00990100001714, pin 4821, cnic 12345-1234567-1, balance"))
+    reply(agent.keypad(call, "9999"))
+    reply(agent.keypad(call, AYESHA_PIN))
+    reply(agent.turn(call, "transactions"))
+    reply(agent.turn(call, "no"))
     for log in (json.dumps(call.trace), caplog.text):
-        for secret in ("4821", "9999", "00990100001714", AYESHA, "12345", "yesha", "184,250", "184250"):
+        for secret in ("4821", "9999", "00990100001714", AYESHA, "12345", "yesha", "184250", "eighty-four"):
             assert secret not in log
     assert events(call, "pin_check")[-1]["account"] == "***1714"
     assert all(e["call_id"] == call.call_id and e["at"] for e in call.trace)
     assert call.grant is None and call.caller_number == ""
 
 
+def lines(response):
+    assert response.status_code == 200
+    return [json.loads(line) for line in response.text.splitlines()]
+
+
 def test_http_call(bank):
     client = TestClient(create_app(bank))
     assert client.get("/health").status_code == 200
     started = client.post("/calls", json={"caller_number": AYESHA})
-    assert started.status_code == 201
+    assert started.status_code == 201 and {s["lang"] for s in started.json()["segments"]} == {"ur", "en"}
     url = f"/calls/{started.json()['call_id']}"
-    assert client.post(f"{url}/turns", json={"text": "mera balance bata dein"}).json()["step"] == "pin"
-    reply = client.post(f"{url}/keypad", json={"digits": AYESHA_PIN}).json()
-    assert "184,250" in reply["reply"] and not reply["ended"]
-    assert client.post(f"{url}/turns", json={"text": "nahi"}).json()["ended"]
+    assert lines(client.post(f"{url}/turns", json={"text": "mera balance bata dein"}))[0]["step"] == "pin"
+    filler, answer = lines(client.post(f"{url}/keypad", json={"digits": AYESHA_PIN}))
+    assert (filler["type"], answer["type"]) == ("filler", "reply")
+    assert {"lang": "en", "text": BALANCE} in answer["segments"] and not answer["ended"]
+    assert lines(client.post(f"{url}/turns", json={"text": "khuda hafiz"}))[0]["ended"]
     assert client.post(f"{url}/turns", json={"text": "balance"}).status_code == 409
     assert client.get(f"{url}/trace").json()[-1]["event"] == "call_ended"
     assert client.get("/calls/unknown/trace").status_code == 404
@@ -208,3 +366,15 @@ def test_http_errors_do_not_echo_the_keypad(bank):
     call_id = client.post("/calls", json={"caller_number": AYESHA}).json()["call_id"]
     bad = client.post(f"/calls/{call_id}/keypad", json={"digits": "48214821482148214821"})
     assert bad.status_code == 422 and "4821" not in bad.text
+
+
+def test_names_and_number_style_come_from_settings(bank, monkeypatch):
+    monkeypatch.setenv("BANK_NAME", "Example Bank")
+    monkeypatch.setenv("AGENT_NAME", "Sara")
+    monkeypatch.setenv("NUMBER_STYLE", "international")
+    client = TestClient(create_app(bank))
+    started = client.post("/calls", json={"caller_number": AYESHA}).json()
+    assert "Example Bank" in started["text"] and "Sara" in started["text"]
+    url = f"/calls/{started['call_id']}"
+    client.post(f"{url}/turns", json={"text": "balance"})
+    assert "one hundred eighty-four thousand" in client.post(f"{url}/keypad", json={"digits": AYESHA_PIN}).text

@@ -113,15 +113,28 @@ class Barrier:
 
 _NO = re.compile(r"\b(?:no|nope|nah|nahi|nahin|nai|na|mat|don't|dont|stop|ruko|rehne|bye|goodbye|hafiz|bas|nothing"
                  r"|نہیں|نہ|نا|مت|رکو|رہنے|بس|حافظ|نو)\b")
-_YES = set("yes yeah yep haan han haa confirm bilkul ہاں بالکل یس کنفرم".split())
-_YES_FILLER = set("""ji jee please block band kar karo kardo do dein den it my the card mera meri sure
-جی پلیز بلاک بند کر کرو دو دیں دیجیے میرا کارڈ کو""".split())
+_YES = set("yes yeah yep haan han haa ji jee confirm bilkul ہاں جی بالکل یس کنفرم".split())
+_YES_FILLER = set("""please block band kar karo kardo do dein den it my the card mera meri sure
+پلیز بلاک بند کر کرو دو دیں دیجیے میرا کارڈ کو""".split())
 
 
-def yes_or_no(text: str) -> Literal["yes", "no", "unclear"]:
-    """Decided by code, never by an engine. "yes" needs an explicit yes and only filler around it."""
+_GOODBYE = re.compile(r"\b(?:bye|goodbye|hafiz|bas|that's all|حافظ|بس)\b")
+_URGENT = re.compile(r"\b(?:lost|stolen|stole|kho\w*|gum|ghum|chori)\b|\bگم\b|\bکھو|چوری")
+
+
+def is_goodbye(text: str) -> bool:
+    return bool(_GOODBYE.search(normalize(text)))
+
+
+def is_urgent(text: str) -> bool:
+    """A lost or stolen card, rather than a routine block."""
+    return bool(_URGENT.search(normalize(text)))
+
+
+def yes_or_no(text: str, strict: bool = True) -> Literal["yes", "no", "unclear"]:
+    """Decided by code, never by an engine. A strict yes allows only filler around it."""
     text = normalize(text)
     if _NO.search(text):
         return "no"
     words = set(re.findall(r"[^\W_]+", text))
-    return "yes" if words & _YES and words <= _YES | _YES_FILLER else "unclear"
+    return "yes" if words & _YES and (not strict or words <= _YES | _YES_FILLER) else "unclear"

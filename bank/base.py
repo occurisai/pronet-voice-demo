@@ -37,6 +37,7 @@ class Grant:
     """Short-lived proof of verification, valid for one account only."""
     token: str = field(repr=False)
     account: str = field(repr=False)
+    card_last4: str = field(repr=False)  # so the caller can confirm which card to block
 
 
 @dataclass(frozen=True)

@@ -146,7 +146,7 @@ def test_claude_engine_is_off_by_default(monkeypatch):
 @pytest.mark.parametrize("text, answer", [
     ("yes", "yes"), ("haan ji", "yes"), ("haan kar do", "yes"), ("جی ہاں", "yes"), ("yes, block it", "yes"),
     ("no", "no"), ("nahi", "no"), ("haan nahi ruko", "no"), ("نہیں", "no"), ("don’t", "no"),
-    ("ji", "unclear"), ("yes what is my balance", "unclear"), ("maybe", "unclear"),
+    ("ji", "yes"), ("ji nahi", "no"), ("جی", "yes"), ("yes what is my balance", "unclear"), ("maybe", "unclear"),
 ])
 def test_yes_or_no(text, answer):
     assert yes_or_no(text) == answer

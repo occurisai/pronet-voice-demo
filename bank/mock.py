@@ -56,7 +56,7 @@ class MockBank:
             self._grants = {t: g for t, g in self._grants.items() if g[1] > now}
             token = secrets.token_urlsafe(32)
             self._grants[token] = (customer["account"], now + self.session_seconds)
-            return Grant(token, customer["account"])
+            return Grant(token, customer["account"], customer["card_last4"])
 
     def get_balance(self, token: str, account: str) -> int:
         with self._lock:

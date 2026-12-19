@@ -4,20 +4,24 @@
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import threading
+from collections.abc import Iterator
+from dataclasses import asdict
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bank.mock import MockBank
 from voice.engines import Barrier, make_engine
-from voice.orchestrator import Call, CallEnded, Orchestrator, Step
+from voice.orchestrator import Call, CallBusy, CallEnded, Event, Orchestrator, Step
 from voice.redactor import Redactor
+from voice.replies import Speaker, plain
 
 MAX_CALLS = 500
 
@@ -35,7 +39,27 @@ class Keypad(BaseModel):
 
 
 def build_orchestrator(bank: MockBank) -> Orchestrator:
-    return Orchestrator(bank, Barrier(Redactor(bank.customer_names()), make_engine()))
+    speaker = Speaker(bank_name=os.getenv("BANK_NAME") or "Demo Bank",
+                      agent_name=os.getenv("AGENT_NAME") or "Ayesha",
+                      number_style=os.getenv("NUMBER_STYLE") or "lakh")
+    return Orchestrator(bank, Barrier(Redactor(bank.customer_names()), make_engine()), speaker)
+
+
+def view(call: Call, event: Event) -> dict:
+    return {"type": event.kind, "call_id": call.call_id, "text": plain(event.segments),
+            "segments": [asdict(s) for s in event.segments], "language": call.language,
+            "step": call.step.value, "ended": call.step is Step.ended}
+
+
+def stream(call: Call, events: Iterator[Event]) -> StreamingResponse:
+    """One JSON object per line, sent as it happens, so a filler can play while the bank is asked."""
+    first = next(events)  # raises CallEnded or CallBusy while a proper status code is still possible
+
+    def lines() -> Iterator[str]:
+        yield json.dumps(view(call, first), ensure_ascii=False) + "\n"
+        for event in events:
+            yield json.dumps(view(call, event), ensure_ascii=False) + "\n"
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 def create_app(bank: MockBank | None = None) -> FastAPI:
@@ -51,10 +75,6 @@ def create_app(bank: MockBank | None = None) -> FastAPI:
             raise HTTPException(404, "no such call")
         return call
 
-    def view(call: Call, reply: str) -> dict:
-        return {"call_id": call.call_id, "reply": reply, "language": call.language,
-                "step": call.step.value, "ended": call.step is Step.ended}
-
     @app.exception_handler(RequestValidationError)
     def invalid(_, exc: RequestValidationError):
         # FastAPI's default echoes the input, which could be a PIN.
@@ -63,6 +83,10 @@ def create_app(bank: MockBank | None = None) -> FastAPI:
     @app.exception_handler(CallEnded)
     def ended(_, exc: CallEnded):
         return JSONResponse({"detail": "this call has ended"}, 409)
+
+    @app.exception_handler(CallBusy)
+    def busy(_, exc: CallBusy):
+        return JSONResponse({"detail": "still answering the previous turn"}, 409)
 
     @app.get("/health")
     def health():
@@ -75,17 +99,17 @@ def create_app(bank: MockBank | None = None) -> FastAPI:
             while len(calls) >= MAX_CALLS:
                 calls.pop(next(iter(calls)))
             calls[call.call_id] = call
-        return view(call, reply)
+        return view(call, Event("reply", reply))
 
     @app.post("/calls/{call_id}/turns")
     def turn(call_id: str, body: Turn):
         call = find(call_id)
-        return view(call, agent.turn(call, body.text))
+        return stream(call, agent.turn(call, body.text))
 
     @app.post("/calls/{call_id}/keypad")
     def keypad(call_id: str, body: Keypad):
         call = find(call_id)
-        return view(call, agent.keypad(call, body.digits))
+        return stream(call, agent.keypad(call, body.digits))
 
     @app.get("/calls/{call_id}/trace")
     def trace(call_id: str):

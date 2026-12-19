@@ -2,7 +2,7 @@
 
     python cli.py [caller number]
 
-Type what the caller says. /outage switches the bank off and on, /trace shows the trace, /quit hangs up.
+Type what the caller says, or keypad digits. /outage switches the bank off and on, /trace shows the trace, /quit hangs up.
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from getpass import getpass
 from bank.mock import MockBank
 from server import build_orchestrator
 from voice.orchestrator import Step
+from voice.replies import plain
 
 
 def main() -> None:
@@ -21,7 +22,7 @@ def main() -> None:
     bank = MockBank()
     agent = build_orchestrator(bank)
     call, reply = agent.start(sys.argv[1] if len(sys.argv) > 1 else "03000000001")
-    print("Agent:", reply)
+    print("Agent:", plain(reply))
     while call.step is not Step.ended:
         at_pin = call.step is Step.pin
         prompt = "Keypad PIN: " if at_pin else "You: "
@@ -38,7 +39,9 @@ def main() -> None:
             bank.outage = not bank.outage
             print("(bank is down)" if bank.outage else "(bank is up)")
         elif line:
-            print("Agent:", agent.keypad(call, line) if at_pin else agent.turn(call, line))
+            pressed = at_pin or (line.isascii() and line.isdigit())
+            for event in agent.keypad(call, line) if pressed else agent.turn(call, line):
+                print("Agent:", plain(event.segments))
 
 
 if __name__ == "__main__":
