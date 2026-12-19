@@ -1,0 +1,183 @@
+"""The voice slots with fake engines, so no model is needed."""
+import base64
+import io
+import json
+import wave
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from server import MAX_RECORDING, Voice, create_app
+from voice.engines import RulesEngine
+from voice.replies import REPLIES, Segment, Speaker, code
+from voice.speech import RATE, MmsVoice, fixed_parts, pronounceable, sentences, stitch
+
+from .conftest import AYESHA, AYESHA_PIN
+
+
+class FakeEars:
+    def __init__(self):
+        self.heard, self.says = [], ""
+
+    def transcribe(self, audio):
+        self.heard.append(audio)
+        if isinstance(self.says, Exception):
+            raise self.says
+        return self.says
+
+
+class FakeMouth:
+    def __init__(self):
+        self.spoken, self.broken = [], False
+
+    def speak(self, segments):
+        if self.broken:
+            raise RuntimeError("no voice")
+        self.spoken.append([(s.lang, s.spoken) for s in segments])
+        return stitch([("en", np.ones(160, dtype=np.float32))])
+
+
+@pytest.fixture
+def ears():
+    return FakeEars()
+
+
+@pytest.fixture
+def mouth():
+    return FakeMouth()
+
+
+@pytest.fixture
+def client(bank, ears, mouth):
+    return TestClient(create_app(bank, Voice(ears, mouth)))
+
+
+@pytest.fixture
+def url(client):
+    return f"/calls/{client.post('/calls', json={'caller_number': AYESHA}).json()['call_id']}"
+
+
+def lines(response):
+    assert response.status_code == 200, response.text
+    return [json.loads(line) for line in response.text.splitlines()]
+
+
+def samples(wav):
+    with wave.open(io.BytesIO(wav)) as f:
+        assert (f.getframerate(), f.getnchannels(), f.getsampwidth()) == (RATE, 1, 2)
+        return np.frombuffer(f.readframes(f.getnframes()), "<i2")
+
+
+# ---- stitching
+
+def test_stitch_keeps_the_order_and_pauses_longer_between_sentences():
+    up, down = np.linspace(0, 1, 1000, dtype=np.float32), np.linspace(1, 0, 1000, dtype=np.float32)
+    short, long = int(RATE * 0.08), int(RATE * 0.22)
+    audio = samples(stitch([("ur", up), ("en", down), ("en", up)]))
+    assert len(audio) == 3000 + short + long
+    first, gap, second = audio[:1000], audio[1000:1000 + short], audio[1000 + short:2000 + short]
+    assert first[0] < first[-1] and not gap.any() and second[0] > second[-1]
+    assert not audio[2000 + short:2000 + short + long].any()
+
+
+def test_stitch_makes_both_voices_equally_loud():
+    audio = samples(stitch([("ur", np.full(100, 0.1, np.float32)), ("en", np.full(100, 0.9, np.float32))]))
+    assert audio[0] == pytest.approx(audio[-1], abs=2)
+    assert len(samples(stitch([]))) == 0
+
+
+def test_each_segment_goes_to_its_own_voice_in_order():
+    voice = object.__new__(MmsVoice)  # skips loading the models
+    voice._ready = {("ur", "آپ کا بیلنس"): np.ones(10, np.float32)}
+    made = []
+    voice._synthesize = lambda lang, text: made.append((lang, text)) or np.ones(10, np.float32)
+    speaker = Speaker()
+    voice.speak(speaker.say("balance", "ur", amount=speaker.money(184250)) + speaker.say("offer_transactions", "ur"))
+    assert made == [("en", "one lakh eighty-four thousand two hundred fifty rupees"), ("ur", "ہے۔"),
+                    ("ur", "کیا آپ آخری ٹرانزیکشنز بھی سننا چاہیں گے؟")]
+    assert list(voice._ready) == [("ur", "آپ کا بیلنس")]  # a customer's balance is never kept
+
+
+def test_fixed_parts_cover_every_urdu_reply_except_its_values():
+    fixed = set(fixed_parts())
+    speaker = Speaker()
+    segments = speaker.say("card_blocked", "ur", last4=code("9013"), reference=code("CBCC-582A"))
+    for segment in segments:
+        for sentence in sentences(segment.spoken):
+            assert (segment.lang, sentence) in fixed or segment.lang == "en"
+    assert not any("{" in text for _, text in fixed)
+    assert all(("en", s) in fixed for s in sentences(REPLIES["ask_pin"]["en"]))
+
+
+def test_initials_are_written_out_for_the_english_voice():
+    assert pronounceable("C B C C, five eight two A") == "see bee see see, five eight two ay"
+    assert pronounceable("ATM withdrawal, I can help") == "ay tee em withdrawal, I can help"
+
+
+@pytest.mark.parametrize("heard,intent", [("میرا کارل، بلاک کردے۔", "card_block"), ("میرا کارد گم ہو گیا", "card_block"),
+                                          ("میرے اکاؤنٹ میں کتی میں پیسے ہیں؟", "balance"), ("میرا کاروبار بند ہے", "unknown")])
+def test_slightly_misheard_urdu_is_still_understood(heard, intent):
+    assert RulesEngine().classify(heard)["intent"] == intent
+
+
+# ---- API
+
+def test_spoken_request_gets_a_spoken_answer(client, ears, mouth, url):
+    ears.says = "میرا بیلنس بتا دیں"
+    heard, answer = lines(client.post(f"{url}/audio", content=b"recording"))
+    assert heard == {"type": "heard", "text": ears.says} and ears.heard == [b"recording"]
+    assert answer["step"] == "pin" and samples(base64.b64decode(answer["audio"])).any()
+    filler, answer = lines(client.post(f"{url}/keypad", json={"digits": AYESHA_PIN, "speak": True}))
+    assert filler["type"] == "filler" and filler["audio"] and answer["audio"]
+    assert ("en", "one lakh eighty-four thousand two hundred fifty rupees") in mouth.spoken[-1]
+
+
+def test_audio_is_only_made_when_asked_for(client, mouth, url):
+    assert "audio" not in lines(client.post(f"{url}/turns", json={"text": "balance"}))[0]
+    assert mouth.spoken == []
+
+
+def test_a_spoken_pin_is_never_transcribed_or_shown(client, ears, url):
+    client.post(f"{url}/turns", json={"text": "balance"})
+    ears.says = "four eight two one"
+    heard, answer = lines(client.post(f"{url}/audio", content=b"recording"))
+    assert ears.heard == [] and heard["text"] == "" and answer["step"] == "pin"
+
+
+def test_what_was_said_is_not_in_the_trace(client, ears, url):
+    ears.says = "I am Ayesha Khan, balance please, 4821"
+    client.post(f"{url}/audio", content=b"recording")
+    trace = client.get(f"{url}/trace").text
+    assert "Ayesha" not in trace and "4821" not in trace and "speech_to_text" in trace and "text_to_speech" in trace
+
+
+@pytest.mark.parametrize("says", ["", RuntimeError("bad audio")])
+def test_silence_or_bad_audio_asks_again(client, ears, url, says):
+    ears.says = says
+    _, answer = lines(client.post(f"{url}/audio", content=b"recording"))
+    assert "say that again" in answer["text"]
+
+
+def test_broken_voice_still_shows_the_text(client, mouth, url):
+    mouth.broken = True
+    answer = lines(client.post(f"{url}/turns", json={"text": "balance", "speak": True}))[0]
+    assert answer["audio"] is None and "PIN" in answer["text"]
+
+
+def test_audio_errors(client, bank, ears, url):
+    assert client.post(f"{url}/audio", content=b"x" * (MAX_RECORDING + 1)).status_code == 413
+    client.post(f"{url}/turns", json={"text": "bye"})
+    assert client.post(f"{url}/audio", content=b"x").status_code == 409
+    assert client.post("/calls/unknown/audio", content=b"x").status_code == 404
+    assert ears.heard == []
+    silent = TestClient(create_app(bank))
+    call_id = silent.post("/calls", json={"caller_number": AYESHA}).json()["call_id"]
+    assert silent.post(f"/calls/{call_id}/audio", content=b"x").status_code == 503
+
+
+def test_page_and_health(client, bank):
+    page = client.get("/")
+    assert page.status_code == 200 and "Hold to talk" in page.text
+    assert AYESHA_PIN not in page.text
+    assert client.get("/health").json()["voice"] and not TestClient(create_app(bank)).get("/health").json()["voice"]

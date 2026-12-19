@@ -1,41 +1,58 @@
-"""Pronet voice agent demo, text in and text out.
+"""Pronet voice agent demo: the call page and its API.
 
-    python server.py      # http://localhost:8000/docs
+    python server.py      # http://localhost:8000
 """
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
 import threading
+import time
 from collections.abc import Iterator
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
+from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bank.mock import MockBank
 from voice.engines import Barrier, make_engine
 from voice.orchestrator import Call, CallBusy, CallEnded, Event, Orchestrator, Step
 from voice.redactor import Redactor
-from voice.replies import Speaker, plain
+from voice.replies import Segment, Speaker, plain
+from voice.speech import MmsVoice, SpeechToText, TextToSpeech, Whisper
 
 MAX_CALLS = 500
+MAX_RECORDING = 2_000_000  # bytes, over a minute of speech
+PAGE = Path(__file__).with_name("static") / "index.html"
+log = logging.getLogger("server")
+
+
+@dataclass(frozen=True)
+class Voice:
+    stt: SpeechToText
+    tts: TextToSpeech
 
 
 class Start(BaseModel):
     caller_number: str = Field(pattern=r"^03[0-9]{9}$")
+    speak: bool = False  # include audio in the answer
 
 
 class Turn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
+    speak: bool = False
 
 
 class Keypad(BaseModel):
     digits: str = Field(max_length=16)
+    speak: bool = False
 
 
 def build_orchestrator(bank: MockBank) -> Orchestrator:
@@ -45,24 +62,54 @@ def build_orchestrator(bank: MockBank) -> Orchestrator:
     return Orchestrator(bank, Barrier(Redactor(bank.customer_names()), make_engine()), speaker)
 
 
-def view(call: Call, event: Event) -> dict:
-    return {"type": event.kind, "call_id": call.call_id, "text": plain(event.segments),
-            "text_roman": plain(event.segments, roman=True), "segments": [asdict(s) for s in event.segments], "language": call.language,
-            "step": call.step.value, "ended": call.step is Step.ended}
+def view(call: Call, event: Event, voice: Voice | None = None) -> dict:
+    out = {"type": event.kind, "call_id": call.call_id, "text": plain(event.segments),
+           "text_roman": plain(event.segments, roman=True), "segments": [asdict(s) for s in event.segments],
+           "language": call.language, "step": call.step.value, "ended": call.step is Step.ended}
+    if voice:
+        out["audio"] = say_aloud(call, event.segments, voice.tts)
+    return out
 
 
-def stream(call: Call, events: Iterator[Event]) -> StreamingResponse:
+def say_aloud(call: Call, segments: list[Segment], tts: TextToSpeech) -> str | None:
+    """A WAV file in base64. Without it the page still shows the text."""
+    started = time.perf_counter()
+    try:
+        audio = tts.speak(segments)
+    except Exception as e:  # noqa: BLE001 - a broken voice must not end the call
+        call.log("error", error=f"text_to_speech:{type(e).__name__}")
+        return None
+    call.log("text_to_speech", ms=round((time.perf_counter() - started) * 1000))
+    return base64.b64encode(audio).decode()
+
+
+def listen(call: Call, recording: bytes, stt: SpeechToText) -> str:
+    if call.step is Step.pin:
+        return ""  # anything said here may be a PIN, so it isn't even transcribed
+    started = time.perf_counter()
+    try:
+        text = stt.transcribe(recording)
+    except Exception as e:  # noqa: BLE001 - treated like a caller who wasn't understood
+        call.log("error", error=f"speech_to_text:{type(e).__name__}")
+        return ""
+    call.log("speech_to_text", ms=round((time.perf_counter() - started) * 1000))
+    return text[:500]
+
+
+def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str | None = None) -> StreamingResponse:
     """One JSON object per line, sent as it happens, so a filler can play while the bank is asked."""
     first = next(events)  # raises CallEnded or CallBusy while a proper status code is still possible
 
     def lines() -> Iterator[str]:
-        yield json.dumps(view(call, first), ensure_ascii=False) + "\n"
+        if heard is not None:
+            yield json.dumps({"type": "heard", "text": heard}, ensure_ascii=False) + "\n"
+        yield json.dumps(view(call, first, voice), ensure_ascii=False) + "\n"
         for event in events:
-            yield json.dumps(view(call, event), ensure_ascii=False) + "\n"
+            yield json.dumps(view(call, event, voice), ensure_ascii=False) + "\n"
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
-def create_app(bank: MockBank | None = None) -> FastAPI:
+def create_app(bank: MockBank | None = None, voice: Voice | None = None) -> FastAPI:
     app = FastAPI(title="Pronet voice agent demo")
     agent = build_orchestrator(bank or MockBank(outage=os.getenv("MOCK_BANK_DOWN") == "1"))
     # shortcut: calls live in this process and the oldest go first, use Redis before running two copies
@@ -74,6 +121,9 @@ def create_app(bank: MockBank | None = None) -> FastAPI:
         if call is None:
             raise HTTPException(404, "no such call")
         return call
+
+    def voice_if(wanted: bool) -> Voice | None:
+        return voice if wanted else None
 
     @app.exception_handler(RequestValidationError)
     def invalid(_, exc: RequestValidationError):
@@ -88,9 +138,13 @@ def create_app(bank: MockBank | None = None) -> FastAPI:
     def busy(_, exc: CallBusy):
         return JSONResponse({"detail": "still answering the previous turn"}, 409)
 
+    @app.get("/", include_in_schema=False)
+    def page():
+        return FileResponse(PAGE)
+
     @app.get("/health")
     def health():
-        return {"ok": True}
+        return {"ok": True, "voice": voice is not None}
 
     @app.post("/calls", status_code=201)
     def start(body: Start):
@@ -99,17 +153,36 @@ def create_app(bank: MockBank | None = None) -> FastAPI:
             while len(calls) >= MAX_CALLS:
                 calls.pop(next(iter(calls)))
             calls[call.call_id] = call
-        return view(call, Event("reply", reply))
+        return view(call, Event("reply", reply), voice_if(body.speak))
 
     @app.post("/calls/{call_id}/turns")
     def turn(call_id: str, body: Turn):
         call = find(call_id)
-        return stream(call, agent.turn(call, body.text))
+        return stream(call, agent.turn(call, body.text), voice_if(body.speak))
+
+    @app.post("/calls/{call_id}/audio")
+    async def audio(call_id: str, request: Request):
+        """The body is the recording itself, in any common audio format. The answer is always spoken."""
+        call = find(call_id)
+        if voice is None:
+            raise HTTPException(503, "voice is switched off")
+        recording = bytearray()
+        async for chunk in request.stream():
+            recording += chunk
+            if len(recording) > MAX_RECORDING:
+                raise HTTPException(413, "recording is too long")
+
+        def answer() -> StreamingResponse:
+            if call.step is Step.ended:
+                raise CallEnded
+            text = listen(call, bytes(recording), voice.stt)
+            return stream(call, agent.turn(call, text), voice, heard=text)
+        return await run_in_threadpool(answer)
 
     @app.post("/calls/{call_id}/keypad")
     def keypad(call_id: str, body: Keypad):
         call = find(call_id)
-        return stream(call, agent.keypad(call, body.digits))
+        return stream(call, agent.keypad(call, body.digits), voice_if(body.speak))
 
     @app.get("/calls/{call_id}/trace")
     def trace(call_id: str):
@@ -118,6 +191,19 @@ def create_app(bank: MockBank | None = None) -> FastAPI:
     return app
 
 
+def load_voice() -> Voice:
+    log.info("Loading the voices. The first start downloads them and takes a few minutes.")
+    tts = MmsVoice()
+    tts.warm_up()
+    stt = Whisper(os.getenv("WHISPER_SIZE") or "small")
+    stt.warm_up()
+    return Voice(stt, tts)
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    uvicorn.run(create_app(), host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8000")))
+    logging.getLogger("faster_whisper").setLevel(logging.WARNING)
+    host, port = os.getenv("HOST", "127.0.0.1"), int(os.getenv("PORT", "8000"))
+    ready = create_app(voice=load_voice() if os.getenv("VOICE", "1") == "1" else None)
+    log.info("Ready: http://localhost:%s", port)
+    uvicorn.run(ready, host=host, port=port)

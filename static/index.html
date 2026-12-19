@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Bank phone agent</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --page: #eef1ee; --panel: #ffffff; --ink: #18231f; --soft: #5a6a63; --line: #d3dbd6;
+    --brand: #0f5c46; --brand-ink: #ffffff; --caller: #dcebe4; --stop: #b3261e; --code: #f5f7f5;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink);
+         font: 16px/1.5 "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; }
+  header { padding: 14px 24px; background: var(--brand); color: var(--brand-ink); display: flex; gap: 8px 20px;
+           align-items: baseline; flex-wrap: wrap; }
+  h1 { font-size: 1.15rem; margin: 0; }
+  header p { margin: 0; font-size: .9rem; }
+  main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 20px 24px; display: grid; gap: 20px;
+         grid-template-columns: 290px minmax(0, 1fr) minmax(0, 380px); align-items: start; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  h2 { font-size: 1rem; margin: 0 0 12px; }
+  label { display: block; font-size: .9rem; margin-bottom: 4px; }
+  input, select, button { font: inherit; border-radius: 8px; }
+  input[type=text], select { width: 100%; padding: 9px 10px; border: 1px solid #8b9a93; background: #fff; color: var(--ink); }
+  button { padding: 10px 14px; border: 1px solid var(--brand); background: #fff; color: var(--brand); cursor: pointer; }
+  button.main { background: var(--brand); color: var(--brand-ink); font-weight: 600; width: 100%; }
+  button.stop { background: var(--stop); border-color: var(--stop); color: #fff; }
+  button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+  #phone > * + * { margin-top: 14px; }
+  #talk { min-height: 68px; touch-action: none; user-select: none; }
+  #pin { height: 34px; text-align: center; font-size: 1.5rem; letter-spacing: .35em; }
+  #keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #keys button { min-height: 46px; font-size: 1.05rem; padding: 4px; }
+  #status { min-height: 3em; margin-bottom: 0; color: var(--soft); font-size: .92rem; }
+  #chat-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  #chat-head h2 { margin: 0; }
+  #chat-head label { margin: 0; display: flex; gap: 6px; align-items: center; }
+  #chat { height: 54vh; min-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .line { max-width: 86%; padding: 9px 13px; border-radius: 12px; background: var(--code); border: 1px solid var(--line);
+          overflow-wrap: anywhere; }
+  .line[dir=rtl] { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Segoe UI", serif;
+                   font-size: 1.12rem; line-height: 2; }
+  .agent { align-self: flex-start; }
+  .caller { align-self: flex-end; background: var(--caller); }
+  .filler { color: var(--soft); }
+  .note { display: block; font-size: .9rem; color: var(--soft); }
+  #type { display: flex; gap: 8px; margin-top: 12px; }
+  #type input { flex: 1; min-width: 0; }
+  #trace { list-style: none; margin: 0; padding: 0; height: 60vh; min-height: 280px; overflow-y: auto; font-size: .86rem; }
+  #trace li { padding: 7px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  #trace b { font-weight: 600; }
+  #trace time { float: right; color: var(--soft); font-variant-numeric: tabular-nums; }
+  #trace .details { color: var(--soft); display: block; }
+  #trace .alert b { color: var(--stop); }
+  @media (max-width: 1080px) { main { grid-template-columns: 290px minmax(0, 1fr); } #trace-panel { grid-column: 1 / -1; } #trace { height: 320px; } }
+  @media (max-width: 680px) { main { grid-template-columns: minmax(0, 1fr); padding: 14px; } #chat { height: 44vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Demo Bank phone agent</h1>
+  <p>Every customer and account here is made up.</p>
+</header>
+<main>
+  <section id="phone" aria-label="Phone">
+    <div>
+      <label for="number">Call from</label>
+      <select id="number"></select>
+    </div>
+    <button id="call" class="main">Call</button>
+    <button id="talk" class="main" disabled>Hold to talk</button>
+    <div id="pin" role="status" aria-live="polite"></div>
+    <div id="keys" role="group" aria-label="Keypad"></div>
+    <p id="status" role="status">Choose a customer and press Call.</p>
+  </section>
+
+  <section aria-label="Conversation">
+    <div id="chat-head">
+      <h2>Conversation</h2>
+      <label><input type="checkbox" id="roman"> Show Urdu in Roman letters</label>
+    </div>
+    <div id="chat" role="log" tabindex="0" aria-label="What was said"></div>
+    <form id="type">
+      <input type="text" id="text" maxlength="500" autocomplete="off" aria-label="Type instead of talking" placeholder="Or type here" disabled>
+      <button disabled>Send</button>
+    </form>
+  </section>
+
+  <section id="trace-panel" aria-label="Live trace">
+    <h2>What the system did</h2>
+    <ol id="trace" tabindex="0" aria-label="Steps, with private details masked"></ol>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const CUSTOMERS = [
+  ["03000000001", "Ayesha Khan, everyday account"], ["03000000002", "Bilal Ahmed, current account"],
+  ["03000000003", "Hamza Qureshi, low balance"], ["03000000004", "Zainab Malik, high balance"],
+  ["03000000005", "Kamran Siddiqui, blocked card"], ["03000000006", "Mehwish Raza, two accounts"],
+  ["03000000007", "Imran Chaudhry, car loan"], ["03000000008", "Nadia Sheikh, dormant account"],
+  ["03000000009", "Faisal Mirza, incoming transfers"], ["03000000010", "Rabia Hussain, online shopper"]];
+const EVENTS = {
+  call_started: "Call started", understood: "Request understood", pin_check: "PIN check", bank: "Bank asked",
+  reply: "Reply chosen", filler: "Filler said", confirmation: "Confirmation", answer: "Answer", alert: "Alert",
+  call_ended: "Call ended", speech_to_text: "Speech to text", text_to_speech: "Text to speech", menu: "Keypad choice",
+  speech_ignored: "Speech ignored", keypad_ignored: "Keypad ignored", session_expired: "Session expired", error: "Error"};
+
+let call = null, step = "", busy = false, pin = "", voice = false;
+let mic = null, recorder = null, released = 0, lines = [];
+
+// ---- sound: clips play one after another
+
+let playing = null, queue = [];
+function play(base64) {
+  queue.push(URL.createObjectURL(new Blob([Uint8Array.from(atob(base64), c => c.charCodeAt(0))], {type: "audio/wav"})));
+  if (!playing) playNext();
+}
+function playNext() {
+  const url = queue.shift();
+  if (!url) { playing = null; return; }
+  playing = new Audio(url);
+  const done = () => { URL.revokeObjectURL(url); playNext(); };
+  playing.onended = playing.onerror = done;
+  playing.play().catch(done);
+}
+function hush() {
+  queue.forEach(URL.revokeObjectURL);
+  queue = [];
+  if (playing) { playing.onended = null; playing.pause(); playing = null; }
+}
+
+// ---- conversation
+
+function drawLine(line) {
+  const box = document.createElement("div");
+  box.className = `line ${line.who} ${line.type || ""}`;
+  if (line.who === "caller") {
+    box.dir = "auto";
+    box.textContent = line.text;
+    return box;
+  }
+  const roman = $("roman").checked, urdu = line.segments.some(s => s.lang === "ur");
+  box.dir = urdu && !roman ? "rtl" : "ltr";
+  box.lang = urdu ? (roman ? "ur-Latn" : "ur") : "en";
+  for (const s of line.segments) {
+    const part = document.createElement(s.own_line ? "span" : "bdi");  // bdi keeps "Rs 1,84,250" in order inside Urdu
+    if (s.own_line) { part.className = "note"; part.dir = "ltr"; }
+    part.lang = s.lang === "ur" ? box.lang : "en";
+    part.textContent = s.lang === "ur" && roman ? s.roman : s.display;
+    box.append(part, " ");
+  }
+  return box;
+}
+function add(line) {
+  lines.push(line);
+  $("chat").append(drawLine(line));
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+$("roman").onchange = () => $("chat").replaceChildren(...lines.map(drawLine));
+
+async function showTrace() {
+  const response = await fetch(`/calls/${call}/trace`);
+  if (!response.ok) return;
+  const list = $("trace");
+  list.replaceChildren(...(await response.json()).map(({event, at, call_id, ...details}) => {
+    const item = document.createElement("li"), time = document.createElement("time"),
+          name = document.createElement("b"), rest = document.createElement("span");
+    if (event === "alert" || event === "error") item.className = "alert";
+    time.textContent = new Date(at).toLocaleTimeString("en-GB");
+    name.textContent = EVENTS[event] || event;
+    rest.className = "details";
+    rest.textContent = Object.entries(details).filter(([, v]) => v !== "")
+      .map(([k, v]) => k === "ms" ? `${(v / 1000).toFixed(1)} s` : `${k.replaceAll("_", " ")}: ${v}`).join(", ");
+    item.append(time, name, rest);
+    return item;
+  }));
+  list.scrollTop = list.scrollHeight;
+}
+
+// ---- controls
+
+function refresh() {
+  const live = Boolean(call) && step !== "ended", ready = live && !busy;
+  $("number").disabled = live;
+  $("call").textContent = live ? "Hang up" : "Call";
+  $("call").classList.toggle("stop", live);
+  $("call").disabled = busy && !live;
+  $("talk").disabled = !ready || !voice || !mic || step === "pin";
+  $("text").disabled = $("type").querySelector("button").disabled = !ready || step === "pin";  // a PIN is never typed as text
+  $("keys").querySelectorAll("button").forEach(b => { b.disabled = !ready; });
+  $("pin").textContent = "*".repeat(pin.length);
+}
+function prompt() {
+  if (step === "ended") return "The call has ended.";
+  if (step === "pin") return "Enter the 4-digit PIN on the keypad.";
+  if (step === "menu") return "Press 1, 2 or 3, or say what you would like.";
+  if (!voice) return "Voice is off. Type what the caller says.";
+  if (!mic) return "The microphone isn't available. Type what the caller says.";
+  return "Hold the button while you speak, then let go.";
+}
+
+async function send(path, options) {
+  busy = true;
+  hush();
+  refresh();
+  $("status").textContent = path === "audio" ? "Listening to what you said…" : "One moment…";
+  const started = performance.now(), thisCall = call;
+  let firstSound = 0, replied = 0;
+  try {
+    const response = await fetch(`/calls/${call}/${path}`, {method: "POST", ...options});
+    if (!response.ok) throw new Error((await response.json()).detail);
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let rest = "";;) {
+      const {value, done} = await reader.read();
+      if (done || call !== thisCall) break;
+      const parts = (rest + value).split("\n");
+      rest = parts.pop();
+      for (const part of parts) {
+        const line = JSON.parse(part);
+        if (line.type === "heard") { if (line.text) add({who: "caller", text: line.text}); continue; }
+        add({who: "agent", ...line});
+        step = line.step;
+        if (line.audio) { play(line.audio); firstSound ||= performance.now(); }
+        if (line.type === "reply") replied = performance.now();
+        showTrace();
+      }
+    }
+    const seconds = t => ((t - started) / 1000).toFixed(1);
+    $("status").textContent = prompt() + (replied ? ` Answered in ${seconds(replied)} s` +
+      (firstSound && firstSound < replied ? `, first sound after ${seconds(firstSound)} s.` : ".") : "");
+  } catch (error) {
+    $("status").textContent = `That didn't work: ${error.message}. Please try again.`;
+  }
+  if (call !== thisCall) return;
+  busy = false;
+  if (step === "ended") stopMic();
+  refresh();
+}
+const json = body => ({headers: {"content-type": "application/json"}, body: JSON.stringify({...body, speak: voice})});
+
+// ---- calling
+
+function stopMic() { mic?.getTracks().forEach(t => t.stop()); mic = null; }
+$("call").onclick = async () => {
+  hush();
+  if (call && step !== "ended") {
+    call = null; step = ""; pin = ""; busy = false;
+    stopMic(); refresh();
+    $("status").textContent = "You hung up.";
+    return;
+  }
+  busy = true; call = null; step = ""; pin = ""; lines = [];
+  $("chat").replaceChildren(); $("trace").replaceChildren();
+  refresh();
+  $("status").textContent = "Calling…";
+  try {
+    voice = (await (await fetch("/health")).json()).voice;
+    if (voice) mic = await navigator.mediaDevices?.getUserMedia({audio: true}).catch(() => null) ?? null;
+    const response = await fetch("/calls", {method: "POST", ...json({caller_number: $("number").value})});
+    if (!response.ok) throw new Error("the server refused the call");
+    const line = await response.json();
+    call = line.call_id; step = line.step;
+    add({who: "agent", ...line});
+    if (line.audio) play(line.audio);
+    showTrace();
+    $("status").textContent = prompt();
+  } catch (error) {
+    stopMic();
+    $("status").textContent = `The call didn't connect: ${error.message}.`;
+  }
+  busy = false;
+  refresh();
+};
+
+// ---- talking
+
+function startTalking() {
+  if ($("talk").disabled || recorder) return;
+  hush();
+  const chunks = [], began = performance.now();
+  recorder = new MediaRecorder(mic);
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = () => {
+    const type = recorder.mimeType;
+    recorder = null;
+    $("talk").textContent = "Hold to talk";
+    if (!call) return;
+    if (performance.now() - began < 400) { $("status").textContent = "Keep holding the button while you speak."; return; }
+    send("audio", {headers: {"content-type": type}, body: new Blob(chunks, {type})});
+  };
+  recorder.start();
+  $("talk").textContent = "Listening, let go when done";
+}
+function stopTalking() { if (recorder?.state === "recording") recorder.stop(); }
+$("talk").onpointerdown = e => { $("talk").setPointerCapture(e.pointerId); startTalking(); };
+$("talk").onpointerup = $("talk").onpointercancel = stopTalking;
+$("talk").onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) startTalking(); } };
+$("talk").onkeyup = e => { if (e.key === " " || e.key === "Enter") stopTalking(); };
+$("talk").onblur = stopTalking;
+
+$("type").onsubmit = e => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text || busy) return;
+  $("text").value = "";
+  add({who: "caller", text});
+  send("turns", json({text}));
+};
+
+// ---- keypad
+
+function press(key) {
+  if (busy || !call || step === "ended") return;
+  if (step !== "pin") { if (/\d/.test(key)) send("keypad", json({digits: key})); return; }
+  if (key === "⌫") pin = pin.slice(0, -1);
+  else if (key === "Enter" || pin.length < 4) {
+    if (key !== "Enter") pin += key;
+    if (key === "Enter" || pin.length === 4) {
+      const digits = pin;
+      pin = "";
+      send("keypad", json({digits}));
+      $("pin").textContent = "*".repeat(digits.length);
+      return;
+    }
+  }
+  refresh();
+}
+for (const key of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "Enter"]) {
+  const button = document.createElement("button");
+  button.textContent = key;
+  if (key === "⌫") button.setAttribute("aria-label", "Delete last digit");
+  button.onclick = () => press(key);
+  $("keys").append(button);
+}
+document.addEventListener("keydown", e => {  // the computer's number keys work too
+  if (step !== "pin" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^\d$/.test(e.key)) press(e.key);
+  else if (e.key === "Backspace") press("⌫");
+});
+
+for (const [number, name] of CUSTOMERS) $("number").add(new Option(`${number}, ${name}`, number));
+refresh();
+</script>
+</body>
+</html>
