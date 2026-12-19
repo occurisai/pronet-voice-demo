@@ -5,3 +5,5 @@
 .pytest_cache/
 **/__pycache__/
 tests/
+models/
+.pip-tmp/

@@ -6,7 +6,10 @@ services:
         required: false
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - models:/models  # downloaded once, kept between restarts
     read_only: true
+    tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
@@ -25,4 +28,5 @@ services:
     restart: unless-stopped
 
 volumes:
+  models:
   caddy_data:
