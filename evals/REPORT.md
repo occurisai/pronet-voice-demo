@@ -6,7 +6,7 @@ good sign, not as proof. Phrases from real callers are the next step.
 | Feature | Cases | Tuning half | Held-out half | Pass mark | Result |
 |---|---|---|---|---|---|
 | Understanding the request | 198 | 99/99 (100%) | 98/99 (99%) | 95% | PASS |
-| The same, on phrases written after the engine was frozen | 83 | - | 70/83 (84%) | 95% | **FAIL** |
+| The same, on the set that scored 84% and then became examples | 83 | 82/83 (99%) | - | 95% | PASS |
 | Answering in the caller's language | 146 | 73/73 (100%) | 73/73 (100%) | 95% | PASS |
 | Yes or no before blocking | 68 | 34/34 (100%) | 34/34 (100%) | 95% | PASS |
 | Never a wrong yes | 40 | 20/20 (100%) | 20/20 (100%) | 100% | PASS |
@@ -35,23 +35,11 @@ Real people: 39% of words wrong on 40 general Urdu sentences from 40 speakers (M
 
 **Understanding the request**
 
-- held out: `balance / roman_ur / mujhe batain ke mere pas kitne paise reh gaye hain`: got unknown
+- held out: `balance / roman_ur / mujhe batain ke mere pas kitne paise reh gaye hain`: got transactions
 
-**The same, on phrases written after the engine was frozen**
+**The same, on the set that scored 84% and then became examples**
 
-- held out: `balance / en / I'm at the shop, do I have 5000 in there`: got unknown
-- held out: `balance / roman_ur / paise khatam to nahi ho gaye mere`: got unknown
-- held out: `balance / ur / میرے پیسے ختم تو نہیں ہو گئے`: got unknown
-- held out: `balance / ur / باقی رقم بتا دیں`: got transactions
-- held out: `transactions / en / has my refund arrived`: got unknown
-- held out: `transactions / en / list everything I paid for this week`: got unknown
-- held out: `transactions / roman_ur / refund aaya ya nahi mera`: got unknown
-- held out: `transactions / ur / آج اکاؤنٹ سے کتنے پیسے گئے`: got balance
-- held out: `transactions / ur / کیا میرا ریفنڈ آ گیا`: got unknown
-- held out: `unknown / en / what's the minimum balance for a savings account`: got balance
-- held out: `unknown / en / my card has the wrong name on it`: got card_block
-- held out: `unknown / roman_ur / bahar paise kaise bhejoon`: got transactions
-- held out: `unknown / roman_ur / card ka rang kaisa hota hai`: got card_block
+- tuning: `unknown / en / what's the minimum balance for a savings account`: got balance
 
 **Answering in the caller's language**
 

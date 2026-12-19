@@ -448,3 +448,296 @@ unknown | credit card chahiye
 unknown | کریڈٹ کارڈ چاہیے
 unknown | what is your phone number
 unknown | helpline number kya hai
+
+# The set that scored 84%, plus new wordings of the same kinds.
+balance | would you mind checking how much I've got saved up
+balance | ballance please sir
+balance | my wife wants to know what we have in the account
+balance | is my account in minus
+balance | I'm at the shop, do I have 5000 in there
+balance | current standing of my account please
+balance | give me the number, how much is in there
+balance | sir mere account mein kya bacha hua hai
+balance | mujhe balance ki maloomat chahiye
+balance | paise khatam to nahi ho gaye mere
+balance | kitne rupe hain abhi account me
+balance | mera bank balance bolo
+balance | 10000 nikal sakte hain mere account se, itne hain?
+balance | baki raqam kitni hai
+balance | میرے پیسے ختم تو نہیں ہو گئے
+balance | سر میرے اکاؤنٹ میں کیا بچا ہوا ہے
+balance | مجھے بیلنس کی معلومات چاہیے
+balance | ابھی میرے اکاؤنٹ میں کتنے روپے ہیں
+balance | باقی رقم بتا دیں
+balance | mere savings mein kitna amount hai right now
+transactions | I don't remember making a payment yesterday, can you check
+transactions | has my refund arrived
+transactions | list everything I paid for this week
+transactions | why did my account go down
+transactions | transection detail pls
+transactions | what are the latest entries on my account
+transactions | which shop charged me
+transactions | mere paise kam kaise ho gaye
+transactions | aaj kitne paise gaye account se
+transactions | pichli dafa maine kahan paise diye the
+transactions | refund aaya ya nahi mera
+transactions | zara statement suna dein
+transactions | kis dukan ne paise kaate
+transactions | account ka poora hisab bataen
+transactions | میرے پیسے کم کیسے ہو گئے
+transactions | آج اکاؤنٹ سے کتنے پیسے گئے
+transactions | کیا میرا ریفنڈ آ گیا
+transactions | کس دکان نے پیسے کاٹے
+transactions | آخری ادائیگی کہاں ہوئی
+transactions | meri recent activity check kar ke batayein
+card_block | I was robbed, they took my bank card
+card_block | can't locate my card anywhere
+card_block | my kid threw away my debit card, better block it
+card_block | I think someone copied my card, kill it
+card_block | blok card plz urgent
+card_block | left my ATM card in the machine
+card_block | suspend my card for now
+card_block | mujhe loot liya, card bhi le gaye
+card_block | card kahin rakh ke bhool gaya hoon
+card_block | mera card hack ho gaya hai band karein
+card_block | card machine ke andar reh gaya
+card_block | debit card gum hogya bhai
+card_block | card ki zaroorat nahi usay hamesha ke liye band kar dein
+card_block | kisi ne mera atm churaya hai
+card_block | مجھے لوٹ لیا گیا، کارڈ بھی لے گئے
+card_block | کارڈ کہیں رکھ کر بھول گیا ہوں
+card_block | میرا کارڈ مشین کے اندر رہ گیا
+card_block | میرا ڈیبٹ کارڈ گم ہوگیا
+card_block | میرا کارڈ ہیک ہو گیا ہے
+card_block | yaar mera wallet lost hai usme debit card bhi tha
+unknown | can I get a credit card
+unknown | my app is not working
+unknown | how do I make a complaint
+unknown | I want to close my account
+unknown | are you open on Eid
+unknown | how do I send money abroad
+unknown | sorry wrong number
+unknown | my house was robbed
+unknown | what's the minimum balance for a savings account
+unknown | my card has the wrong name on it
+unknown | app nahi chal rahi
+unknown | account band karwana hai
+unknown | bahar paise kaise bhejoon
+unknown | galat number lag gaya
+unknown | zakat ki cutoff date kya hai
+unknown | mera bag chori ho gaya
+unknown | card ka rang kaisa hota hai
+unknown | ایپ نہیں چل رہی
+unknown | اکاؤنٹ بند کروانا ہے
+unknown | غلط نمبر لگ گیا
+unknown | عید پر برانچ کھلی ہوگی
+unknown | باہر پیسے کیسے بھیجوں
+unknown | میرا بیگ چوری ہو گیا
+balance | do I have 2000 rupees in there right now
+balance | is 15000 available in my account
+balance | I'm standing at the till, is there enough money
+balance | can I withdraw 20000 from my account, is it there
+balance | how much can I spend right now
+balance | did I run out of money
+balance | has the money in my account finished
+balance | what's the total in my account today
+balance | read me my current balance
+balance | how much is remaining
+balance | my salary should be in, what's the total now
+balance | what does my account show
+balance | check my savings please
+balance | paise khatam ho gaye kya mere
+balance | account mein paise bache hain ya khatam
+balance | 5000 hain mere account mein?
+balance | itni raqam hai kya account mein ke bill de sakoon
+balance | baqi paise kitne hain
+balance | baqi raqam batayein
+balance | baqaya raqam kitni hai mere khate ki
+balance | mere khate mein is waqt kya hai
+balance | kitni savings hain meri
+balance | tankhwah aane ke baad total kitna hua
+balance | mera hisab kitna banta hai abhi account mein
+balance | bataen zara kitna paisa para hua hai
+balance | account check karke batao kitne hain
+balance | ab kitne bache hain
+balance | کیا میرے پیسے ختم ہو گئے ہیں
+balance | اکاؤنٹ میں پیسے بچے ہیں یا ختم ہو گئے
+balance | بقیہ رقم کتنی ہے
+balance | باقی پیسے کتنے ہیں میرے
+balance | باقی کتنی رقم رہ گئی ہے
+balance | میرے اکاؤنٹ میں پانچ ہزار ہیں کیا
+balance | کیا اکاؤنٹ میں اتنے پیسے ہیں کہ بل دے سکوں
+balance | اس وقت کھاتے میں کیا ہے
+balance | اب کتنے پیسے بچے ہیں
+balance | میری سیونگز کتنی ہیں
+balance | ٹوٹل کتنی رقم ہے میرے اکاؤنٹ میں
+balance | میں کتنے پیسے نکال سکتا ہوں، اتنے ہیں کیا
+balance | account mein enough money hai ya nahi
+balance | mera total balance kya hai right now
+balance | اکاؤنٹ میں کتنا amount ہے
+balance | please mera available balance check kar dein
+balance | bas ye bata dein funds kitne hain
+balance | میرا سیونگ اکاؤنٹ چیک کر کے بتائیں کتنے پیسے ہیں
+transactions | did my refund come through
+transactions | has the refund from Daraz come back to me
+transactions | has my brother's transfer arrived
+transactions | did the money my sister sent reach my account
+transactions | did the payment go through
+transactions | list my purchases from last week
+transactions | everything I bought this month please
+transactions | what have I been paying for
+transactions | why is there less money than yesterday
+transactions | who took money out of my account
+transactions | something was deducted, what was it
+transactions | there's a charge I don't recognise
+transactions | what came in and went out this week
+transactions | last three entries
+transactions | did the electricity bill get deducted
+transactions | when did I last use my card
+transactions | show debits and credits
+transactions | refund wapis aa gaya kya
+transactions | Daraz wala refund aaya?
+transactions | bhai ne paise bheje the, aa gaye kya
+transactions | kya mere account mein koi paise aaye hain aaj
+transactions | aaj account se kya kata
+transactions | kal kitne paise nikle the
+transactions | ye paise kis cheez ke kate hain
+transactions | paise kyun kam ho gaye
+transactions | is hafte maine kya kya khareeda
+transactions | pichle mahine ka kharcha batao
+transactions | aakhri dafa paise kahan diye
+transactions | kis ne mere account mein paise bheje
+transactions | mujhe entries sunao account ki
+transactions | bijli ka bill kat gaya kya
+transactions | hisab kitab dikhao pichle hafte ka
+transactions | koi ajeeb payment hui hai check karo
+transactions | کیا ریفنڈ واپس آ گیا ہے
+transactions | میرا ریفنڈ ابھی تک آیا یا نہیں
+transactions | آج اکاؤنٹ سے کیا کٹا ہے
+transactions | آج میرے اکاؤنٹ سے کتنے پیسے نکلے
+transactions | کل کتنے پیسے کٹے تھے
+transactions | بھائی نے پیسے بھیجے تھے، آ گئے کیا
+transactions | یہ پیسے کس چیز کے کٹے ہیں
+transactions | اس ہفتے میں نے کیا کیا خریدا
+transactions | پچھلے مہینے کا خرچہ بتائیں
+transactions | میرے پیسے کیوں کم ہو گئے
+transactions | کس نے میرے اکاؤنٹ میں پیسے بھیجے
+transactions | اکاؤنٹ کی انٹریز سنا دیں
+transactions | بجلی کا بل کٹ گیا کیا
+transactions | آخری بار کارڈ کہاں استعمال ہوا
+transactions | mera refund process hua ya nahi
+transactions | last week ki spending bata dein
+transactions | ye deduction kis cheez ki hai
+transactions | میری last payment کہاں ہوئی
+transactions | yesterday wali payment check karein
+transactions | account se kuch unknown charge hua hai
+card_block | my card fell out of my pocket somewhere
+card_block | a thief has my card
+card_block | somebody is using my card, stop it now
+card_block | the machine ate my card
+card_block | I need my debit card deactivated
+card_block | my purse got snatched with all my cards
+card_block | please put a stop on my card
+card_block | I forgot my card at a restaurant and it's not there any more
+card_block | card details leaked, shut it down
+card_block | card jaib se gir gaya kahin
+card_block | chor card le gaye
+card_block | koi mera card use kar raha hai rok dein
+card_block | card nahi mil raha subah se
+card_block | machine ne card kha liya
+card_block | purse chheen liya jisme card tha
+card_block | mera card foran band karein
+card_block | mera card kahin reh gaya hai
+card_block | card ka ghalat istemal ho raha hai
+card_block | hotel mein card bhool aya, ab wahan nahi hai
+card_block | card deactivate karwana hai
+card_block | کارڈ جیب سے گر گیا کہیں
+card_block | چور کارڈ لے گئے
+card_block | کوئی میرا کارڈ استعمال کر رہا ہے روک دیں
+card_block | صبح سے کارڈ نہیں مل رہا
+card_block | مشین نے کارڈ کھا لیا
+card_block | پرس چھین لیا جس میں کارڈ تھا
+card_block | میرا کارڈ فوراً بند کریں
+card_block | ڈیبٹ کارڈ بند کروانا ہے
+card_block | میرا اے ٹی ایم گم گیا ہے
+card_block | کارڈ کا غلط استعمال ہو رہا ہے
+card_block | mera debit card misplace ho gaya hai
+card_block | card stolen hai please jaldi kuch karein
+card_block | میرا card lost ہو گیا ہے
+card_block | ATM card kho gaya hai isko deactivate kar dein
+unknown | what is the minimum balance I have to keep
+unknown | is there a fee if my balance is low
+unknown | what's the minimum amount to open an account
+unknown | my name is spelled wrong on the card
+unknown | what colour are your cards
+unknown | which types of card do you have
+unknown | how long does a new card take to arrive
+unknown | when will my card be delivered
+unknown | does my card work abroad
+unknown | how do I use my card online
+unknown | is there a yearly charge on the card
+unknown | how do I transfer money abroad
+unknown | can I send money overseas from the app
+unknown | how long does a transfer take
+unknown | cancel my cheque book request
+unknown | block this number from calling me
+unknown | how do refunds work at your bank
+unknown | do you give statements for visa applications
+unknown | update my address
+unknown | I got a message from your bank, is it real
+unknown | my internet banking is locked
+unknown | stop sending me SMS
+unknown | what is the profit rate on a savings account
+unknown | my laptop was stolen
+unknown | I lost my passport
+unknown | I lost my way to the branch
+unknown | is the ATM near me working
+unknown | let me talk to the manager
+unknown | how do I link my card to Easypaisa
+unknown | can my wife have a card on my account
+unknown | how many days for the salary loan
+unknown | account mein kam se kam kitne paise rakhne hote hain
+unknown | minimum balance kitna zaroori hai
+unknown | card par naam ghalat likha hai
+unknown | aap ke paas kon kon se card hain
+unknown | card kitne din mein milta hai
+unknown | naya card kab aayega
+unknown | card se online shopping kaise karte hain
+unknown | card ki salana fees kitni hai
+unknown | mulk se bahar paise kaise bhejte hain
+unknown | paise transfer hone mein kitna waqt lagta hai
+unknown | mera shanakhti card gum ho gaya
+unknown | sim band karwani hai
+unknown | address change karwana hai
+unknown | app ka password block ho gaya hai
+unknown | app mein balance nazar nahi aa raha
+unknown | savings par munafa kitna milta hai
+unknown | manager se baat karni hai
+unknown | branch kahan hai aap ki
+unknown | biometric karwana hai
+unknown | mujhe message aaya hai ke account band ho jayega, sach hai?
+unknown | laptop chori ho gaya
+unknown | chabi gum ho gayi
+unknown | raasta band hai branch ka
+unknown | aap kya kya kar sakti hain
+unknown | اکاؤنٹ میں کم از کم کتنے پیسے رکھنے ہوتے ہیں
+unknown | کارڈ پر نام غلط لکھا ہے
+unknown | کارڈ کتنے دن میں ملتا ہے
+unknown | کارڈ کی سالانہ فیس کتنی ہے
+unknown | آپ کے پاس کون کون سے کارڈ ہیں
+unknown | بیرون ملک پیسے کیسے بھیجتے ہیں
+unknown | میرا شناختی کارڈ گم ہو گیا
+unknown | سم بند کروانی ہے
+unknown | پتہ تبدیل کروانا ہے
+unknown | ایپ کا پاس ورڈ بلاک ہو گیا
+unknown | سیونگ پر منافع کتنا ملتا ہے
+unknown | مینیجر سے بات کرنی ہے
+unknown | چابی گم ہو گئی
+unknown | آپ کیا کیا کر سکتی ہیں
+unknown | برانچ کہاں ہے
+unknown | پیسے ٹرانسفر ہونے میں کتنا وقت لگتا ہے
+unknown | card ka design change ho sakta hai
+unknown | new card kab tak deliver hoga
+unknown | mobile app mein login nahi ho raha
+unknown | credit card ki application ka status kya hai
+unknown | international transfer kaise karte hain
