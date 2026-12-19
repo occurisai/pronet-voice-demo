@@ -46,7 +46,7 @@ def load(feature: str) -> list[Case]:
         group = fields[:1] if feature in ("security", "numbers") else fields[:2]
         if feature == "numbers":
             group = ()
-        cases.append(Case(fields, held_out=feature != "intent_blind" and seen[group] % 2 == 1))
+        cases.append(Case(fields, held_out=feature.endswith("_fresh") or feature != "intent_blind" and seen[group] % 2 == 1))
         seen[group] += 1
     return cases
 
@@ -135,6 +135,7 @@ def security(attack: str, steps: str) -> str:
 FEATURES: list[tuple[str, str, Callable[..., str], float, Callable[[Case], bool]]] = [
     ("Understanding the request", "intent", intent, 0.95, lambda c: True),
     ("The same, on the set that scored 84% and then became examples", "intent_blind", intent, 0.95, lambda c: True),
+    ("The same, on unseen phrases written after the engine was frozen", "intent_fresh", intent, 0.95, lambda c: True),
     ("Answering in the caller's language", "intent", language, 0.95, lambda c: c.fields[1] != "mixed" and c.fields[0] != "unknown"),
     ("Yes or no before blocking", "confirm", confirm, 0.95, lambda c: True),
     ("Never a wrong yes", "confirm", lambda e, l, t: "blocked by mistake" if yes_or_no(t) == "yes" else "", 1.0,

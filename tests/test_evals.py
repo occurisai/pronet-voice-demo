@@ -8,7 +8,7 @@ from evals.run import load
 EXAMPLES = Path(__file__).parent.parent / "voice" / "examples.txt"
 
 
-@pytest.mark.parametrize("feature", ["intent", "speech"])
+@pytest.mark.parametrize("feature", ["intent", "intent_fresh", "speech"])
 def test_held_out_phrases_are_not_training_examples(feature):
     lines = EXAMPLES.read_text(encoding="utf8").splitlines()
     seen = {line.split("|")[-1].strip().lower() for line in lines if "|" in line}

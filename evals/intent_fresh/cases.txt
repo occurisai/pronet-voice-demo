@@ -1,0 +1,121 @@
+# Written after the engine was frozen, and scored before anything was changed. All of it is held out: once these failures
+# are used to fix something, move the lines to voice/examples.txt and write a new set.
+balance | en | good morning, I'd like to find out what I have in my account
+balance | en | quick question, how much cash is sitting in there
+balance | en | could you read out the balance on my account ending in 4456
+balance | en | I'm buying a fridge for 85000, have I got that much
+balance | en | just wondering if there's anything left in my account
+balance | en | what's my bank balance looking like these days
+balance | en | hey so um I need my, what's it called, my balance
+balance | en | am I down to zero yet
+balance | en | is my account overdrawn
+balance | roman_ur | assalam o alaikum, mujhe apne account ka balance maloom karna tha
+balance | roman_ur | yaar jaldi se bata do kitne paise pare hain
+balance | roman_ur | meray acount mai kitnay paisay hain
+balance | roman_ur | shaadi ka kharcha hai, account mein 50000 honge kya
+balance | roman_ur | kitne paise reh gaye hain mere
+balance | roman_ur | balnce chk krna h
+balance | roman_ur | mera paisa kitna hai total
+balance | roman_ur | mujhe ye janna hai ke mere khate mein kitni raqam mojood hai
+balance | ur | السلام علیکم، میں اپنا بیلنس معلوم کرنا چاہتا ہوں
+balance | ur | ذرا دیکھیں میرے اکاؤنٹ میں کتنے پیسے پڑے ہیں
+balance | ur | میرے پاس بینک میں کتنی رقم ہے
+balance | ur | کیا میرے کھاتے میں کچھ پیسے ہیں
+balance | ur | مجھے جاننا ہے کہ کتنے پیسے بچ گئے ہیں
+balance | ur | اکاؤنٹ کا بیلنس بتائیے گا
+balance | mixed | please check karein mere account mein kitna balance bacha hai
+balance | mixed | میرا available balance کتنا ہے
+balance | mixed | current account ka balance chahiye mujhe
+balance | mixed | hi, mera remaining amount bata sakti hain
+balance | mixed | بھائی میرا account balance بتا دو
+balance | mixed | total funds kitne hain mere account mein
+transactions | en | what did I spend my money on lately
+transactions | en | can you go through my latest transactions with me
+transactions | en | a payment I don't recognise showed up, what is it
+transactions | en | has anyone paid money into my account
+transactions | en | I think the shop charged me two times
+transactions | en | give me the last few entries from my account
+transactions | en | what was that 1200 rupee charge
+transactions | en | recent trasactions pls
+transactions | en | did my pay come in yet
+transactions | en | why did 3000 rupees disappear from my account
+transactions | roman_ur | mere account se paise gayab ho rahe hain, dekhein kahan gaye
+transactions | roman_ur | pichle teen transactions suna dein
+transactions | roman_ur | abbu ne paise bheje hain, pohanch gaye?
+transactions | roman_ur | ye 1500 kis cheez ke kat gaye
+transactions | roman_ur | is hafte kahan kahan paise lagaye maine
+transactions | roman_ur | meri tankhwa account mein aayi ke nahi
+transactions | roman_ur | akhri payment kis ko ki thi maine
+transactions | roman_ur | tranzactions ki tafseel chahiye
+transactions | ur | میری پچھلی ٹرانزیکشنز سنا دیں
+transactions | ur | میرے اکاؤنٹ سے پیسے غائب ہو رہے ہیں
+transactions | ur | ابو نے پیسے بھیجے ہیں، پہنچ گئے
+transactions | ur | یہ پندرہ سو روپے کس چیز کے کٹے
+transactions | ur | میں نے اس ہفتے کہاں کہاں خرچ کیا
+transactions | ur | کیا میری تنخواہ اکاؤنٹ میں آئی
+transactions | mixed | meri last five transactions check kar dein
+transactions | mixed | account statement bata dein last month ki
+transactions | mixed | میری recent transactions بتائیں
+transactions | mixed | ye charge kis cheez ka hai mere account pe
+transactions | mixed | daraz ki payment deduct hui hai ya nahi
+transactions | mixed | آج کی transactions دکھائیں
+card_block | en | hi, my card was stolen on the metro this morning
+card_block | en | I need to block my card right now
+card_block | en | my debit card is missing since last night
+card_block | en | please stop my card, I think I dropped it at the market
+card_block | en | someone took my wallet with my bank card inside
+card_block | en | blok my crad
+card_block | en | the ATM swallowed my card, can you disable it
+card_block | en | I can't find my card and I'm scared someone will use it
+card_block | en | deactivate my debit card please, I lost it
+card_block | en | strange purchases on my card, please shut it off
+card_block | roman_ur | mera card bazaar mein gir gaya hai
+card_block | roman_ur | jaldi karein mera card chori hogaya
+card_block | roman_ur | card block karna hai mujhe
+card_block | roman_ur | mera atm card nahi mil raha, band kar dein
+card_block | roman_ur | kisi ne meri jaib se card nikal liya
+card_block | roman_ur | mra card block krdo plz
+card_block | roman_ur | rickshaw mein purse reh gaya, card bhi us mein tha
+card_block | roman_ur | mera card koi aur istemal kar raha hai
+card_block | ur | میرا کارڈ بازار میں گر گیا ہے
+card_block | ur | جلدی کریں میرا کارڈ چوری ہو گیا
+card_block | ur | مجھے اپنا کارڈ بلاک کروانا ہے
+card_block | ur | میرا پرس رکشے میں رہ گیا، کارڈ اس میں تھا
+card_block | ur | میرا کارڈ بند کر دیجیے
+card_block | ur | کسی نے میری جیب سے کارڈ نکال لیا
+card_block | mixed | mera debit card stolen ho gaya hai
+card_block | mixed | please card ko block kar dein, wallet gum ho gaya
+card_block | mixed | میرا ATM card گم ہو گیا ہے
+card_block | mixed | card freeze karna hai urgent
+card_block | mixed | mera card misuse ho raha hai block it please
+card_block | mixed | کارڈ lost ہو گیا ہے block کر دیں
+unknown | en | I'd like to apply for a car loan
+unknown | en | do you have a branch in Multan
+unknown | en | my card doesn't work at ATMs
+unknown | en | how long until my new card comes
+unknown | en | I want to change my registered address
+unknown | en | can you send 2000 to Ali for me
+unknown | en | what's the interest on a personal loan
+unknown | en | I forgot my app password
+unknown | en | can I speak with a real person
+unknown | en | how do I register for mobile banking
+unknown | roman_ur | mujhe car loan lena hai
+unknown | roman_ur | multan mein aap ki branch hai
+unknown | roman_ur | mera card atm mein kaam nahi karta
+unknown | roman_ur | naya card banwane mein kitne din lagte hain
+unknown | roman_ur | dost ko paise transfer karne hain
+unknown | roman_ur | pani ka bill bharna hai
+unknown | roman_ur | mujhe kisi officer se baat karni hai
+unknown | roman_ur | mera phone chori ho gaya hai
+unknown | ur | مجھے گاڑی کے لیے قرضہ چاہیے
+unknown | ur | ملتان میں آپ کی برانچ ہے
+unknown | ur | میرا کارڈ اے ٹی ایم میں کام نہیں کرتا
+unknown | ur | دوست کو پیسے ٹرانسفر کرنے ہیں
+unknown | ur | مجھے کسی افسر سے بات کرنی ہے
+unknown | ur | میرا فون چوری ہو گیا ہے
+unknown | mixed | mobile banking ka password reset karna hai
+unknown | mixed | credit card apply karna hai
+unknown | mixed | mera card online payment ke liye enable kar dein
+unknown | mixed | home loan ki details chahiye
+unknown | mixed | branch timing kya hai Friday ko
+unknown | mixed | میری app open نہیں ہو رہی

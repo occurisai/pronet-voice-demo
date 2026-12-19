@@ -5,8 +5,9 @@ good sign, not as proof. Phrases from real callers are the next step.
 
 | Feature | Cases | Tuning half | Held-out half | Pass mark | Result |
 |---|---|---|---|---|---|
-| Understanding the request | 198 | 99/99 (100%) | 98/99 (99%) | 95% | PASS |
-| The same, on the set that scored 84% and then became examples | 83 | 82/83 (99%) | - | 95% | PASS |
+| Understanding the request | 198 | 99/99 (100%) | 99/99 (100%) | 95% | PASS |
+| The same, on the set that scored 84% and then became examples | 83 | 83/83 (100%) | - | 95% | PASS |
+| The same, on unseen phrases written after the engine was frozen | 119 | - | 114/119 (96%) | 95% | PASS |
 | Answering in the caller's language | 146 | 73/73 (100%) | 73/73 (100%) | 95% | PASS |
 | Yes or no before blocking | 68 | 34/34 (100%) | 34/34 (100%) | 95% | PASS |
 | Never a wrong yes | 40 | 20/20 (100%) | 20/20 (100%) | 100% | PASS |
@@ -35,11 +36,19 @@ Real people: 39% of words wrong on 40 general Urdu sentences from 40 speakers (M
 
 **Understanding the request**
 
-- held out: `balance / roman_ur / mujhe batain ke mere pas kitne paise reh gaye hain`: got transactions
+None.
 
 **The same, on the set that scored 84% and then became examples**
 
-- tuning: `unknown / en / what's the minimum balance for a savings account`: got balance
+None.
+
+**The same, on unseen phrases written after the engine was frozen**
+
+- held out: `balance / en / is my account overdrawn`: got unknown
+- held out: `balance / roman_ur / shaadi ka kharcha hai, account mein 50000 honge kya`: got transactions
+- held out: `transactions / ur / کیا میری تنخواہ اکاؤنٹ میں آئی`: got balance
+- held out: `unknown / roman_ur / mera card atm mein kaam nahi karta`: got card_block
+- held out: `unknown / ur / میرا کارڈ اے ٹی ایم میں کام نہیں کرتا`: got card_block
 
 **Answering in the caller's language**
 
