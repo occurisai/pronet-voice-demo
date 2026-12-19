@@ -20,7 +20,7 @@ from enum import Enum
 from bank.base import BankAdapter, BankUnavailable, Grant, PinLocked, SessionExpired, WrongPin
 
 from .engines import Barrier, is_goodbye, is_urgent, yes_or_no
-from .replies import Segment, Speaker, join, number_words, spell
+from .replies import Segment, Speaker, code, join, number
 
 audit = logging.getLogger("audit")
 MIN_CONFIDENCE = 0.6
@@ -153,13 +153,14 @@ class Orchestrator:
             return self._reply(call, "keypad_not_needed")
         if not (len(digits) == 4 and digits.isascii() and digits.isdigit()):
             call.log("pin_check", result="not_4_digits")
-            return self._reply(call, "ask_pin")
+            return self._reply(call, "pin_wrong_length" if digits else "no_pin", digits=number(4, "digits"))
         yield from self._filler(call)
         try:
             call.grant = self._bank.verify_pin(call.caller_number, digits)
         except WrongPin as e:
             call.log("pin_check", result="wrong", tries_left=e.tries_left)
-            return self._reply(call, "wrong_pin", tries=number_words(e.tries_left))
+            key = "wrong_pin" if e.tries_left > 1 else "wrong_pin_last_try"
+            return self._reply(call, key, tries=number(e.tries_left))
         except PinLocked:
             call.log("pin_check", result="locked")
             call.log("alert", kind="pin_lockout", caller=f"***{call.caller_number[-4:]}")
@@ -185,17 +186,20 @@ class Orchestrator:
         elif intent == "transactions":
             rows = self._bank.list_transactions(token, account)
             call.log("bank", operation="list_transactions", result="ok", count=len(rows))
-            answer = (self._reply(call, "transactions", rows=self._speaker.transactions(rows, call.language)) if rows
-                      else self._reply(call, "no_transactions"))
+            if rows:
+                answer = self._reply(call, "transactions", rows=self._speaker.transactions(rows, call.language),
+                                     count=number(len(rows), "transactions" if len(rows) > 1 else "transaction"))
+            else:
+                answer = self._reply(call, "no_transactions")
         else:
             reference = self._bank.create_ticket(token, account, "replacement card")
             call.log("bank", operation="create_ticket", result="ok", reference=reference)
-            answer = self._reply(call, "replacement_card", reference=spell(reference))
+            answer = self._reply(call, "replacement_card", reference=code(reference))
         return self._answered(call, answer)
 
     def _confirm_block(self, call: Call) -> Reply:
         call.step = Step.confirm_block
-        return self._reply(call, "confirm_block", last4=spell(call.grant.card_last4))
+        return self._reply(call, "confirm_block", last4=code(call.grant.card_last4))
 
     def _block_card(self, call: Call) -> Steps:
         grant = call.grant
@@ -209,8 +213,8 @@ class Orchestrator:
             call.log("bank", operation="block_card", result="failed", error=type(e).__name__)
             return self._end(call, "block_not_confirmed", "handoff")
         call.log("bank", operation="block_card", result="ok", card=f"***{done.card_last4}", reference=done.reference)
-        return self._answered(call, self._reply(call, "card_blocked", last4=spell(done.card_last4),
-                                                reference=spell(done.reference)))
+        return self._answered(call, self._reply(call, "card_blocked", last4=code(done.card_last4),
+                                                reference=code(done.reference)))
 
     # ---- helpers
 
@@ -251,7 +255,7 @@ class Orchestrator:
             return self._reply(call, "say_again")
         if call.unclear == 2:
             call.step = Step.menu
-            return self._reply(call, "menu", one="one", two="two", three="three")
+            return self._reply(call, "menu", one=number(1), two=number(2), three=number(3))
         return self._end(call, "handoff", "handoff")
 
     def _answered(self, call: Call, answer: Reply) -> Reply:
@@ -268,6 +272,6 @@ class Orchestrator:
         call.log("call_ended", outcome=outcome)
         return reply
 
-    def _reply(self, call: Call, key: str, **values: str | Reply) -> Reply:
+    def _reply(self, call: Call, key: str, **values: Segment | Reply) -> Reply:
         call.log("reply", template=key, language=call.language)  # the template only, never the filled-in text
         return self._speaker.say(key, call.language, **values)

@@ -34,8 +34,8 @@
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
-        "description_ur": "اے ٹی ایم سے رقم",
-        "description_roman": "ATM se raqam",
+        "description_ur": "اے ٹی ایم وڈرال",
+        "description_roman": "ATM withdrawal",
         "amount": -10035
       },
       {
@@ -82,8 +82,8 @@
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
-        "description_ur": "اے ٹی ایم سے رقم",
-        "description_roman": "ATM se raqam",
+        "description_ur": "اے ٹی ایم وڈرال",
+        "description_roman": "ATM withdrawal",
         "amount": -10070
       },
       {
@@ -130,8 +130,8 @@
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
-        "description_ur": "اے ٹی ایم سے رقم",
-        "description_roman": "ATM se raqam",
+        "description_ur": "اے ٹی ایم وڈرال",
+        "description_roman": "ATM withdrawal",
         "amount": -10105
       },
       {
@@ -178,8 +178,8 @@
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
-        "description_ur": "اے ٹی ایم سے رقم",
-        "description_roman": "ATM se raqam",
+        "description_ur": "اے ٹی ایم وڈرال",
+        "description_roman": "ATM withdrawal",
         "amount": -10140
       },
       {
@@ -226,8 +226,8 @@
       {
         "date": "2026-12-14",
         "description": "ATM withdrawal",
-        "description_ur": "اے ٹی ایم سے رقم",
-        "description_roman": "ATM se raqam",
+        "description_ur": "اے ٹی ایم وڈرال",
+        "description_roman": "ATM withdrawal",
         "amount": -10175
       },
       {
@@ -238,6 +238,6 @@
         "amount": -1175
       }
     ],
-    "block_reference": "CB-5D21A0"
+    "block_reference": "CB5D-21A0"
   }
 ]

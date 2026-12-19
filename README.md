@@ -57,8 +57,9 @@ the trace. The bank is in memory, so a restart undoes card blocks and PIN lockou
 
 Turns and keypad entries answer with one JSON object per line. If the bank has to be asked, a `"type": "filler"` line
 ("One moment, let me check.") arrives first, to be played while the lookup runs. The last line is always the
-`"type": "reply"`. Each line has `segments` such as `{"lang": "en", "text": "two lakh rupees"}`, so Step 2 can send
-every piece to the right voice. Urdu segments also have a `roman` version for display.
+`"type": "reply"`. Each line has `text` to show, and `segments` so Step 2 can send every piece to the right voice. A
+segment has a `spoken` form ("one lakh eighty-four thousand rupees") and a `display` form ("Rs 1,84,000"), made from
+the same value. Urdu segments also have a `roman` version for display.
 
 ## How it works
 

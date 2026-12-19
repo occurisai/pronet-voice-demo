@@ -1,10 +1,11 @@
 """Everything the agent can say, as segments tagged with a language so each goes to the right voice.
 
-Urdu segments carry Urdu script for speech and the browser, plus Roman Urdu for screens that
-can't show right-to-left text. Both versions of a line keep their {values} in the same order.
+Each segment has two forms made from the same value: spoken ("one lakh eighty-four thousand
+rupees") and display ("Rs 1,84,000"). Numbers are English also inside Urdu replies, because most
+callers follow them better. Code puts them in, never an engine.
 
-Numbers are always English words, also inside Urdu replies, because most callers follow them
-better. Code puts them in, never an engine.
+Urdu segments also have Roman Urdu for screens that can't show right-to-left text. Both versions
+of a line keep their {values} in the same order.
 """
 from __future__ import annotations
 
@@ -50,14 +51,29 @@ REPLIES = {
         "roman": "Fikar na karein, main abhi aap ka card block kar rahi hoon.",
     },
     "ask_pin": {
-        "en": "Please enter your four-digit PIN on the keypad. Don't say it out loud.",
+        "en": "Please enter your PIN on the keypad. Don't say it out loud.",
         "ur": "براہ کرم اپنا پن کی پیڈ پر درج کریں۔ اسے بول کر نہ بتائیں۔",
         "roman": "Barah-e-karam apna PIN keypad par darj karein. Isay bol kar na batayein.",
     },
     "wrong_pin": {
-        "en": "That PIN is not correct. Tries left: {tries}. Please try again on the keypad.",
-        "ur": "یہ پن درست نہیں ہے۔ آپ {tries} بار اور کوشش کر سکتے ہیں۔ براہ کرم کی پیڈ پر دوبارہ درج کریں۔",
-        "roman": "Yeh PIN durust nahi hai. Aap {tries} baar aur koshish kar sakte hain. Barah-e-karam keypad par dobara darj karein.",
+        "en": "That PIN didn't match. Please try again, you have {tries} tries left.",
+        "ur": "یہ پن درست نہیں۔ دوبارہ کوشش کریں، آپ کے پاس {tries} کوششیں باقی ہیں۔",
+        "roman": "Yeh PIN durust nahi. Dobara koshish karein, aap ke paas {tries} koshishein baaqi hain.",
+    },
+    "wrong_pin_last_try": {
+        "en": "That PIN didn't match. Please try again, you have {tries} try left.",
+        "ur": "یہ پن درست نہیں۔ دوبارہ کوشش کریں، آپ کے پاس {tries} کوشش باقی ہے۔",
+        "roman": "Yeh PIN durust nahi. Dobara koshish karein, aap ke paas {tries} koshish baaqi hai.",
+    },
+    "no_pin": {
+        "en": "I didn't get a PIN, please enter {digits}.",
+        "ur": "میں نے کوئی پن نہیں سنا، براہ کرم {digits} درج کریں۔",
+        "roman": "Main ne koi PIN nahi suna, barah-e-karam {digits} darj karein.",
+    },
+    "pin_wrong_length": {
+        "en": "Your PIN should be {digits}. Please enter it again.",
+        "ur": "آپ کا پن {digits} کا ہونا چاہیے۔ براہ کرم دوبارہ درج کریں۔",
+        "roman": "Aap ka PIN {digits} ka hona chahiye. Barah-e-karam dobara darj karein.",
     },
     "locked": {
         "en": "For your security, phone banking is now locked for this number after too many wrong PINs. "
@@ -68,7 +84,7 @@ REPLIES = {
                  "Barah-e-karam apni branch tashreef le jayein. Khuda hafiz.",
     },
     "session_expired": {
-        "en": "Your session has expired. Please enter your four-digit PIN on the keypad again.",
+        "en": "Your session has expired. Please enter your PIN on the keypad again.",
         "ur": "آپ کا سیشن ختم ہو گیا ہے۔ براہ کرم اپنا پن کی پیڈ پر دوبارہ درج کریں۔",
         "roman": "Aap ka session khatam ho gaya hai. Barah-e-karam apna PIN keypad par dobara darj karein.",
     },
@@ -82,10 +98,10 @@ REPLIES = {
         "ur": "آپ کا بیلنس {amount} ہے۔",
         "roman": "Aap ka balance {amount} hai.",
     },
-    "transactions": {
-        "en": "Your recent transactions: {rows}.",
-        "ur": "آپ کی حالیہ ٹرانزیکشنز: {rows}۔",
-        "roman": "Aap ki haaliya transactions: {rows}.",
+    "transactions": {  # the rows bring their own full stops
+        "en": "Your last {count}: {rows}",
+        "ur": "آپ کی آخری {count}: {rows}",
+        "roman": "Aap ki aakhri {count}: {rows}",
     },
     "no_transactions": {
         "en": "You have no recent transactions.",
@@ -161,31 +177,52 @@ REPLIES = {
 @dataclass(frozen=True)
 class Segment:
     lang: str  # "en" or "ur"
-    text: str
-    roman: str = ""  # Urdu only: the same words in Roman letters
+    spoken: str  # for text to speech: numbers as words
+    display: str = ""  # for screens: numbers as digits. Same as spoken if left out.
+    roman: str = ""  # Urdu only: display in Roman letters
     own_line: bool = False  # shown on a line of its own
+
+    def __post_init__(self):
+        object.__setattr__(self, "display", self.display or self.spoken)
+
+
+_PUNCTUATION = " .,;:?!،۔؛؟"
+_TO_ENGLISH = str.maketrans("،۔؛؟", ",.;?")
 
 
 def join(parts: Iterable[Segment]) -> list[Segment]:
-    """Merge neighbours in the same language and drop stray punctuation, so each segment can be spoken."""
+    """Merge neighbours in the same language, so each segment is one thing to say in one voice."""
     out: list[Segment] = []
     for part in parts:
         if out and out[-1].lang == part.lang:
-            out[-1] = Segment(part.lang, _tidy(f"{out[-1].text} {part.text}"), _tidy(f"{out[-1].roman} {part.roman}"))
-        elif any(ch.isalnum() for ch in part.text):
-            out.append(Segment(part.lang, _tidy(part.text).lstrip("،۔؛ "), _tidy(part.roman).lstrip(".,; ")))
+            out[-1] = _merge(out[-1], part)
+            continue
+        # Punctuation that opens a segment belongs to the one before it.
+        body = part.spoken.lstrip(_PUNCTUATION)
+        mark = part.spoken[:len(part.spoken) - len(body)].strip().translate(_TO_ENGLISH)
+        if out and mark:
+            out[-1] = _merge(out[-1], Segment(out[-1].lang, mark, roman=mark if out[-1].lang == "ur" else ""))
+        if body:
+            out.append(Segment(part.lang, _tidy(body), _tidy(part.display.lstrip(_PUNCTUATION)),
+                               _tidy(part.roman.lstrip(_PUNCTUATION))))
     return out
 
 
-def plain(segments: list[Segment], roman: bool = False) -> str:
-    def show(s: Segment) -> str:
-        text = s.roman if roman and s.lang == "ur" else s.text
-        return f"\n({text})" if s.own_line else f" {text}"
-    return "".join(map(show, segments)).strip()
+def _merge(a: Segment, b: Segment) -> Segment:
+    return Segment(a.lang, _tidy(f"{a.spoken} {b.spoken}"), _tidy(f"{a.display} {b.display}"),
+                   _tidy(f"{a.roman} {b.roman}"))
 
 
 def _tidy(text: str) -> str:
-    return re.sub(r"[،,]([.۔])", r"\1", re.sub(r"\s+([.,;:?!،۔؛؟])", r"\1", " ".join(text.split())))
+    return re.sub(r"\s+([.,;:?!،۔؛؟])", r"\1", " ".join(text.split()))
+
+
+def plain(segments: list[Segment], roman: bool = False) -> str:
+    """The text to show on a screen."""
+    def show(s: Segment) -> str:
+        text = s.roman if roman and s.lang == "ur" else s.display
+        return f"\n({text})" if s.own_line else f" {text}"
+    return "".join(map(show, segments)).strip()
 
 
 # ---- numbers
@@ -212,9 +249,22 @@ def number_words(n: int, style: str = "lakh") -> str:
     return _TENS[n // 10] + (f"-{_ONES[n % 10]}" if n % 10 else "")
 
 
-def spell(code: str) -> str:
-    """Read a code one character at a time: "4521" -> "four five two one"."""
-    return " ".join(_ONES[int(ch)] if ch in "0123456789" else ch for ch in code if ch.isalnum())
+def number_digits(n: int, style: str = "lakh") -> str:
+    """184250 -> "1,84,250" in lakh style, "184,250" in international style."""
+    if style != "lakh" or abs(n) < 1000:
+        return f"{n:,}"
+    head, tail = divmod(abs(n), 1000)
+    return f"{'-' if n < 0 else ''}{re.sub(r'(?<=[0-9])(?=(?:[0-9]{2})+$)', ',', str(head))},{tail:03}"
+
+
+def number(n: int, unit: str = "") -> Segment:
+    return Segment("en", f"{number_words(n)} {unit}".strip(), f"{n} {unit}".strip())
+
+
+def code(text: str) -> Segment:
+    """Spoken one character at a time, pausing after every four: "CBCC-582A" -> "C B C C, five eight two A"."""
+    words = [_ONES[int(ch)] if ch in "0123456789" else ch for ch in text if ch.isalnum()]
+    return Segment("en", ", ".join(" ".join(words[i:i + 4]) for i in range(0, len(words), 4)), text)
 
 
 @dataclass(frozen=True)
@@ -227,36 +277,38 @@ class Speaker:
         if self.number_style not in SCALES:
             raise ValueError(f"number style must be one of {', '.join(SCALES)}")
 
-    def say(self, key: str, language: str, **values: str | list[Segment]) -> list[Segment]:
-        """Values are English unless they are already segments. Roman Urdu callers hear Urdu."""
+    def say(self, key: str, language: str, **values: Segment | list[Segment]) -> list[Segment]:
+        """Roman Urdu callers hear Urdu."""
         lang = "en" if language == "en" else "ur"
         pieces = re.split(r"\{(\w+)\}", REPLIES[key][lang])
         roman = re.split(r"\{(\w+)\}", REPLIES[key]["roman"]) if lang == "ur" else [""] * len(pieces)
         parts: list[Segment] = []
         for i, (piece, roman_piece) in enumerate(zip(pieces, roman, strict=True)):
-            value = values[piece] if i % 2 else [Segment(lang, piece, roman_piece)]
-            parts += [Segment("en", value)] if isinstance(value, str) else value
+            value = values[piece] if i % 2 else Segment(lang, piece, roman=roman_piece)
+            parts += value if isinstance(value, list) else [value]
         return join(parts)
 
     def greeting(self) -> list[Segment]:
         """One Urdu sentence, then an English line by itself, because the caller hasn't spoken yet."""
-        return [*self.say("greeting", "ur", bank=self.bank_name, agent=self.agent_name),
+        return [*self.say("greeting", "ur", bank=Segment("en", self.bank_name), agent=Segment("en", self.agent_name)),
                 Segment("en", "You can also speak in English.", own_line=True)]
 
-    def money(self, rupees: int) -> str:
-        return f"{number_words(rupees, self.number_style)} rupee{'' if abs(rupees) == 1 else 's'}"
+    def money(self, rupees: int) -> Segment:
+        return Segment("en", f"{number_words(rupees, self.number_style)} rupee{'' if abs(rupees) == 1 else 's'}",
+                       f"Rs {number_digits(rupees, self.number_style)}")
 
     def transactions(self, rows: list[Transaction], language: str) -> list[Segment]:
+        """One sentence each. Only money coming in is marked, because most entries are spending."""
         out: list[Segment] = []
-        for i, t in enumerate(rows):
+        for t in rows:
             _, month, day = map(int, t.date.split("-"))
-            date = f"{number_words(day)} {calendar.month_name[month]}"
-            money = self.money(abs(t.amount))
-            if language == "en":
-                end = "" if i == len(rows) - 1 else ";"
-                out.append(Segment("en", f"{date}, {t.description}, {money} {'in' if t.amount > 0 else 'out'}{end}"))
+            out.append(Segment("en", f"{number_words(day).capitalize()} {calendar.month_name[month]},",
+                               f"{day} {calendar.month_abbr[month]},"))
+            out.append(Segment("en", f"{t.description},") if language == "en"
+                       else Segment("ur", f"{t.description_ur}،", roman=f"{t.description_roman},"))
+            out.append(self.money(abs(t.amount)))
+            if t.amount <= 0:
+                out.append(Segment("en", "."))
             else:
-                out += [Segment("en", date), Segment("ur", t.description_ur, t.description_roman),
-                        Segment("en", money),
-                        Segment("ur", "جمع،", "jama,") if t.amount > 0 else Segment("ur", "خرچ،", "kharch,")]
+                out.append(Segment("en", "received.") if language == "en" else Segment("ur", "جمع۔", roman="jama."))
         return out

@@ -101,4 +101,5 @@ class MockBank:
 
 
 def _reference(prefix: str) -> str:
-    return f"{prefix}-{secrets.token_hex(3).upper()}"
+    code = prefix + secrets.token_hex(3).upper()
+    return f"{code[:4]}-{code[4:]}"

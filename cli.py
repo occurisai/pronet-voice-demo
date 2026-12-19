@@ -78,7 +78,7 @@ def main() -> None:
         elif line == "/outage":
             bank.outage = not bank.outage
             print("(bank is down)" if bank.outage else "(bank is up)")
-        elif line:
+        elif line or at_pin:
             pressed = at_pin or (line.isascii() and line.isdigit())
             for event in agent.keypad(call, line) if pressed else agent.turn(call, line):
                 print("Agent:", plain(event.segments, roman))
