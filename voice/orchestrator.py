@@ -180,9 +180,17 @@ class Orchestrator:
         token, account = call.grant.token, call.grant.account
         yield from self._filler(call)
         if intent == "balance":
-            balance = self._bank.get_balance(token, account)
-            call.log("bank", operation="get_balance", result="ok")
-            answer = self._reply(call, "balance", amount=self._speaker.money(balance))
+            answer = []
+            for a in call.grant.accounts:
+                amount = self._speaker.money(self._bank.get_balance(token, a.number))
+                call.log("bank", operation="get_balance", result="ok", account=f"***{a.number[-4:]}")
+                if len(call.grant.accounts) == 1:
+                    answer += self._reply(call, "balance", amount=amount)
+                else:
+                    answer += self._reply(call, "balance_of", kind=Segment("en", a.kind), last4=code(a.number[-4:]),
+                                          amount=amount)
+                if a.dormant:
+                    answer += self._reply(call, "dormant")
         elif intent == "transactions":
             rows = self._bank.list_transactions(token, account)
             call.log("bank", operation="list_transactions", result="ok", count=len(rows))

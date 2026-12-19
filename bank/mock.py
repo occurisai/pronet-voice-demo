@@ -1,50 +1,51 @@
-"""In-memory mock bank with dummy customers. State resets when the process restarts."""
+"""Mock bank on the made-up customers in demo_bank.sqlite (see generate.py).
+
+Works on an in-memory copy, so a restart undoes card blocks, tickets and PIN lockouts.
+"""
 from __future__ import annotations
 
-import hashlib
 import hmac
-import json
 import secrets
+import sqlite3
 import threading
 import time
-from pathlib import Path
 
-from .base import (AccessDenied, BankUnavailable, CardBlock, Grant, PinLocked, SessionExpired,
-                   Transaction, WrongPin)
+from .base import (AccessDenied, Account, BankUnavailable, CardBlock, Grant, PinLocked, SessionExpired, Transaction,
+                   WrongPin)
+from .generate import DATABASE, hash_pin
 
-DATA = Path(__file__).with_name("accounts.json")
 MAX_PIN_TRIES = 3
-
-
-def hash_pin(pin: str, salt: str) -> str:
-    return hashlib.pbkdf2_hmac("sha256", pin.encode(), bytes.fromhex(salt), 100_000).hex()
 
 
 class MockBank:
     def __init__(self, outage: bool = False, session_seconds: int = 300):
         self.outage = outage
         self.session_seconds = session_seconds  # expires after this much inactivity
-        self._accounts = {a["account"]: a for a in json.loads(DATA.read_text(encoding="utf-8"))}
-        self._by_phone = {a["phone"]: a for a in self._accounts.values()}
+        self._db = sqlite3.connect(":memory:", check_same_thread=False)  # every use holds the lock
+        source = sqlite3.connect(f"{DATABASE.resolve().as_uri()}?mode=ro", uri=True)
+        source.backup(self._db)
+        source.close()
+        self._db.row_factory = sqlite3.Row
+        self._db.execute("CREATE TABLE tickets (reference TEXT PRIMARY KEY, iban TEXT, summary TEXT)")
         # shortcut: in memory and unbounded, move to the bank's own store with a real adapter
         self._failed_pins: dict[str, int] = {}
-        self._grants: dict[str, tuple[str, float]] = {}
+        self._grants: dict[str, tuple[int, float]] = {}  # token -> customer id, expiry
         self._blocks: dict[tuple[str, str], CardBlock] = {}
-        self.tickets: dict[str, dict] = {}
         self._lock = threading.Lock()  # parallel calls must not get extra PIN guesses or double-block
 
     def customer_names(self) -> list[str]:
         """For the redactor only."""
-        return [n for a in self._accounts.values() for n in (a["name"], a["name_ur"])]
+        with self._lock:
+            return [n for row in self._db.execute("SELECT name, name_ur FROM customers") for n in row]
 
     def verify_pin(self, caller_number: str, pin: str) -> Grant:
         with self._lock:
             self._check_up()
             if self._failed_pins.get(caller_number, 0) >= MAX_PIN_TRIES:
                 raise PinLocked("locked")
-            customer = self._by_phone.get(caller_number)
+            customer = self._one("SELECT * FROM customers WHERE phone = ?", caller_number)
             # Unknown numbers do the same work and get the same answers, so callers can't find out who is a customer.
-            record = customer or next(iter(self._accounts.values()))
+            record = customer or self._one("SELECT * FROM customers LIMIT 1")
             matches = hmac.compare_digest(hash_pin(pin, record["pin_salt"]), record["pin_hash"])
             if not (customer and matches):
                 failed = self._failed_pins[caller_number] = self._failed_pins.get(caller_number, 0) + 1
@@ -55,49 +56,60 @@ class MockBank:
             now = time.monotonic()
             self._grants = {t: g for t, g in self._grants.items() if g[1] > now}
             token = secrets.token_urlsafe(32)
-            self._grants[token] = (customer["account"], now + self.session_seconds)
-            return Grant(token, customer["account"], customer["card_last4"])
+            self._grants[token] = (customer["id"], now + self.session_seconds)
+            accounts = tuple(Account(r["iban"], r["kind"], r["status"] == "dormant") for r in self._db.execute(
+                "SELECT * FROM accounts WHERE customer_id = ? ORDER BY rowid", (customer["id"],)))
+            return Grant(token, accounts, self._debit_card(accounts[0].number)["last4"])
 
     def get_balance(self, token: str, account: str) -> int:
         with self._lock:
-            return self._authorized(token, account)["balance"]
+            self._authorize(token, account)
+            return self._one("SELECT balance FROM accounts WHERE iban = ?", account)["balance"]
 
     def list_transactions(self, token: str, account: str, limit: int = 3) -> list[Transaction]:
         with self._lock:
-            rows = [Transaction(**t) for t in self._authorized(token, account)["transactions"]]
-        return sorted(rows, key=lambda t: t.date, reverse=True)[:limit]
+            self._authorize(token, account)
+            return [Transaction(**row) for row in self._db.execute(
+                "SELECT date, description, description_ur, description_roman, amount FROM transactions"
+                " WHERE iban = ? AND kind != 'opening' ORDER BY date DESC, id DESC LIMIT ?", (account, limit))]
 
     def block_card(self, token: str, account: str, idempotency_key: str) -> CardBlock:
         with self._lock:
-            record = self._authorized(token, account)
+            self._authorize(token, account)
             if (account, idempotency_key) not in self._blocks:
                 # A card that is already blocked keeps its first reference.
-                if record["card_status"] != "blocked":
-                    record["card_status"] = "blocked"
-                    record["block_reference"] = _reference("CB")
-                self._blocks[account, idempotency_key] = CardBlock(record["card_last4"], record["block_reference"])
+                self._db.execute(
+                    "UPDATE cards SET status = 'blocked', block_reference = ?"
+                    " WHERE iban = ? AND kind = 'debit' AND status != 'blocked'", (_reference("CB"), account))
+                card = self._debit_card(account)
+                self._blocks[account, idempotency_key] = CardBlock(card["last4"], card["block_reference"])
             return self._blocks[account, idempotency_key]
 
     def create_ticket(self, token: str, account: str, summary: str) -> str:
         with self._lock:
-            self._authorized(token, account)
+            self._authorize(token, account)
             reference = _reference("TK")
-            self.tickets[reference] = {"account": account, "summary": summary}
+            self._db.execute("INSERT INTO tickets VALUES (?, ?, ?)", (reference, account, summary))
             return reference
+
+    def _one(self, query: str, *values: object) -> sqlite3.Row | None:
+        return self._db.execute(query, values).fetchone()
+
+    def _debit_card(self, account: str) -> sqlite3.Row:
+        return self._one("SELECT * FROM cards WHERE iban = ? AND kind = 'debit'", account)
 
     def _check_up(self) -> None:
         if self.outage:
             raise BankUnavailable("bank unavailable")
 
-    def _authorized(self, token: str, account: str) -> dict:
+    def _authorize(self, token: str, account: str) -> None:
         self._check_up()
-        granted, expires = self._grants.get(token, (None, 0.0))
-        if granted is None or time.monotonic() >= expires:
+        customer, expires = self._grants.get(token, (None, 0.0))
+        if customer is None or time.monotonic() >= expires:
             raise SessionExpired("session expired")
-        if granted != account:
+        if not self._one("SELECT 1 FROM accounts WHERE iban = ? AND customer_id = ?", account, customer):
             raise AccessDenied("account not covered by this session")
-        self._grants[token] = (granted, time.monotonic() + self.session_seconds)
-        return self._accounts[account]
+        self._grants[token] = (customer, time.monotonic() + self.session_seconds)
 
 
 def _reference(prefix: str) -> str:

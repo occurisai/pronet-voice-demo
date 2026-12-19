@@ -98,6 +98,16 @@ REPLIES = {
         "ur": "آپ کا بیلنس {amount} ہے۔",
         "roman": "Aap ka balance {amount} hai.",
     },
+    "balance_of": {  # for customers with more than one account
+        "en": "Your {kind} account ending {last4} has {amount}.",
+        "ur": "آپ کے {kind} اکاؤنٹ، جس کے آخر میں {last4} ہے، کا بیلنس {amount} ہے۔",
+        "roman": "Aap ke {kind} account, jis ke aakhir mein {last4} hai, ka balance {amount} hai.",
+    },
+    "dormant": {
+        "en": "This account is dormant. Please visit a branch to activate it.",
+        "ur": "یہ اکاؤنٹ غیر فعال ہے۔ اسے فعال کروانے کے لیے برانچ تشریف لائیں۔",
+        "roman": "Yeh account ghair fa'aal hai. Isay fa'aal karwane ke liye branch tashreef layein.",
+    },
     "transactions": {  # the rows bring their own full stops
         "en": "Your last {count}: {rows}",
         "ur": "آپ کی آخری {count}: {rows}",

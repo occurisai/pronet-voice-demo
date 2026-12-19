@@ -1,7 +1,6 @@
 import json
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,9 +10,8 @@ from server import create_app
 from voice.orchestrator import CallBusy, CallEnded, Step
 from voice.replies import plain
 
-from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN
+from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN, ROOT, card_status, tickets
 
-ROOT = Path(__file__).parents[1]
 BALANCE = "Rs 1,84,250"
 BALANCE_SPOKEN = "one lakh eighty-four thousand two hundred fifty rupees"
 
@@ -35,10 +33,6 @@ def events(call, name):
     return [e for e in call.trace if e["event"] == name]
 
 
-def card_status(bank, number=AYESHA):
-    return bank._by_phone[number]["card_status"]
-
-
 # ---- the basic flow
 
 def test_full_balance_call(agent):
@@ -46,7 +40,7 @@ def test_full_balance_call(agent):
     assert "Demo Bank" in plain(greeting)
     assert "keypad" in reply(agent.turn(call, "what is my balance"))
     assert BALANCE in reply(agent.keypad(call, AYESHA_PIN))
-    assert "Your last 3 transactions: 17 Dec, Mobile top-up, Rs 1,035." in reply(agent.turn(call, "recent transactions"))  # no second PIN
+    assert "Your last 3 transactions: 17 Dec, Jazz mobile load, Rs 1,000." in reply(agent.turn(call, "recent transactions"))  # no second PIN
     assert "Goodbye" in reply(agent.turn(call, "no thanks"))
     assert events(call, "call_ended")[0]["outcome"] == "completed"
     with pytest.raises(CallEnded):
@@ -104,6 +98,33 @@ def test_language_can_switch_mid_call(agent):
     assert "آپ کی آخری 3 transactions" in reply(agent.turn(call, "meri transactions batao"))
     assert "آپ کا بیلنس" in reply(agent.turn(call, "balance"))  # one English word doesn't switch back
     assert "Your balance" in reply(agent.turn(call, "what is my balance"))
+
+
+# ---- different kinds of customer
+
+def test_two_accounts_are_both_read_out(agent):
+    _, answer = verified(agent, "what is my balance", "03000000006", "5182")
+    assert "Your current account ending 2160 has Rs 1,37,600." in answer and "Your savings account ending" in answer
+
+
+def test_dormant_account_says_so(agent):
+    _, answer = verified(agent, "what is my balance", "03000000008", "8093")
+    assert "Rs 41,200. This account is dormant." in answer
+
+
+def test_crore_balance(agent):
+    _, answer = verified(agent, "mera balance bata dein", "03000000004", "6240")
+    assert "Rs 1,28,47,300" in answer
+
+
+def test_loan_installment_shows_in_transactions(agent):
+    _, answer = verified(agent, "recent transactions please", "03000000007", "2746")
+    assert "Car loan installment" in answer
+
+
+def test_already_blocked_card_gives_its_reference(agent):
+    call, _ = verified(agent, "block my card", "03000000005", "3517")
+    assert "9057 is blocked. Your reference is CB05-" in reply(agent.turn(call, "yes"))
 
 
 # ---- filler
@@ -277,7 +298,7 @@ def test_balance_suggests_transactions_then_stops_suggesting(agent):
     call, answer = verified(agent, "what is my balance")
     assert answer.endswith("recent transactions too?")
     answer = reply(agent.turn(call, "yes please"))
-    assert "Mobile top-up" in answer and answer.endswith("Anything else I can help with?")
+    assert "Jazz mobile load" in answer and answer.endswith("Anything else I can help with?")
 
 
 def test_transactions_suggest_balance(agent):
@@ -289,9 +310,9 @@ def test_transactions_suggest_balance(agent):
 def test_card_block_suggests_a_replacement_ticket(agent, bank):
     call, _ = verified(agent, "block my card")
     assert reply(agent.turn(call, "yes")).endswith("request a new card for you?")
-    assert not bank.tickets
+    assert not tickets(bank)
     assert "ticket" in reply(agent.turn(call, "yes"))
-    assert [t["summary"] for t in bank.tickets.values()] == ["replacement card"]
+    assert [summary for _, summary in tickets(bank)] == ["replacement card"]
 
 
 def test_declining_a_suggestion_does_not_hang_up(agent):

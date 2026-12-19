@@ -1,12 +1,11 @@
-import json
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
 from bank.base import AccessDenied, BankUnavailable, PinLocked, SessionExpired, WrongPin
-from bank.mock import DATA, MockBank
+from bank.mock import MockBank
 
-from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN
+from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN, card_status, tickets
 
 OPERATIONS = [
     lambda b, token, account: b.get_balance(token, account),
@@ -16,9 +15,15 @@ OPERATIONS = [
 ]
 
 
-def test_pins_are_stored_hashed():
-    for record in json.loads(DATA.read_text(encoding="utf-8")):
-        assert "pin" not in record and len(record["pin_hash"]) == 64
+def test_pins_are_stored_hashed(bank):
+    rows = bank._db.execute("SELECT * FROM customers").fetchall()
+    assert all("pin" not in row.keys() and len(row["pin_hash"]) == 64 for row in rows)
+
+
+def test_second_account_of_the_same_customer_is_allowed(bank):
+    grant = bank.verify_pin("03000000006", "5182")
+    assert [a.kind for a in grant.accounts] == ["current", "savings"]
+    assert all(bank.get_balance(grant.token, a.number) > 0 for a in grant.accounts)
 
 
 @pytest.mark.parametrize("operation", OPERATIONS)
@@ -26,7 +31,7 @@ def test_other_customers_account_is_refused(bank, operation):
     ayesha, bilal = bank.verify_pin(AYESHA, AYESHA_PIN), bank.verify_pin(BILAL, BILAL_PIN)
     with pytest.raises(AccessDenied):
         operation(bank, ayesha.token, bilal.account)
-    assert bank._accounts[bilal.account]["card_status"] == "active" and not bank.tickets
+    assert card_status(bank, BILAL) == "active" and not tickets(bank)
 
 
 @pytest.mark.parametrize("operation", OPERATIONS)
@@ -89,10 +94,11 @@ def test_block_card_is_idempotent(bank):
 
 def test_create_ticket(bank):
     grant = bank.verify_pin(AYESHA, AYESHA_PIN)
-    assert bank.create_ticket(grant.token, grant.account, "help") in bank.tickets
+    reference = bank.create_ticket(grant.token, grant.account, "help")
+    assert tickets(bank) == [(reference, "help")]
 
 
 def test_changes_do_not_leak_between_banks(bank):
     grant = bank.verify_pin(AYESHA, AYESHA_PIN)
     bank.block_card(grant.token, grant.account, "key")
-    assert MockBank()._accounts[grant.account]["card_status"] == "active"
+    assert card_status(bank) == "blocked" and card_status(MockBank()) == "active"

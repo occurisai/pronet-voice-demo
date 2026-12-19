@@ -31,20 +31,15 @@ Settings are optional: the bank name, the agent's name, and whether large number
 thousand" or "two hundred fifty-two thousand". Copy `.env.example` to `.env` to change them for Docker. Without
 Docker, set them as environment variables.
 
-### Dummy customers
+### Demo customers
 
-| Caller number | PIN | Card |
-|---|---|---|
-| 03000000001 | 4821 | active |
-| 03000000002 | 7305 | active |
-| 03000000003 | 1968 | active |
-| 03000000004 | 6240 | active |
-| 03000000005 | 3517 | already blocked |
+[demo-accounts.md](demo-accounts.md) lists ten customers with their PINs and what each one shows. They come from a bank
+of 100 made-up customers with six months of transactions, cards and loans. **All of it is fake**, made by
+`python -m bank.generate`, which always gives the same data.
 
-`python cli.py 03000000002` calls as the second customer. Things to say: "mera balance bata dein",
-"mera card block kar do", "recent transactions". The CLI shows Urdu in Roman letters, because PowerShell can't show
-right-to-left text properly. Add `--script urdu` for Urdu script. In the CLI, `/outage` switches the bank off and on, and `/trace` shows
-the trace. The bank is in memory, so a restart undoes card blocks and PIN lockouts.
+Things to say: "mera balance bata dein", "mera card block kar do", "recent transactions". The CLI shows Urdu in Roman
+letters, because PowerShell can't show right-to-left text properly. Add `--script urdu` for Urdu script. In the CLI,
+`/outage` switches the bank off and on, and `/trace` shows the trace. A restart undoes card blocks and PIN lockouts.
 
 ### API
 
@@ -76,8 +71,8 @@ keypad PIN --------------------------------------------------+-> reply template,
   `RulesEngine` is the default and runs locally. `ClaudeEngine` is a switched-off placeholder that makes no calls.
 - **`voice/replies.py`** holds every sentence the agent can say. Callers hear their own language and can switch
   mid-call. Code fills in the amounts, always as English words.
-- **`bank/base.py`** is the bank contract and **`bank/mock.py`** is the dummy bank. A PIN check returns a short-lived
-  token that works for that customer's account only.
+- **`bank/base.py`** is the bank contract and **`bank/mock.py`** is the dummy bank, on SQLite. A PIN check
+  returns a short-lived token that works for that customer's accounts only.
 
 Safety rules the tests cover: three wrong PINs lock the caller's number across calls, a card is blocked only after an
 explicit yes and only once, and an outage never produces a guess. If a request isn't understood, the agent asks again, then offers keypad choices,

@@ -33,11 +33,23 @@ class WrongPin(BankError):
 
 
 @dataclass(frozen=True)
+class Account:
+    number: str = field(repr=False)
+    kind: str  # "current", "savings", "salary" or "asaan"
+    dormant: bool = False
+
+
+@dataclass(frozen=True)
 class Grant:
-    """Short-lived proof of verification, valid for one account only."""
+    """Short-lived proof of verification, valid for one customer's accounts only."""
     token: str = field(repr=False)
-    account: str = field(repr=False)
+    accounts: tuple[Account, ...]  # the main account first
     card_last4: str = field(repr=False)  # so the caller can confirm which card to block
+
+    @property
+    def account(self) -> str:
+        """The main account, which transactions and the debit card belong to."""
+        return self.accounts[0].number
 
 
 @dataclass(frozen=True)

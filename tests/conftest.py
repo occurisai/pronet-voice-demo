@@ -1,9 +1,13 @@
+from pathlib import Path
+
 import pytest
 
 from bank.mock import MockBank
 from server import build_orchestrator
 
-# Dummy customers from bank/accounts.json
+ROOT = Path(__file__).parents[1]
+
+# Made-up customers, see demo-accounts.md
 AYESHA, AYESHA_PIN = "03000000001", "4821"
 BILAL, BILAL_PIN = "03000000002", "7305"
 
@@ -22,3 +26,12 @@ def bank():
 @pytest.fixture
 def agent(bank):
     return build_orchestrator(bank)
+
+
+def card_status(bank, number=AYESHA):
+    return bank._one("SELECT cards.status FROM cards JOIN accounts USING (iban) JOIN customers ON customers.id = customer_id"
+                     " WHERE phone = ? AND cards.kind = 'debit' ORDER BY cards.id", number)[0]
+
+
+def tickets(bank):
+    return [tuple(row) for row in bank._db.execute("SELECT reference, summary FROM tickets")]
