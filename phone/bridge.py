@@ -94,9 +94,10 @@ Digits = Callable[[Call, str], Iterable]
 
 
 class PhoneBridge:
-    def __init__(self, agent: Orchestrator, register: Callable[[Call], None], speak: Speak, hear: Hear,
+    def __init__(self, agent: Orchestrator, store, speak: Speak, hear: Hear,
                  digits: Digits, settings: PhoneSettings | None = None):
-        self.agent, self.register, self.speak, self.hear, self.digits = agent, register, speak, hear, digits
+        """`store` keeps calls where the supervisor page sees them (voice/store.py)."""
+        self.agent, self.store, self.speak, self.hear, self.digits = agent, store, speak, hear, digits
         self.settings = settings or PhoneSettings.from_env()
         self._waiting: dict[str, tuple[str, float]] = {}  # AudioSocket id -> caller number, before the audio starts
         self._next: OrderedDict[str, str] = OrderedDict()
@@ -130,6 +131,8 @@ class PhoneBridge:
         from voice.insights import summary
         with self._lock:
             call = self._calls.get(call_id)
+        if call is not None:
+            call = self.store.get(call.call_id) or call  # the saved call, which another copy may have changed
         if call is None or not call.trace:
             return ""
         row = summary(call.trace)
@@ -205,7 +208,7 @@ class Line:
             while len(self.bridge._calls) > KEEP:
                 self.bridge._calls.popitem(last=False)
         call.log("phone", what="answered")
-        self.bridge.register(call)
+        self.bridge.store.put(call)
         await self.say([reply])
         try:
             while True:
@@ -228,8 +231,10 @@ class Line:
                     return
         finally:
             await self.stop_talking()
+            call = self.call
             if call.step not in (Step.ended,):
                 self.bridge.agent.hang_up(call)
+                self.bridge.store.put(call)
                 with self.bridge._lock:
                     self.bridge._done(self.key, "hangup")
 
@@ -239,6 +244,7 @@ class Line:
         if call.step is Step.waiting:  # sent to a person, which on a phone means the bank's own queue
             await self.wait_talking()
             self.bridge.agent.transferred(call, "queue")
+            self.bridge.store.put(call)
             with self.bridge._lock:
                 self.bridge._done(self.key, "queue")
             return True
@@ -273,7 +279,7 @@ class Line:
         s = self.bridge.settings
         if s.barge_in and self.ears.talking and self.ears.talked_ms >= s.barge_ms and self.is_talking():
             await self.stop_talking()
-            self.call.log("phone", what="barge_in")
+            await self.note("barge_in")
         if said is not None:
             await self.answer(self.bridge.hear, to_wav(said))
 
@@ -281,11 +287,36 @@ class Line:
         self.typed = "" if handler is self.bridge.digits else self.typed
         await self.wait_talking()
         loop = asyncio.get_running_loop()
-        events = await loop.run_in_executor(None, lambda: list(handler(self.call, value)))
+        store = self.bridge.store
+
+        def run() -> list:
+            # Held and loaded fresh, so a supervisor on another copy of the server is seen, then saved for them.
+            with store.hold(self.call.call_id):
+                if store.shared:
+                    self.call = store.get(self.call.call_id) or self.call
+                events = list(handler(self.call, value))
+                store.put(self.call)
+                return events
+        events = await loop.run_in_executor(None, run)
         # One stretch of speech for the whole answer, so the caller can talk over any part of it.
         await self.say([e.segments for e in events if getattr(e, "segments", None)])
 
+    async def note(self, what: str) -> None:
+        """Add a line to the trace, and save it so it isn't lost when the call is next loaded from the store."""
+        store = self.bridge.store
+
+        def write() -> None:
+            with store.hold(self.call.call_id):
+                if store.shared:
+                    self.call = store.get(self.call.call_id) or self.call
+                self.call.log("phone", what=what)
+                store.put(self.call)
+        await asyncio.get_running_loop().run_in_executor(None, write)
+
     async def supervisor_words(self) -> None:
+        if self.bridge.store.shared:
+            loop = asyncio.get_running_loop()
+            self.call = await loop.run_in_executor(None, self.bridge.store.get, self.call.call_id) or self.call
         news = self.call.outbox[self.told:]
         self.told += len(news)
         for message in news:

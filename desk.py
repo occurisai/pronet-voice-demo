@@ -8,7 +8,6 @@ import asyncio
 import json
 import os
 import re
-import threading
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from functools import cache
@@ -106,8 +105,9 @@ def queue_first(cards: list[dict]) -> list[dict]:
     return waiting + sorted((c for c in cards if not c["waiting_since"]), key=lambda c: c["started"], reverse=True)
 
 
-def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: threading.Lock,
-             find: Callable[[str], Call], show: Callable[[Call, Event], dict], logins: Logins | None = None) -> None:
+def add_desk(app: FastAPI, agent: Orchestrator, calls, find: Callable[[str], Call],
+             show: Callable[[Call, Event], dict], logins: Logins | None = None) -> None:
+    """`calls` is the call store (voice/store.py): this process, or Redis shared by several copies."""
     on = agent.features
     logins = logins or Logins.from_env()
 
@@ -141,8 +141,7 @@ def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: th
         return answer
 
     def all_calls() -> list[Call]:
-        with lock:
-            return list(calls.values())
+        return calls.all()
 
     async def follow(socket: WebSocket, news: Callable[[], object], supervisor: bool = False) -> bool:
         """Send `news()` whenever it changes, until the page closes. False if the page wasn't let in.
@@ -182,12 +181,19 @@ def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: th
         told = 0
 
         def new_lines() -> dict | None:
-            nonlocal told
+            nonlocal told, call
+            if calls.shared:  # another copy may have added lines
+                call = calls.get(call_id) or call
             lines = call.outbox[told:]
             told += len(lines)
             return {"upto": told, "lines": lines} if lines else None
         if await follow(socket, new_lines):
-            await run_in_threadpool(agent.hang_up, call)
+            def hang_up() -> None:
+                with calls.hold(call_id):
+                    fresh = calls.get(call_id) or call
+                    agent.hang_up(fresh)
+                    calls.put(fresh)
+            await run_in_threadpool(hang_up)
 
     if on.takeover:
         def live() -> dict:
@@ -200,24 +206,25 @@ def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: th
         async def live_calls(socket: WebSocket):
             await follow(socket, live, supervisor=True)
 
-        def tell(call: Call, event: Event) -> dict:
-            call.outbox.append(show(call, event))
-            return {"step": call.step.value}
+        def tell(call_id: str, act: Callable[[Call], Event]) -> dict:
+            """The call held across every copy, changed, and saved."""
+            with calls.hold(call_id):
+                call = find(call_id)
+                call.outbox.append(show(call, act(call)))
+                calls.put(call)
+                return {"step": call.step.value}
 
         @app.post("/calls/{call_id}/takeover", dependencies=guard)
         def takeover(call_id: str):
-            call = find(call_id)
-            return tell(call, agent.take_over(call))
+            return tell(call_id, agent.take_over)
 
         @app.post("/calls/{call_id}/say", dependencies=guard)
         def say(call_id: str, body: Message):
-            call = find(call_id)
-            return tell(call, agent.person_says(call, body.text))
+            return tell(call_id, lambda call: agent.person_says(call, body.text))
 
         @app.post("/calls/{call_id}/handback", dependencies=guard)
         def handback(call_id: str):
-            call = find(call_id)
-            return tell(call, agent.hand_back(call))
+            return tell(call_id, agent.hand_back)
 
     def finished() -> list[dict]:
         own = [{"id": c.call_id, "made_up": False, "trace": t, **summary(t)}

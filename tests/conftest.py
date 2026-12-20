@@ -20,7 +20,7 @@ def clean_env(monkeypatch):
                  "BANK_TIMEOUT_SECONDS", "BANK_FAILURES_TO_OPEN", "BANK_OPEN_SECONDS", "BANK_CALLS_PER_SECOND",
                  "PHONE_PORT", "PHONE_HOST", "PHONE_SILENCE_MS", "PHONE_BARGE_IN", "PHONE_ALLOWED_HOSTS",
                  "BANK", "BANK_URL", "BANK_CA_FILE", "BANK_CERT_FILE", "BANK_KEY_FILE", "BANK_CHANGES", "OPEN_CALL_PAGE",
-                 "DEMO_DOMAIN"):
+                 "DEMO_DOMAIN", "REDIS_URL", "CALL_TTL_SECONDS"):
         monkeypatch.delenv(name, raising=False)
 
 

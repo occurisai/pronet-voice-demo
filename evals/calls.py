@@ -3,6 +3,7 @@
     python -m evals.calls                  # every case, each on a fresh bank, served on localhost by this script
     python -m evals.calls --dev            # only the tuning half
     python -m evals.calls --bank http      # the same calls through bank/http.py, over mutual TLS to the demo gateway
+    python -m evals.calls --copies 2       # two copies of the server sharing Redis, each request going to the other one
     python -m evals.calls --url http://localhost:8000   # against your own running server. Calls then share one bank,
                                                         # so a lockout or a new card from one case carries into the next
 
@@ -141,9 +142,22 @@ def check(case: CallCase, trace: list[dict]) -> str:
 class FreshServer:
     """A real server on localhost whose bank is made new before each call, so cases don't change each other."""
 
-    def __init__(self, engine=None, bank: str = "mock") -> None:
+    def __init__(self, engine=None, bank: str = "mock", copies: int = 1) -> None:
         from server import create_app
-        if bank == "http":
+        self._copies, self._turn = copies, 0
+        if copies > 1:
+            from evals.redis_server import start_redis
+            from voice.store import RedisStore
+            url = start_redis()
+            if url is None:
+                raise SystemExit("--copies needs redis-server installed")
+
+            def several():
+                shared_bank, store = MockBank(), RedisStore(url)
+                store._redis.flushdb()
+                return [create_app(shared_bank, engine=engine, store=store) for _ in range(copies)]
+            self._make = several
+        elif bank == "http":
             from evals.http_gateway import TlsGateway
             self._gateway = TlsGateway()
             self._make = lambda: create_app(self._gateway.fresh(), engine=engine)
@@ -160,7 +174,12 @@ class FreshServer:
             time.sleep(0.05)
 
     async def _asgi(self, scope, receive, send):
-        await self._app(scope, receive, send)
+        if self._copies > 1:  # each request goes to the next copy, like a load balancer with no stickiness
+            app = self._app[self._turn % self._copies]
+            self._turn += 1
+            await app(scope, receive, send)
+        else:
+            await self._app(scope, receive, send)
 
     @property
     def url(self) -> str:
@@ -173,9 +192,9 @@ class FreshServer:
         self._server.should_exit = True
 
 
-def score(cases: list[CallCase], url: str | None = None, engine=None, bank: str = "mock") -> dict:
+def score(cases: list[CallCase], url: str | None = None, engine=None, bank: str = "mock", copies: int = 1) -> dict:
     failures = []
-    fresh = None if url else FreshServer(engine, bank)
+    fresh = None if url else FreshServer(engine, bank, copies)
     with httpx.Client(base_url=url or fresh.url, timeout=30) as client:
         for case in cases:
             if fresh:
@@ -197,14 +216,17 @@ def main() -> None:
     parser.add_argument("--url", help="a server you started yourself, such as http://localhost:8000")
     parser.add_argument("--dev", action="store_true", help="only the tuning half, and nothing is written")
     parser.add_argument("--bank", choices=("mock", "http"), default="mock")
+    parser.add_argument("--copies", type=int, default=1)
     args = parser.parse_args()
     cases = load() + ([] if args.dev else load(HERE / "fresh.txt", held_out=True))
-    result = score(cases, args.url, bank=args.bank)
+    result = score(cases, args.url, bank=args.bank, copies=args.copies)
     for f in result["failures"]:
         print(f"{'HELD OUT ' if f['held_out'] else ''}line {f['line']} [{f['group']}] {f['steps']}\n    {f['problem']}")
     print(f"{result['passed']}/{result['total']} passed, held out {result['held_out_passed']}/{result['held_out']}")
     if not args.dev:
-        (RESULT if args.bank == "mock" else RESULT.with_name("result_http.json")).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf8")
+        name = "result.json" if args.bank == "mock" and args.copies == 1 else \
+            "result_http.json" if args.copies == 1 else f"result_{args.copies}_copies.json"
+        RESULT.with_name(name).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf8")
     sys.exit(0 if not result["failures"] else 1)
 
 

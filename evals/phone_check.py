@@ -90,8 +90,10 @@ def phone_case(kind: str, steps: str, expected: str) -> str:
     heard = asyncio.run(asterisk(port, call_id, [p for p in parts if not p.startswith("number:")], ears, web))
     next_step = web.get(f"/phone/calls/{call_id}/next").text
     heard["summary"] = web.get(f"/phone/calls/{call_id}/summary").text
-    calls = app.state.phone_calls()
-    trace = calls[0].trace if calls else []
+    # This case's own call, fresh from the store (which may be Redis, shared with earlier cases)
+    mine = bridge._calls.get(call_id)
+    fresh = app.state.store.get(mine.call_id) if mine else None
+    trace = (fresh or mine).trace if mine else []
     serving.cancel()
     return check(expected, trace, heard, next_step, ears)
 
@@ -162,7 +164,7 @@ async def asterisk(port: int, call_id: str, steps: list[str], ears: FakeEars, we
         elif what == "wait":
             await asyncio.sleep(float(value))
         elif what == "supervisor":  # a supervisor takes the call and types words for the agent's voice to say
-            call = web.app.state.phone_calls()[0].call_id
+            call = web.app.state.phone._calls[call_id].call_id
             web.post(f"/calls/{call}/takeover")
             heard["frames_before_supervisor"] = heard["frames"]
             web.post(f"/calls/{call}/say", json={"text": value})

@@ -17,6 +17,17 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
+  # Shared call state, only to run more than one copy of app: `docker compose --profile scale up -d --scale app=2`,
+  # with REDIS_URL=redis://:PASSWORD@redis:6379/0 and REDIS_PASSWORD in .env. Never publish its port.
+  redis:
+    image: redis:7-alpine
+    profiles: [scale]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}", "--save", "", "--appendonly", "no"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
   # Public HTTPS. Not used yet: set DEMO_DOMAIN, then `docker compose --profile public up -d`.
   caddy:
     image: caddy:2-alpine

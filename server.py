@@ -12,6 +12,7 @@ import os
 import threading
 import time
 from collections.abc import Callable, Iterator
+from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
@@ -36,9 +37,9 @@ from voice.meaning import MeaningEngine
 from voice.orchestrator import Call, CallBusy, CallEnded, Event, Orchestrator, Step
 from voice.redactor import Redactor
 from voice.replies import Segment, Speaker, plain
+from voice.store import make_store
 from voice.speech import URDU_EARS, MmsVoice, SpeechToText, TextToSpeech, Whisper, as_wav, decode
 
-MAX_CALLS = 500
 MAX_RECORDING = 2_000_000  # bytes, over a minute of speech
 PAGE = Path(__file__).with_name("static") / "index.html"
 log = logging.getLogger("server")
@@ -127,23 +128,31 @@ def sound_of(recording: bytes) -> Sound | None:
 
 
 def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str | None = None,
-           done: Callable[[Call], None] = lambda call: None) -> StreamingResponse:
-    """One JSON object per line, sent as it happens, so a filler can play while the bank is asked."""
-    first = next(events)  # raises CallEnded or CallBusy while a proper status code is still possible
+           done: Callable[[Call], None] = lambda call: None, after: Callable[[], None] = lambda: None) -> StreamingResponse:
+    """One JSON object per line, sent as it happens, so a filler can play while the bank is asked.
+    `after` runs once the answer is over, however it ends, to free the call for its next turn."""
+    try:
+        first = next(events)  # raises CallEnded or CallBusy while a proper status code is still possible
+    except BaseException:
+        after()
+        raise
 
     def lines() -> Iterator[str]:
         if heard is not None:
             yield json.dumps({"type": "heard", "text": heard}, ensure_ascii=False) + "\n"
-        yield json.dumps(view(call, first, voice), ensure_ascii=False) + "\n"
-        for event in events:
-            yield json.dumps(view(call, event, voice), ensure_ascii=False) + "\n"
-        done(call)
+        try:
+            yield json.dumps(view(call, first, voice), ensure_ascii=False) + "\n"
+            for event in events:
+                yield json.dumps(view(call, event, voice), ensure_ascii=False) + "\n"
+            done(call)
+        finally:
+            after()
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 def create_app(bank: MockBank | None = None, voice: Voice | None = None,
                engine: IntentEngine | None = None, save_in: Path | None = None, logins: Logins | None = None,
-               phone: PhoneSettings | None = None) -> FastAPI:
+               phone: PhoneSettings | None = None, store=None) -> FastAPI:
     """With `save_in`, a caller who ticks the box has their recordings kept there. Only evals.record passes it."""
     app = FastAPI(title="Pronet voice agent demo")
     logins = logins or Logins.from_env()
@@ -156,9 +165,9 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
     guard = [Depends(caller_signed_in)]
     app.state.call_page_login = call_page_login
     agent = build_orchestrator(bank or make_bank(), engine)
-    # shortcut: calls live in this process and the oldest go first, use Redis before running two copies
-    calls: dict[str, Call] = {}
-    calls_lock = threading.Lock()
+    # In this process by default; in Redis with REDIS_URL, so several copies can run (voice/store.py).
+    calls = store or make_store()
+    app.state.store = calls
     folders: dict[str, Path] = {}  # calls being saved
 
     def save_recording(call: Call, recording: bytes) -> None:
@@ -183,6 +192,25 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
         if call is None:
             raise HTTPException(404, "no such call")
         return call
+
+    def turn_with(call_id: str, act: Callable[[Call], Iterator[Event]], speak: Voice | None,
+                  heard: Callable[[Call], str | None] = lambda call: None, before: Callable[[Call], None] = lambda call: None):
+        """One turn: the call held across every copy, loaded fresh, answered, saved, then let go."""
+        held = ExitStack()
+        held.enter_context(calls.hold(call_id))
+        try:
+            call = find(call_id)
+            before(call)
+            events = act(call)
+            said = heard(call)
+        except BaseException:
+            held.close()
+            raise
+
+        def finished(call: Call) -> None:
+            save_trace(call)
+            calls.put(call)
+        return stream(call, events, speak, heard=said, done=finished, after=held.close)
 
     def voice_if(wanted: bool) -> Voice | None:
         return voice if wanted else None
@@ -214,10 +242,7 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
     @app.post("/calls", status_code=201, dependencies=guard)
     def start(body: Start):
         call, reply = agent.start(body.caller_number, body.elderly)
-        with calls_lock:
-            while len(calls) >= MAX_CALLS:
-                calls.pop(next(iter(calls)))
-            calls[call.call_id] = call
+        calls.put(call)
         if body.save and save_in:
             folder = save_in / f"{datetime.now():%Y-%m-%d_%H-%M-%S}_{call.call_id[:4]}"
             folder.mkdir(parents=True)
@@ -226,8 +251,7 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
 
     @app.post("/calls/{call_id}/turns", dependencies=guard)
     def turn(call_id: str, body: Turn):
-        call = find(call_id)
-        return stream(call, agent.turn(call, body.text), voice_if(body.speak), done=save_trace)
+        return turn_with(call_id, lambda call: agent.turn(call, body.text), voice_if(body.speak))
 
     @app.post("/calls/{call_id}/audio", dependencies=guard)
     async def audio(call_id: str, request: Request):
@@ -242,44 +266,39 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
                 raise HTTPException(413, "recording is too long")
 
         def answer() -> StreamingResponse:
-            if call.step is Step.ended:
-                raise CallEnded
-            if call.step is not Step.pin:  # a PIN said aloud is never kept
-                save_recording(call, bytes(recording))
-            readings = listen(call, bytes(recording), voice.stt)
-            if readings:
-                agent.hear(call, sound_of(bytes(recording)))
-            return stream(call, agent.turn(call, *readings), voice, heard=readings[0] if readings else "",
-                          done=save_trace)
+            readings: list[str] = []
+
+            def first(call: Call) -> None:
+                if call.step is Step.ended:
+                    raise CallEnded
+                if call.step is not Step.pin:  # a PIN said aloud is never kept
+                    save_recording(call, bytes(recording))
+                readings.extend(listen(call, bytes(recording), voice.stt))
+                if readings:
+                    agent.hear(call, sound_of(bytes(recording)))
+            return turn_with(call_id, lambda call: agent.turn(call, *readings), voice,
+                             heard=lambda call: readings[0] if readings else "", before=first)
         return await run_in_threadpool(answer)
 
     @app.post("/calls/{call_id}/keypad", dependencies=guard)
     def keypad(call_id: str, body: Keypad):
-        call = find(call_id)
-        return stream(call, agent.keypad(call, body.digits), voice_if(body.speak), done=save_trace)
+        return turn_with(call_id, lambda call: agent.keypad(call, body.digits), voice_if(body.speak))
 
     @app.get("/calls/{call_id}/trace", dependencies=guard)
     def trace(call_id: str):
         return find(call_id).trace
 
-    add_desk(app, agent, calls, calls_lock, find, lambda call, event: view(call, event, voice), logins)
-    add_phone(app, agent, calls, calls_lock, voice, phone)
+    add_desk(app, agent, calls, find, lambda call, event: view(call, event, voice), logins)
+    add_phone(app, agent, calls, voice, phone)
     return app
 
 
-def add_phone(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: threading.Lock, voice: Voice | None,
-              settings: PhoneSettings | None) -> None:
+def add_phone(app: FastAPI, agent: Orchestrator, calls, voice: Voice | None, settings: PhoneSettings | None) -> None:
     """Real phone calls through Asterisk (phone/bridge.py). Off unless PHONE_PORT is set, or a test passes settings."""
     port = os.getenv("PHONE_PORT")
     if settings is None and not port:
         return
     settings = settings or PhoneSettings.from_env()
-
-    def register(call: Call) -> None:
-        with lock:
-            while len(calls) >= MAX_CALLS:
-                calls.pop(next(iter(calls)))
-            calls[call.call_id] = call
 
     def speak(call: Call, segments) -> bytes:
         if voice is None:
@@ -294,9 +313,9 @@ def add_phone(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: t
             agent.hear(call, sound_of(recording))
         return agent.turn(call, *readings)
 
-    bridge = PhoneBridge(agent, register, speak, hear, agent.keypad, settings)
+    bridge = PhoneBridge(agent, calls, speak, hear, agent.keypad, settings)
     app.state.phone = bridge
-    app.state.phone_calls = lambda: list(calls.values())
+    app.state.phone_calls = calls.all
 
     def from_asterisk(request: Request) -> None:
         if (request.client and request.client.host) not in settings.allowed_hosts:
