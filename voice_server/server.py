@@ -13,6 +13,7 @@ A processor takes several seconds for a sentence, so every sentence is kept on d
 
 OmniVoice's weights are licensed CC-BY-NC, so this is for testing. A paid product needs another voice model.
 Only clone a voice whose owner agreed to it.
+If this folder is synced to a cloud (OneDrive, Google Drive), set VOICES_DIR to one that is not, so recordings stay here.
 """
 from __future__ import annotations
 
@@ -28,10 +29,13 @@ import numpy as np
 import soundfile as sf
 import torch
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from omnivoice import OmniVoice
 from pydantic import BaseModel, Field
+
+from cleaning import clean, trim
 
 HERE = Path(__file__).parent
 VOICES = Path(os.getenv("VOICES_DIR") or HERE / "voices")  # ignored by git
@@ -40,9 +44,14 @@ RATE = 24000
 KEEP = os.getenv("KEEP_AUDIO", "yes") == "yes"
 PAUSE = np.zeros(int(RATE * 0.22), dtype=np.float32)  # between sentences
 STEPS = int(os.getenv("VOICE_STEPS", "16"))  # 32 sounds a little better and takes twice as long
-# Read this aloud in a natural, friendly tone. It mixes both languages because the agent does.
-SCRIPT = ("السلام علیکم، میں آپ کی کیا مدد کر سکتی ہوں؟ آپ کا بیلنس two lakh fifty thousand rupees ہے۔",
-          "Assalam-o-alaikum, main aap ki kya madad kar sakti hoon? Aap ka balance two lakh fifty thousand rupees hai.")
+# Read this aloud in a natural, friendly tone. The voice copies how each sound is said here, so the script holds the ones
+# that are easily confused: ر ڑ, د ڈ, ت ٹ, تھ ٹھ, ک کھ خ ق, گ گھ غ, چ چھ, ز ذ, ے ی. What is read must match it.
+SCRIPT = ("السلام علیکم، خوش آمدید۔ اچھا، ذرا ٹھہریں، میں آپ کی درخواست دیکھ رہی ہوں۔ "
+          "گھبرائیں نہیں، تھوڑی دیر میں آپ کا غلط کارڈ بند ہو جائے گا۔ "
+          "آپ کے بڑے اکاؤنٹ میں دو لاکھ پچاس ہزار روپے باقی ہیں۔",
+          "Assalam-o-alaikum, khush aamdeed. Achha, zara thehrein, main aap ki darkhwast dekh rahi hoon. "
+          "Ghabrayein nahin, thori der mein aap ka ghalat card band ho jaye ga. "
+          "Aap ke baray account mein do lakh pachaas hazaar rupay baaqi hain.")
 
 
 class Say(BaseModel):
@@ -71,7 +80,8 @@ class Cloner:
             with self._lock:
                 self._prompt = self._model.create_voice_clone_prompt(
                     ref_audio=str(VOICES / "agent.wav"), ref_text=(VOICES / "agent.txt").read_text(encoding="utf8"))
-                self._who = hashlib.sha256((VOICES / "agent.wav").read_bytes()).hexdigest()
+                self._who = hashlib.sha256((VOICES / "agent.wav").read_bytes()
+                                           + (VOICES / "agent.txt").read_bytes()).hexdigest()
 
     def say(self, text: str, language: str, slow: bool) -> np.ndarray:
         """Sentence by sentence, so the fixed ones are ready and only a new amount has to be made."""
@@ -87,9 +97,12 @@ class Cloner:
         if kept.exists():
             return sf.read(kept, dtype="float32")[0]
         with self._lock:
+            if kept.exists():  # asked for twice, and made while this one waited
+                return sf.read(kept, dtype="float32")[0]
             torch.manual_seed(0)  # the same sentence always sounds the same
             audio = np.asarray(self._model.generate(text=text, language=language, voice_clone_prompt=self._prompt,
                                                     num_step=STEPS, speed=0.82 if slow else 1.0)[0], dtype=np.float32)
+        audio = trim(audio, RATE)
         loudest = float(np.abs(audio).max(initial=0))
         audio = audio * (0.85 / loudest) if loudest else audio
         if KEEP:
@@ -116,7 +129,7 @@ def create_app(cloner: Cloner) -> FastAPI:
         return {"ready": cloner.ready, "script": SCRIPT}
 
     @app.post("/voice", status_code=204)
-    async def voice(request: Request):
+    async def voice(request: Request, said: str = Query(SCRIPT[0], min_length=10, max_length=600)):
         body = await request.body()
         if len(body) > 5_000_000:
             raise HTTPException(413, "the recording is too long")
@@ -125,14 +138,21 @@ def create_app(cloner: Cloner) -> FastAPI:
         except sf.LibsndfileError:
             raise HTTPException(400, "send a WAV file") from None
         samples = samples.mean(axis=1)
-        if not 4 <= len(samples) / rate <= 20:
-            raise HTTPException(400, "the recording should be 4 to 20 seconds long")
+        if not 4 <= len(samples) / rate <= 30:
+            raise HTTPException(400, "the recording should be 4 to 30 seconds long")
         if np.abs(samples).max() < 0.05:
             raise HTTPException(400, "the recording is almost silent")
         VOICES.mkdir(parents=True, exist_ok=True)
-        sf.write(VOICES / "agent.wav", samples, rate)
-        (VOICES / "agent.txt").write_text(SCRIPT[0], encoding="utf8")
-        cloner.load()
+        sf.write(VOICES / "as-recorded.wav", samples, rate)
+        sf.write(VOICES / "agent.wav", clean(samples, rate), rate)
+        (VOICES / "agent.txt").write_text(" ".join(said.split()), encoding="utf8")
+        await run_in_threadpool(cloner.load)
+
+    @app.get("/voice")
+    def cleaned():
+        if not (VOICES / "agent.wav").exists():
+            raise HTTPException(404, "no voice has been recorded")
+        return FileResponse(VOICES / "agent.wav", headers={"Cache-Control": "no-store"})
 
     @app.post("/speak")
     def speak(body: Say):

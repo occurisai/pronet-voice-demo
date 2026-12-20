@@ -12,13 +12,16 @@
   button.plain { background: #fff; color: #0f5c46; } button:disabled { opacity: .5; cursor: default; }
   button:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; } audio { width: 100%; margin-top: 8px; }
+  textarea { width: 100%; box-sizing: border-box; font: 1.1rem/1.9 "Urdu Typesetting", serif; padding: 8px 12px; border: 1px solid #b9c6bf; border-radius: 8px; }
   #status { min-height: 1.6em; color: #4a5a53; } li { margin: 4px 0; }
 </style></head><body><main>
 <h1>Record the agent's voice</h1>
 <p>Read this once, the way you would greet a caller. It stays on this computer.</p>
 <div id="script"><p id="ur" lang="ur"></p><p id="roman"></p></div>
-<ul><li>Quiet room, phone or laptop about a hand away.</li><li>Friendly and unhurried, like talking to one person.</li>
+<ul><li>Read exactly these words. The agent copies how you say each sound, so say ر ڑ ڈ خ ق غ clearly.</li><li>Quiet room, phone or laptop about a hand away.</li><li>Friendly and unhurried, like talking to one person.</li>
 <li>Record only yourself, or someone who said yes.</li></ul>
+<label for="said">If you said something different, change the words here so they match:</label>
+<textarea id="said" lang="ur" dir="rtl" rows="3"></textarea>
 <div class="row"><button id="rec">Start recording</button><button id="save" class="plain" disabled>Use this voice</button></div>
 <p id="status" role="status"></p><audio id="mine" controls hidden></audio>
 <div id="try" hidden><h2 style="font-size:1.1rem">Hear the agent in your voice</h2><div class="row" id="lines"></div><audio id="agent" controls></audio></div>
@@ -27,7 +30,10 @@
 const $ = id => document.getElementById(id);
 const LINES = [["Balance", "ur", "آپ کا بیلنس one lakh eighty-four thousand two hundred fifty rupees ہے۔ کیا آپ آخری ٹرانزیکشنز بھی سننا چاہیں گے؟"],
   ["PIN", "ur", "براہ کرم اپنا پن کی پیڈ پر درج کریں۔ اسے بول کر نہ بتائیں۔"],
-  ["English", "en", "Your balance is one lakh eighty-four thousand two hundred fifty rupees. Would you like to hear your recent transactions too?"]];
+  ["English", "en", "Your balance is one lakh eighty-four thousand two hundred fifty rupees. Would you like to hear your recent transactions too?"],
+  ["ر ڑ د ڈ ٹ", "ur", "تھوڑی دیر میں بڑا کارڈ درج ہو جائے گا۔ ڈریں نہیں، ٹھیک ہے۔"],
+  ["خ ق غ ز", "ur", "آخری درخواست کا وقت غلط ہے۔ ذرا خیال رکھیں، باقی ضرور بتائیں۔"],
+  ["کھ گھ چھ ے ی", "ur", "اچھا، گھر سے میرے پیسے بھی آئے، اور میری بھی۔"]];
 let recorder = null, clip = null;
 const say = text => { $("status").textContent = text; };
 function toWav(buffer) {
@@ -58,16 +64,24 @@ $("rec").onclick = async () => {
 };
 $("save").onclick = async () => {
   $("save").disabled = true; say("Learning your voice…");
-  const r = await fetch("/voice", {method: "POST", body: clip});
+  const r = await fetch(`/voice?said=${encodeURIComponent($("said").value.trim())}`, {method: "POST", body: clip});
   if (!r.ok) { say(`That didn't work: ${(await r.json()).detail}. Please record again.`); return; }
-  say("Done. Press a line below to hear it."); $("try").hidden = false;
+  say("Done. The noise is removed. Press a line below to hear the agent."); $("mine").src = `/voice?${Date.now()}`; $("try").hidden = false;
 };
 for (const [name, language, text] of LINES) {
   const b = document.createElement("button"); b.className = "plain"; b.textContent = name;
-  b.onclick = async () => { say("One moment…"); const r = await fetch("/speak", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({text, language})});
-    if (!r.ok) { say((await r.json()).detail); return; }
-    say(`Made in ${(r.headers.get("X-Ms") / 1000).toFixed(1)} seconds.`); $("agent").src = URL.createObjectURL(await r.blob()); $("agent").play(); };
+  b.onclick = async () => {
+    const buttons = [...$("lines").children], started = Date.now();
+    buttons.forEach(x => { x.disabled = true; });
+    const tick = setInterval(() => say(`Making "${name}": ${Math.round((Date.now() - started) / 1000)} seconds. A new line takes about a minute, then it plays at once.`), 500);
+    try {
+      const r = await fetch("/speak", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({text, language})});
+      if (!r.ok) throw new Error((await r.json()).detail);
+      $("agent").src = URL.createObjectURL(await r.blob()); clearInterval(tick); say(`Ready: ${name}. Press play if it doesn't start.`); $("agent").play().catch(() => {});
+    } catch (e) { clearInterval(tick); say(`That didn't work: ${e.message}`); }
+    buttons.forEach(x => { x.disabled = false; });
+  };
   $("lines").append(b);
 }
-fetch("/health").then(r => r.json()).then(h => { [$("ur").textContent, $("roman").textContent] = h.script; $("try").hidden = !h.ready; });
+fetch("/health").then(r => r.json()).then(h => { [$("ur").textContent, $("roman").textContent] = h.script; $("said").value = h.script[0]; $("try").hidden = !h.ready; });
 </script></body></html>
