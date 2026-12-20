@@ -143,7 +143,7 @@ Scores on 19 December 2026. [evals/REPORT.md](evals/REPORT.md) has the latest, w
 | Supervisor queue: waiting for a person (new) | 13/13 | 100% | PASS, rules only |
 | Supervisor login: attacks (new) | 16/16 | 100% | PASS |
 | Whole calls on localhost, unseen (new) | 65/66 (98%) | 95% | PASS, rules only |
-| Hiding names, places and spellings, unseen (new) | 30/33 (91%) | 100% | **FAIL** |
+| Hiding names, places and spellings, unseen (new) | 41/42 (98%), three rounds | 100% | **FAIL** |
 | Scoring calls for rules and service | 31/31 | 100% | PASS |
 | Analytics: counting calls | 6/6 | 100% | PASS |
 | Savings: the arithmetic | 5/5 | 100% | PASS |
@@ -191,8 +191,8 @@ The cases are in `evals/conversations/cases.txt`.
   real calls. Uzma then takes 0.2 to 1.1 seconds for most replies.
 - Recordings in `evals/speech/real/` are ignored by git. They stay on the PC that made them, so a fresh clone has none.
 - The redactor knows the bank's customer names, a list of common Pakistani names and places (`voice/lexicon.txt`), and
-  phrases such as "mera naam ... hai". It still misses rare names said with no such phrase, and some spellings: 30 of 33 on
-  its newest unseen set, against 100%. Keep the cloud engine off until a tested name detector is added.
+  phrases such as "mera naam ... hai". It still misses some rare names and places: 41 of 42 on its newest unseen set
+  (a hyphenated area name), against 100%. Keep the cloud engine off until a tested name detector is added.
 - A caller sent to a person waits in the supervisor page's queue, but only in this demo. A real queue comes with the phone line.
 - The 500 past calls on the supervisor page are made up. The agent really answered them, but who called, why and when were invented.
 - The Savings page proves only that the arithmetic is right. Every starting number is a guess.
@@ -293,9 +293,12 @@ and need confirming with Pronet and each bank.
 - [ ] Run inside the bank or in a Pakistan-hosted cloud
 - [ ] Have the bank's compliance team confirm what applies: SBP's cloud framework (BPRD Circular 01 of 2023), its outsourcing
       rules, its technology risk framework (ETGRMF) and Cyber Shield. This list hasn't been checked by a lawyer
-- [ ] Move call state, lockouts and traces out of memory, for example to Redis, so more than one copy can run
+- [x] Move call state and traces out of memory to Redis, so more than one copy can run (`REDIS_URL`, `voice/store.py`).
+      PIN lockouts belong to the bank, which already keeps them
+- [ ] A load test on the real server with speech on. `python -m evals.load` is ready; typed turns on a 2-core PC: 50 callers
+      at once, 165 ms a turn at the 95th percentile, no failures
 - [ ] Keys in the bank's HSM, masked logs to its security monitoring (SIEM), and a second site for disaster recovery
-- [ ] Penetration test and a load test
+- [ ] Penetration test (needs a professional). The load test script is `python -m evals.load`
 
 ### Questions for Pronet
 
@@ -336,5 +339,15 @@ therefore unchanged. Run them on a PC with the models before merging.
 | Bugs found on the way: a steady hum kept the phone line "talking" for ever; a checked PIN read as not checked in the queue summary; two more tests that failed when the random call id held a checked number; `phone/` missing from the Docker image | Regression tests for each |
 
 Still not done, and why: spoken "haan"/"nahi" and the raised-voice check (no speech models here); a Docker build (no Docker
-here); call state in Redis so two copies can run; the SIP trunk, Avaya, the bank's real API, production voice and the
+here); the SIP trunk, Avaya, the bank's real API, production voice and the
 compliance items (they need Pronet, the bank or Microsoft).
+
+### Third round, 20 December
+
+| What | How it was checked |
+|---|---|
+| Live calls in Redis (`REDIS_URL`), so several copies can run behind one address. Each request loads the call fresh, holds a lock on it across copies, and saves it. In memory, as before, without `REDIS_URL` | With a real `redis-server`: all 156 localhost calls with each request sent to the other of two copies, 155/156 as with one; all 42 phone calls, 42/42; `tests/test_store.py` |
+| That run found two bugs in Redis mode: a lost barge-in note and an empty queue summary | Fixed, with a regression test |
+| `python -m evals.load`: many callers making whole calls at once | 50 at once on this PC: median 97 ms, 95th percentile 165 ms a turn, no failures (typed, keyword rules) |
+| Redactor: number words with long vowels or double letters (baaees, bayaasi), a name right before a known name | Third unseen set 41/42, still below 100% |
+| docker-compose: a `redis` service with a password, under the `scale` profile | Not run: no Docker here |
