@@ -25,10 +25,10 @@ def spoken(segments: list[Segment], slow: bool) -> tuple[str, str, bool]:
     return " ".join(s.spoken for s in segments), "ur" if any(s.lang == "ur" for s in segments) else "en", slow
 
 
-def ask_service(text: str, language: str, slow: bool, timeout: float = 12) -> bytes:
+def ask_service(text: str, language: str, slow: bool, timeout: float = 12, **more: int) -> bytes:
     port = int(os.getenv("CLONED_VOICE_PORT") or 8030)
     request = urllib.request.Request(f"http://127.0.0.1:{port}/speak", headers={"Content-Type": "application/json"},
-                                     data=json.dumps({"text": text, "language": language, "slow": slow}).encode())
+                                     data=json.dumps({"text": text, "language": language, "slow": slow, **more}).encode())
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read()
 

@@ -21,6 +21,7 @@ import hashlib
 import io
 import os
 import re
+import shutil
 import threading
 import time
 from pathlib import Path
@@ -35,7 +36,7 @@ from fastapi.responses import FileResponse
 from omnivoice import OmniVoice
 from pydantic import BaseModel, Field
 
-from cleaning import clean, trim
+from cleaning import clean, hush, trim
 
 HERE = Path(__file__).parent
 VOICES = Path(os.getenv("VOICES_DIR") or HERE / "voices")  # ignored by git
@@ -58,6 +59,8 @@ class Say(BaseModel):
     text: str = Field(min_length=1, max_length=1500)
     language: str = Field(pattern="^(ur|en)$")
     slow: bool = False
+    take: int = Field(0, ge=0, le=9)  # another try at the same words
+    choose: bool = False  # play this take from now on
 
 
 class Cloner:
@@ -83,26 +86,29 @@ class Cloner:
                 self._who = hashlib.sha256((VOICES / "agent.wav").read_bytes()
                                            + (VOICES / "agent.txt").read_bytes()).hexdigest()
 
-    def say(self, text: str, language: str, slow: bool) -> np.ndarray:
+    def say(self, text: str, language: str, slow: bool, take: int = 0, choose: bool = False) -> np.ndarray:
         """Sentence by sentence, so the fixed ones are ready and only a new amount has to be made."""
         parts = []
         for sentence in re.findall(r"[^.?!۔؟]+(?:[.?!۔؟]+(?=\s|$)|[.?!۔؟])*", text):
             if sentence.strip():
-                parts += [self._sentence(sentence.strip(), language, slow), PAUSE]
+                parts += [self._sentence(sentence.strip(), language, slow, take, choose), PAUSE]
         return np.concatenate(parts[:-1]) if parts else PAUSE
 
-    def _sentence(self, text: str, language: str, slow: bool) -> np.ndarray:
+    def _sentence(self, text: str, language: str, slow: bool, take: int, choose: bool) -> np.ndarray:
         key = hashlib.sha256("\n".join((self._who, str(STEPS), language, str(slow), text)).encode()).hexdigest()
-        kept = VOICES / "kept" / f"{key}.wav"
+        main = VOICES / "kept" / f"{key}.wav"
+        kept = main.with_stem(f"{key}-{take}") if take else main
         if kept.exists():
+            if choose and take:
+                shutil.copyfile(kept, main)
             return sf.read(kept, dtype="float32")[0]
         with self._lock:
             if kept.exists():  # asked for twice, and made while this one waited
                 return sf.read(kept, dtype="float32")[0]
-            torch.manual_seed(0)  # the same sentence always sounds the same
+            torch.manual_seed(take)  # the same sentence always sounds the same
             audio = np.asarray(self._model.generate(text=text, language=language, voice_clone_prompt=self._prompt,
                                                     num_step=STEPS, speed=0.82 if slow else 1.0)[0], dtype=np.float32)
-        audio = trim(audio, RATE)
+        audio = trim(hush(audio, RATE), RATE, quiet=40)
         loudest = float(np.abs(audio).max(initial=0))
         audio = audio * (0.85 / loudest) if loudest else audio
         if KEEP:
@@ -159,7 +165,7 @@ def create_app(cloner: Cloner) -> FastAPI:
         if not cloner.ready:
             raise HTTPException(409, "no voice has been recorded")
         started = time.perf_counter()
-        audio = wav(cloner.say(re.sub(r"\s+", " ", body.text).strip(), body.language, body.slow))
+        audio = wav(cloner.say(re.sub(r"\s+", " ", body.text).strip(), body.language, body.slow, body.take, body.choose))
         return Response(audio, media_type="audio/wav", headers={"X-Ms": str(round((time.perf_counter() - started) * 1000))})
 
     return app

@@ -49,7 +49,7 @@ function toWav(buffer) {
 $("rec").onclick = async () => {
   if (recorder) { recorder.stop(); return; }
   let mic;
-  try { mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}}); }
+  try { mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}}); }
   catch { say("The browser didn't allow the microphone."); return; }
   const chunks = [];
   recorder = new MediaRecorder(mic);
