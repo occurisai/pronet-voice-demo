@@ -243,6 +243,16 @@ REPLIES = {
         "ur": "میں سمجھ سکتی ہوں کہ یہ مشکل وقت ہے۔ میں ابھی آپ کو نمائندے سے ملا رہی ہوں۔",
         "roman": "Main samajh sakti hoon ke yeh mushkil waqt hai. Main abhi aap ko numainde se mila rahi hoon.",
     },
+    "faq_answer": {
+        "en": "{answer} Is there anything else I can help you with?",
+        "ur": "{answer} کیا میں آپ کی کسی اور چیز میں مدد کر سکتی ہوں؟",
+        "roman": "{answer} Kya main aap ki kisi aur cheez mein madad kar sakti hoon?",
+    },
+    "faq_pending": {
+        "en": "I don't have the bank's approved information about {topic} yet. If you'd like, I can connect you to a person.",
+        "ur": "{topic} کے بارے میں میرے پاس ابھی بینک کی منظور شدہ معلومات نہیں ہیں۔ آپ چاہیں تو میں آپ کو نمائندے سے ملا سکتی ہوں۔",
+        "roman": "{topic} ke baare mein mere paas abhi bank ki manzoor shuda maloomat nahi hain. Aap chahein to main aap ko numainde se mila sakti hoon.",
+    },
     "please_hold": {
         "en": "Please stay on the line, someone from our team will be with you shortly.",
         "ur": "براہ کرم لائن پر رہیں، ہماری ٹیم کا کوئی رکن جلد آپ سے بات کرے گا۔",

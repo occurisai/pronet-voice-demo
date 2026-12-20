@@ -51,7 +51,7 @@ def load(feature: str) -> list[Case]:
         if line.startswith("#") or not line.strip():
             continue
         fields = tuple(part.strip() for part in line.split("|", {"background": 3, "conversations": 3, "takeover": 2, "queue": 2, "login": 2, "bank_guard": 2, "phone": 2}.get(feature, -1)))
-        group = fields[:1] if feature in ("security", "numbers", "background", "conversations", "quality", "insights", "takeover", "queue", "login", "bank_guard", "phone") else fields[:2]
+        group = fields[:1] if feature in ("security", "numbers", "background", "conversations", "quality", "insights", "takeover", "queue", "login", "bank_guard", "phone", "faq") else fields[:2]
         if feature == "numbers":
             group = ()
         cases.append(Case(fields, held_out=feature.endswith("_fresh") or feature != "intent_blind" and seen[group] % 2 == 1))
@@ -148,6 +148,20 @@ def made_trace(steps: str) -> list[dict]:
             "bal": dict(event="bank", operation="get_balance", result="ok", account=value if value.startswith("PK") else f"***{value or 1714}"),
             "bal_later": dict(event="filler"), "note": dict(event="person_said", text=text), "told": dict(event="told_person", text=text)}[kind])
     return [{**e, "at": f"2026-12-18T09:{i // 60:02}:{i % 60:02}+00:00"} for i, e in enumerate(trace)]
+
+
+@cache
+def _faq_redactor():
+    from voice.redactor import Redactor
+    return Redactor(MockBank().customer_names())
+
+
+def faq_case(expected: str, language: str, text: str) -> str:
+    """The topic found after masking, as the agent sees it. "none" must find nothing."""
+    from voice import faq
+    found = faq.topic(_faq_redactor().redact(text))
+    got = found.name if found else "none"
+    return "" if got == expected else f"got {got}"
 
 
 def without_call_id(call) -> str:
@@ -298,6 +312,8 @@ FEATURES: list[tuple[str, str, Callable[..., str], float, Callable[[Case], bool]
     ("Savings: the arithmetic", "insights", insights, 1.0, lambda c: c.fields[0] == "savings"),
     ("Supervisor takeover", "takeover", takeover, 1.0, lambda c: True),
     ("Supervisor queue: waiting for a person", "queue", takeover, 1.0, lambda c: True),
+    ("Common questions: which topic", "faq", lambda *f: faq_case(*f), 0.95, lambda c: True),
+    ("Common questions: which topic, unseen", "faq_fresh", lambda *f: faq_case(*f), 0.95, lambda c: True),
     ("Phone line through Asterisk", "phone",
      lambda *f: __import__("evals.phone_check", fromlist=["phone_case"]).phone_case(*f), 1.0, lambda c: True),
     ("Bank guard: timeouts, pauses and limits", "bank_guard",
@@ -331,7 +347,8 @@ def score(dev_only: bool) -> list[dict]:
 # Which switch in voice/features.json each feature belongs to
 SWITCHES = {"several_requests": "Several requests", "memory": "Remembering", "proactive": "Bringing up",
             "distress": "Noticing an upset", "voice_cues": "Noticing a raised", "accessibility": "Asking for a person",
-            "takeover": "Supervisor", "quality": "Scoring", "analytics": "Analytics", "savings": "Savings"}
+            "takeover": "Supervisor", "quality": "Scoring", "analytics": "Analytics", "savings": "Savings",
+            "faq": "Common questions"}
 
 
 def switch(rows: list[dict]) -> None:

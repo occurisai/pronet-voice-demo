@@ -9,5 +9,6 @@
  "quality": true,
  "analytics": true,
  "savings": true,
+ "faq": true,
  "ready": false
 }

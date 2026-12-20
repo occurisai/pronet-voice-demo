@@ -20,6 +20,7 @@ class Features:
     quality: bool = True
     analytics: bool = True
     savings: bool = True
+    faq: bool = False  # common questions, answered only from the bank's approved answers
     ready: bool = False  # everything shown has passed, so the demo may be shown to a customer
 
 

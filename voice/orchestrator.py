@@ -24,6 +24,7 @@ from typing import Any
 
 from bank.base import Background, BankAdapter, BankUnavailable, Grant, PinLocked, SessionExpired, Ticket, WrongPin
 
+from . import faq
 from .care import Sound, about_someone_else, is_distressed, sounds_raised, wants
 from .engines import Barrier, RulesEngine, about, heard_yes_or_no, is_goodbye, is_urgent, language_of
 from .features import Features
@@ -225,6 +226,8 @@ class Orchestrator:
         if care := self._care(call, readings, sure=known and result.confidence >= 0.7,
                               blocking=known and result.intent == "card_block"):
             return care
+        if self.features.faq and (common := self._common_question(call, heard.sent)) is not None:
+            return common
         if known:
             urgent = result.intent == "card_block" and is_urgent(heard.sent)
             call.queue = list(heard.also)
@@ -247,6 +250,19 @@ class Orchestrator:
             if answer == "no":
                 return self._reply(call, "anything_else") if offer else self._end(call, "goodbye", "completed")
         return self._not_understood(call, about(heard.sent))
+
+    def _common_question(self, call: Call, sent: str) -> Reply | None:
+        """A common question such as branch timings, when the agent's own requests found nothing in it. Only the bank's
+        approved answer is ever spoken. A fuzzy guess from a model doesn't win over clear words for a common question."""
+        if RulesEngine().classify(sent)["intent"] != "unknown" or (found := faq.topic(sent)) is None:
+            return None
+        call.log("faq", topic=found.name)
+        call.offer, call.unclear = None, 0
+        if (spoken := faq.answer(found.name, call.language)) is None:
+            call.step = Step.request
+            return self._reply(call, "faq_pending", topic=faq.label(found.name, call.language))
+        call.step = Step.anything_else
+        return self._reply(call, "faq_answer", answer=spoken)
 
     @staticmethod
     def _follow_language(call: Call, text: str) -> None:

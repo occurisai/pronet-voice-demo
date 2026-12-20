@@ -210,6 +210,10 @@ def _names_in(match: re.Match, label: str) -> str:
     return head + tail.replace(" ".join(kept), label, 1)
 
 
+# Where a word from the name list means something else: ملک is the surname Malik, but also "country".
+_NOT_A_NAME = re.compile(r"(?:بیرون|اندرون|باہر|بیرونی|دوسرے)\s+ملک|ملک\s+(?:سے باہر|میں|کے باہر)")
+
+
 def _known(text: str) -> str:
     words = lexicon()
     names, places = words.get("names", frozenset()), words.get("places", frozenset())
@@ -263,6 +267,9 @@ class Redactor:
 
     def redact(self, text: str) -> str:
         text = normalize(text)
+        # Phrases such as بیرون ملک ("abroad") are set aside first, so a surname spelt the same isn't taken from them.
+        kept: list[str] = []
+        text = _NOT_A_NAME.sub(lambda m: kept.append(m[0]) or f" keptphrase{chr(97 + len(kept) - 1)} ", text)
         text = self._names.sub("[NAME]", text)
         text = _respell(text)
         text = _DIGITS.sub(_label, text)
@@ -273,4 +280,4 @@ class Redactor:
         text = _SECRET.sub("[PIN]", text)
         if any(ch.isnumeric() for ch in text) or self._names.search(text):
             raise RedactionError("customer data left after redaction")
-        return text
+        return re.sub(r" ?keptphrase([a-z]) ?", lambda m: f" {kept[ord(m[1]) - 97]} ", text).strip().replace("  ", " ")

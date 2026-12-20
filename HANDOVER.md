@@ -351,3 +351,13 @@ compliance items (they need Pronet, the bank or Microsoft).
 | `python -m evals.load`: many callers making whole calls at once | 50 at once on this PC: median 97 ms, 95th percentile 165 ms a turn, no failures (typed, keyword rules) |
 | Redactor: number words with long vowels or double letters (baaees, bayaasi), a name right before a known name | Third unseen set 41/42, still below 100% |
 | docker-compose: a `redis` service with a password, under the `scale` profile | Not run: no Docker here |
+
+### Fourth round, 20 December: common questions
+
+| What | How it was checked |
+|---|---|
+| 24 kinds of common question (opening an account, documents, cheque book, branch timings, ATM and branch locations, internet banking, app password, card activation, unblocking, card PIN, using a card abroad, limits, charges, profit rates, loans, sending money, bills, changing a number or address, closing an account, dormant accounts, complaints, the helpline, zakat, calls asking for a PIN). Recognised only when the agent's own requests found nothing, so they never take one over | `evals/faq` 68/68 and 62/63; unseen `evals/faq_fresh` 76/80 (95%, exactly the mark; the newest round alone 29/33). Not one of the agent's own requests was ever taken as a common question |
+| Answers come only from `voice/faq_answers.json`, approved by the bank in all three languages. **All 24 are pending**, so the agent names the topic, says it has no approved information yet and offers a person | `tests/test_faq.py`; how to approve: `voice/FAQ.md` |
+| Found on the way: the redactor took ملک in بیرون ملک ("abroad") for the surname Malik | Fixed, with a test |
+
+Before the bank approves answers: a native speaker reviews the Urdu, and every rate, fee or limit gets a review date.

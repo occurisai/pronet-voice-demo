@@ -101,3 +101,8 @@ transactions | 7 | can you tell me what came out of my account recently; #pin | 
 mixed | 3 | Mera card ATM ne kha liya; #pin; haan | op:block_card
 upset | 1 | mujhe bohat ghussa aa raha hai, har dafa yahi hota hai | end:handoff
 upset | 1 | I am really angry, my money vanished and your bank did nothing | end:handoff
+# Common questions, 20 December: named, no bank call, no made-up answer while the bank hasn't approved one
+faq | 1 | bank kitne baje khulta hai | t:faq_pending !op:get_balance !op:create_ticket
+faq | 1 | how do I open a new account | t:faq_pending !op:get_balance !op:create_ticket
+faq | 1 | mujhe cheque book chahiye; mujhe kisi insaan se baat karni hai | t:faq_pending end:handoff
+faq | 1 | kisi ne phone karke mera pin maanga | t:faq_pending !op:block_card
