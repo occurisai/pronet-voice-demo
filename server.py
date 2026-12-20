@@ -20,10 +20,10 @@ import uvicorn
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from auth import Logins
+from auth import COOKIE, Logins
 from bank.guard import GuardedBank
 from bank.mock import MockBank
 from desk import add_desk
@@ -146,6 +146,15 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
                phone: PhoneSettings | None = None) -> FastAPI:
     """With `save_in`, a caller who ticks the box has their recordings kept there. Only evals.record passes it."""
     app = FastAPI(title="Pronet voice agent demo")
+    logins = logins or Logins.from_env()
+    # Once logins are set (a server others can reach), the call page needs one too, unless OPEN_CALL_PAGE=1.
+    call_page_login = logins.on and os.getenv("OPEN_CALL_PAGE") != "1"
+
+    def caller_signed_in(request: Request) -> None:
+        if call_page_login and logins.who(request.cookies.get(COOKIE)) is None:
+            raise HTTPException(401, "please sign in")
+    guard = [Depends(caller_signed_in)]
+    app.state.call_page_login = call_page_login
     agent = build_orchestrator(bank or make_bank(), engine)
     # shortcut: calls live in this process and the oldest go first, use Redis before running two copies
     calls: dict[str, Call] = {}
@@ -192,7 +201,9 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
         return JSONResponse({"detail": "still answering the previous turn"}, 409)
 
     @app.get("/", include_in_schema=False)
-    def page():
+    def page(request: Request) -> Response:
+        if call_page_login and logins.who(request.cookies.get(COOKIE)) is None:
+            return RedirectResponse("/login?next=/", 303)
         return FileResponse(PAGE)
 
     @app.get("/health")
@@ -200,7 +211,7 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
         return {"ok": True, "voice": voice is not None, "ready": agent.features.ready,
                 "accessibility": agent.features.accessibility, "can_save": save_in is not None}
 
-    @app.post("/calls", status_code=201)
+    @app.post("/calls", status_code=201, dependencies=guard)
     def start(body: Start):
         call, reply = agent.start(body.caller_number, body.elderly)
         with calls_lock:
@@ -213,12 +224,12 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
             folders[call.call_id] = folder
         return view(call, Event("reply", reply), voice_if(body.speak))
 
-    @app.post("/calls/{call_id}/turns")
+    @app.post("/calls/{call_id}/turns", dependencies=guard)
     def turn(call_id: str, body: Turn):
         call = find(call_id)
         return stream(call, agent.turn(call, body.text), voice_if(body.speak), done=save_trace)
 
-    @app.post("/calls/{call_id}/audio")
+    @app.post("/calls/{call_id}/audio", dependencies=guard)
     async def audio(call_id: str, request: Request):
         """The body is the recording itself, in any common audio format. The answer is always spoken."""
         call = find(call_id)
@@ -242,12 +253,12 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
                           done=save_trace)
         return await run_in_threadpool(answer)
 
-    @app.post("/calls/{call_id}/keypad")
+    @app.post("/calls/{call_id}/keypad", dependencies=guard)
     def keypad(call_id: str, body: Keypad):
         call = find(call_id)
         return stream(call, agent.keypad(call, body.digits), voice_if(body.speak), done=save_trace)
 
-    @app.get("/calls/{call_id}/trace")
+    @app.get("/calls/{call_id}/trace", dependencies=guard)
     def trace(call_id: str):
         return find(call_id).trace
 
@@ -326,6 +337,9 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     host, port = os.getenv("HOST", "127.0.0.1"), int(os.getenv("PORT", "8000"))
+    if host not in ("127.0.0.1", "localhost", "::1") and not os.getenv("SUPERVISOR_LOGINS"):
+        log.warning("HOST=%s lets other computers in, but there are no logins: the supervisor page stays closed to them "
+                    "and the call page is open to anyone. Set SUPERVISOR_LOGINS in .env.", host)
     speech = os.getenv("VOICE", "1") == "1"  # both need requirements-voice.txt
     ready = create_app(voice=load_voice() if speech else None, engine=MeaningEngine() if speech else None)
     log.info("Ready: http://localhost:%s", port)

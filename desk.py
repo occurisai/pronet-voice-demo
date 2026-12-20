@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import threading
 from collections.abc import Callable
@@ -120,13 +121,17 @@ def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: th
         return FileResponse(LOGIN_PAGE)
 
     @app.post("/login", include_in_schema=False)
-    def login(request: Request, name: str = Form(max_length=64), password: str = Form(max_length=256)):
+    def login(request: Request, name: str = Form(max_length=64), password: str = Form(max_length=256),
+              next: str = Form("/supervisor", max_length=20)):
         cookie = logins.check(name, password) if logins.on else None
         if cookie is None:
             return RedirectResponse("/login?failed=1", 303)
-        answer = RedirectResponse("/supervisor", 303)
+        # Only our own two pages, so a link can't send someone elsewhere after they sign in.
+        answer = RedirectResponse(next if next in ("/", "/supervisor") else "/supervisor", 303)
+        # Behind Caddy the app sees plain HTTP, so a public DEMO_DOMAIN also means a secure cookie.
+        secure = request.url.scheme == "https" or os.getenv("DEMO_DOMAIN", "localhost") not in ("", "localhost")
         answer.set_cookie(COOKIE, cookie, max_age=int(logins.hours * 3600), httponly=True, samesite="strict",
-                          secure=request.url.scheme == "https")
+                          secure=secure)
         return answer
 
     @app.post("/logout", include_in_schema=False)
@@ -170,7 +175,8 @@ def add_desk(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: th
     async def caller_line(socket: WebSocket, call_id: str):
         """What a supervisor says reaches the caller's page here. Closing it hangs up."""
         call = calls.get(call_id)
-        if call is None:
+        needs_login = logins.on and os.getenv("OPEN_CALL_PAGE") != "1"
+        if call is None or needs_login and logins.who(socket.cookies.get(COOKIE)) is None:
             await socket.close(1008)
             return
         told = 0

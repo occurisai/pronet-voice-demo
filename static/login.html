@@ -18,15 +18,18 @@
 </head>
 <body>
 <form method="post" action="/login">
-  <h1>Supervisor sign in</h1>
+  <h1>Sign in</h1>
   <p id="failed" class="bad" role="alert" hidden>That name and password didn't match, or there were too many tries. Please wait and try again.</p>
+  <input type="hidden" name="next" id="next" value="/supervisor">
   <label>Name <input name="name" autocomplete="username" required maxlength="64" autofocus></label>
   <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
   <button>Sign in</button>
   <p class="soft">Every customer and call here is made up.</p>
 </form>
 <script>
-  if (new URLSearchParams(location.search).has("failed")) document.getElementById("failed").hidden = false;
+  const asked = new URLSearchParams(location.search);
+  if (asked.has("failed")) document.getElementById("failed").hidden = false;
+  if (asked.get("next") === "/") document.getElementById("next").value = "/";
 </script>
 </body>
 </html>

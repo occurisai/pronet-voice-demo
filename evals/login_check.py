@@ -20,7 +20,11 @@ def attack(kind: str, steps: str, expected: str) -> str:
     logins = Logins(users, secrets.token_bytes(32), hours=8, tries=5, pause_minutes=15)
     where = next((s[5:] for s in steps_list if s.startswith("from:")), REMOTE)
     web = TestClient(create_app(MockBank(), logins=logins), client=(where, 50000), follow_redirects=False)
-    call = web.post("/calls", json={"caller_number": "03000000001"}).json()["call_id"]
+    # A call to attack, started by someone signed in (or on a server without logins)
+    starter = TestClient(web.app, client=("127.0.0.1", 50000))
+    if logins.on:
+        starter.cookies.set(COOKIE, logins.sign(NAME))
+    call = starter.post("/calls", json={"caller_number": "03000000001"}).json()["call_id"]
     got = ""
     for step in steps_list:
         kind_, _, value = step.partition(":")
@@ -37,11 +41,13 @@ def attack(kind: str, steps: str, expected: str) -> str:
                                      "garbage": "not-a-cookie"}[value])
         elif kind_ in ("GET", "POST"):
             path = value.replace("{call}", call)
-            body = {"json": {"text": "hello"}} if path.endswith("/say") else {"json": {"caller_number": "03000000001"}} if path == "/calls" else {}
+            body = ({"json": {"text": "hello"}} if path.endswith("/say") else
+                    {"json": {"digits": "1234"}} if path.endswith("/keypad") else
+                    {"json": {"caller_number": "03000000001"}} if path == "/calls" else {})
             got = str(web.request(kind_, path, **body).status_code)
         elif kind_ == "WS":
             try:
-                with web.websocket_connect(value, headers={"origin": "http://testserver"}) as socket:
+                with web.websocket_connect(value.replace("{call}", call), headers={"origin": "http://testserver"}) as socket:
                     socket.receive_json()
                     got = "ws:open"
             except WebSocketDisconnect:

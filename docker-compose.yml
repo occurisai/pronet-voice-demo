@@ -6,6 +6,9 @@ services:
         required: false
     ports:
       - "127.0.0.1:8000:8000"
+      # For a phone line, set PHONE_PORT=9092 and PHONE_HOST=0.0.0.0 in .env, and publish the port to the Asterisk
+      # server's network only (never the internet), for example:
+      # - "10.0.0.2:9092:9092"
     volumes:
       - models:/models  # downloaded once, kept between restarts
     read_only: true

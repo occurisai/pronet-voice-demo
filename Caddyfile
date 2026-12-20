@@ -1,5 +1,16 @@
-# Placeholder for the hosted demo. Add a login (basic_auth) before this faces the internet.
+# The hosted demo. Set DEMO_DOMAIN and SUPERVISOR_LOGINS in .env first: with logins set, both pages need one.
+# Caddy gets the HTTPS certificate for DEMO_DOMAIN by itself.
 {$DEMO_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	# Asterisk talks to the app directly, never over the internet.
+	@phone path /phone/*
+	respond @phone 404
 	reverse_proxy app:8000 {
 		flush_interval -1 # send filler lines at once
 	}

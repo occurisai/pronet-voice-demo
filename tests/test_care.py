@@ -42,7 +42,8 @@ def test_background_is_mentioned_once_and_only_after_the_pin(agent):
     call, answer = say(agent, RABIA, "balance", f"#{RABIA_PIN}")
     assert "declined at Daraz" in answer
     assert "declined" not in reply(agent.turn(call, "show my recent transactions"))
-    assert "Daraz" not in json.dumps(call.trace) and "89999" not in json.dumps(call.trace)
+    trace = json.dumps(call.trace).replace(call.call_id, "[call id]")  # the random id can hold any digits
+    assert "Daraz" not in trace and "89999" not in trace
 
 
 def test_the_next_call_remembers_the_request(agent, bank):

@@ -364,6 +364,7 @@ def test_trace_has_no_customer_data(agent, caplog):
     reply(agent.turn(call, "transactions"))
     reply(agent.turn(call, "no"))
     for log in (json.dumps(call.trace), caplog.text):
+        log = log.replace(call.call_id, "[call id]")  # a random id can hold any digits, such as the PIN's
         for secret in ("4821", "9999", "00990100001714", AYESHA, "12345", "yesha", "184250", "1,84,250", "eighty-four"):
             assert secret not in log
     assert events(call, "pin_check")[-1]["account"] == "***1714"

@@ -70,3 +70,42 @@ def test_settings_come_from_the_environment(monkeypatch):
 def test_no_logins_in_the_environment(monkeypatch):
     monkeypatch.delenv("SUPERVISOR_LOGINS", raising=False)
     assert not Logins.from_env().on
+
+
+def _app_with_login(monkeypatch, open_page=False):
+    from fastapi.testclient import TestClient
+
+    from bank.mock import MockBank
+    from server import create_app
+    password = secrets.token_urlsafe(16)
+    name, salt, digest = login_line("sana", password).split(":")
+    if open_page:
+        monkeypatch.setenv("OPEN_CALL_PAGE", "1")
+    app = create_app(MockBank(), logins=Logins({name: (salt, digest)}, secrets.token_bytes(32)))
+    return TestClient(app, client=("203.0.113.9", 5000), follow_redirects=False), password
+
+
+def test_signing_in_from_the_call_page_returns_there(monkeypatch):
+    web, password = _app_with_login(monkeypatch)
+    assert web.get("/").headers["location"] == "/login?next=/"
+    answer = web.post("/login", data={"name": "sana", "password": password, "next": "/"})
+    assert answer.headers["location"] == "/" and web.post("/calls", json={"caller_number": "03000000001"}).status_code == 201
+
+
+def test_after_signing_in_only_our_own_pages_are_destinations(monkeypatch):
+    web, password = _app_with_login(monkeypatch)
+    answer = web.post("/login", data={"name": "sana", "password": password, "next": "https://evil.example"})
+    assert answer.headers["location"] == "/supervisor"
+
+
+def test_open_call_page_leaves_calls_open_but_not_the_supervisor(monkeypatch):
+    web, _ = _app_with_login(monkeypatch, open_page=True)
+    assert web.post("/calls", json={"caller_number": "03000000001"}).status_code == 201
+    assert web.get("/desk").status_code == 401
+
+
+def test_a_public_domain_makes_the_cookie_secure(monkeypatch):
+    monkeypatch.setenv("DEMO_DOMAIN", "demo.example.com")
+    web, password = _app_with_login(monkeypatch)
+    answer = web.post("/login", data={"name": "sana", "password": password})
+    assert "secure" in answer.headers["set-cookie"].lower() and "httponly" in answer.headers["set-cookie"].lower()
