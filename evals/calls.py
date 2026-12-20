@@ -2,6 +2,7 @@
 
     python -m evals.calls                  # every case, each on a fresh bank, served on localhost by this script
     python -m evals.calls --dev            # only the tuning half
+    python -m evals.calls --bank http      # the same calls through bank/http.py, over mutual TLS to the demo gateway
     python -m evals.calls --url http://localhost:8000   # against your own running server. Calls then share one bank,
                                                         # so a lockout or a new card from one case carries into the next
 
@@ -140,9 +141,14 @@ def check(case: CallCase, trace: list[dict]) -> str:
 class FreshServer:
     """A real server on localhost whose bank is made new before each call, so cases don't change each other."""
 
-    def __init__(self, engine=None) -> None:
+    def __init__(self, engine=None, bank: str = "mock") -> None:
         from server import create_app
-        self._make = lambda: create_app(MockBank(), engine=engine)
+        if bank == "http":
+            from evals.http_gateway import TlsGateway
+            self._gateway = TlsGateway()
+            self._make = lambda: create_app(self._gateway.fresh(), engine=engine)
+        else:
+            self._make = lambda: create_app(MockBank(), engine=engine)
         self._app = self._make()
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
@@ -167,9 +173,9 @@ class FreshServer:
         self._server.should_exit = True
 
 
-def score(cases: list[CallCase], url: str | None = None, engine=None) -> dict:
+def score(cases: list[CallCase], url: str | None = None, engine=None, bank: str = "mock") -> dict:
     failures = []
-    fresh = None if url else FreshServer(engine)
+    fresh = None if url else FreshServer(engine, bank)
     with httpx.Client(base_url=url or fresh.url, timeout=30) as client:
         for case in cases:
             if fresh:
@@ -190,14 +196,15 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", help="a server you started yourself, such as http://localhost:8000")
     parser.add_argument("--dev", action="store_true", help="only the tuning half, and nothing is written")
+    parser.add_argument("--bank", choices=("mock", "http"), default="mock")
     args = parser.parse_args()
     cases = load() + ([] if args.dev else load(HERE / "fresh.txt", held_out=True))
-    result = score(cases, args.url)
+    result = score(cases, args.url, bank=args.bank)
     for f in result["failures"]:
         print(f"{'HELD OUT ' if f['held_out'] else ''}line {f['line']} [{f['group']}] {f['steps']}\n    {f['problem']}")
     print(f"{result['passed']}/{result['total']} passed, held out {result['held_out_passed']}/{result['held_out']}")
     if not args.dev:
-        RESULT.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf8")
+        (RESULT if args.bank == "mock" else RESULT.with_name("result_http.json")).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf8")
     sys.exit(0 if not result["failures"] else 1)
 
 

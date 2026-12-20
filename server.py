@@ -67,6 +67,14 @@ class Keypad(BaseModel):
     speak: bool = False
 
 
+def make_bank():
+    """BANK=http calls a real core banking API (bank/http.py); anything else is the made-up demo bank."""
+    if os.getenv("BANK") == "http":
+        from bank.http import HttpBank
+        return HttpBank.from_env()
+    return MockBank(outage=os.getenv("MOCK_BANK_DOWN") == "1")
+
+
 def build_orchestrator(bank: MockBank, engine: IntentEngine | None = None,
                        features: Features | None = None) -> Orchestrator:
     features = features or load_features()
@@ -138,7 +146,7 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
                phone: PhoneSettings | None = None) -> FastAPI:
     """With `save_in`, a caller who ticks the box has their recordings kept there. Only evals.record passes it."""
     app = FastAPI(title="Pronet voice agent demo")
-    agent = build_orchestrator(bank or MockBank(outage=os.getenv("MOCK_BANK_DOWN") == "1"), engine)
+    agent = build_orchestrator(bank or make_bank(), engine)
     # shortcut: calls live in this process and the oldest go first, use Redis before running two copies
     calls: dict[str, Call] = {}
     calls_lock = threading.Lock()
