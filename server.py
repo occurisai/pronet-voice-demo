@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import logging
@@ -16,16 +17,17 @@ from datetime import datetime
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from auth import Logins
 from bank.guard import GuardedBank
 from bank.mock import MockBank
 from desk import add_desk
+from phone.bridge import PhoneBridge, PhoneSettings
 from voice.azure import AzureVoice, load_env
 from voice.engines import Barrier, IntentEngine, make_engine
 from voice.care import Sound, measure
@@ -132,7 +134,8 @@ def stream(call: Call, events: Iterator[Event], voice: Voice | None, heard: str 
 
 
 def create_app(bank: MockBank | None = None, voice: Voice | None = None,
-               engine: IntentEngine | None = None, save_in: Path | None = None, logins: Logins | None = None) -> FastAPI:
+               engine: IntentEngine | None = None, save_in: Path | None = None, logins: Logins | None = None,
+               phone: PhoneSettings | None = None) -> FastAPI:
     """With `save_in`, a caller who ticks the box has their recordings kept there. Only evals.record passes it."""
     app = FastAPI(title="Pronet voice agent demo")
     agent = build_orchestrator(bank or MockBank(outage=os.getenv("MOCK_BANK_DOWN") == "1"), engine)
@@ -241,7 +244,57 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
         return find(call_id).trace
 
     add_desk(app, agent, calls, calls_lock, find, lambda call, event: view(call, event, voice), logins)
+    add_phone(app, agent, calls, calls_lock, voice, phone)
     return app
+
+
+def add_phone(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: threading.Lock, voice: Voice | None,
+              settings: PhoneSettings | None) -> None:
+    """Real phone calls through Asterisk (phone/bridge.py). Off unless PHONE_PORT is set, or a test passes settings."""
+    port = os.getenv("PHONE_PORT")
+    if settings is None and not port:
+        return
+    settings = settings or PhoneSettings.from_env()
+
+    def register(call: Call) -> None:
+        with lock:
+            while len(calls) >= MAX_CALLS:
+                calls.pop(next(iter(calls)))
+            calls[call.call_id] = call
+
+    def speak(call: Call, segments) -> bytes:
+        if voice is None:
+            raise RuntimeError("a phone line needs the voice switched on")
+        audio, details = voice.tts.speak(segments, call.slow)
+        call.log("text_to_speech", **details)
+        return audio
+
+    def hear(call: Call, recording: bytes):
+        readings = listen(call, recording, voice.stt)  # nothing is transcribed while the PIN is asked
+        if readings:
+            agent.hear(call, sound_of(recording))
+        return agent.turn(call, *readings)
+
+    bridge = PhoneBridge(agent, register, speak, hear, agent.keypad, settings)
+    app.state.phone = bridge
+    app.state.phone_calls = lambda: list(calls.values())
+
+    def from_asterisk(request: Request) -> None:
+        if (request.client and request.client.host) not in settings.allowed_hosts:
+            raise HTTPException(403, "only the phone system may call this")
+
+    @app.post("/phone/calls", include_in_schema=False, dependencies=[Depends(from_asterisk)])
+    def expect(uuid: str = Form(max_length=36), caller: str = Form(max_length=32)):
+        return PlainTextResponse("ok" if bridge.expect(uuid, caller) else "ivr")
+
+    @app.get("/phone/calls/{call_id}/next", include_in_schema=False, dependencies=[Depends(from_asterisk)])
+    def next_step(call_id: str):
+        return PlainTextResponse(bridge.next_step(call_id))
+
+    if port:
+        host = os.getenv("PHONE_HOST") or "127.0.0.1"
+        threading.Thread(target=lambda: asyncio.run(bridge.serve(host, int(port))), daemon=True, name="phone").start()
+        log.info("Phone line listening on %s:%s for Asterisk AudioSocket", host, port)
 
 
 def load_voice() -> Voice:

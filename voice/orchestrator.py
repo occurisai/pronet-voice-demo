@@ -33,6 +33,7 @@ audit = logging.getLogger("audit")
 MIN_CONFIDENCE = 0.6
 MENU = {"1": "balance", "2": "transactions", "3": "card_block", "4": "replacement_card"}
 PERSON_KEY = "5"
+PIN_LENGTH = 4
 NEXT_STEP = {"balance": "transactions", "transactions": "balance", "card_block": "replacement_card"}
 
 
@@ -273,7 +274,7 @@ class Orchestrator:
         if call.step is not Step.pin:
             call.log("keypad_ignored")
             return self._reply(call, "keypad_not_needed")
-        if not (len(digits) == 4 and digits.isascii() and digits.isdigit()):
+        if not (len(digits) == PIN_LENGTH and digits.isascii() and digits.isdigit()):
             call.log("pin_check", result="not_4_digits")
             return self._reply(call, "pin_wrong_length" if digits else "no_pin", digits=number(4, "digits"))
         yield from self._filler(call)
@@ -482,6 +483,13 @@ class Orchestrator:
         call.step, call.intent = Step.anything_else, None
         call.offer = suggestion if suggestion not in call.done else None
         return answer + self._reply(call, f"offer_{call.offer}" if call.offer else "anything_else")
+
+    def transferred(self, call: Call, where: str) -> None:
+        """The phone system took a caller who was waiting for a person, to its own queue or the old IVR."""
+        with call.lock:
+            if call.step is not Step.ended:
+                call.step, call.grant, call.caller_number = Step.ended, None, ""
+                call.log("call_ended", outcome="handoff", to=where)
 
     def _transfer(self, call: Call, key: str) -> Reply:
         """Send the caller to a person. With the supervisor page on, they wait in its queue; without it, the call ends."""
