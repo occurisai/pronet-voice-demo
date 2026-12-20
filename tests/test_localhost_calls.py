@@ -105,3 +105,11 @@ def test_a_failure_is_reported():
 
 def test_caller_numbers_match_the_bank():
     assert calls.caller(1) == AYESHA
+
+
+def test_the_load_test_runs_and_counts():
+    from evals.load import run
+    server = calls.FreshServer()
+    result = run(server.url, callers=3, seconds=2)
+    server.stop()
+    assert result["calls"] > 0 and result["failed"] == 0 and result["p95_ms"] >= result["median_ms"] > 0
