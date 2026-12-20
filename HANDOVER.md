@@ -9,7 +9,7 @@ scored yet.
 **Who does what:** Kashaf owns [integration](#8-integration-owner-kashaf). Everything in
 [section 7](#7-work-left) still needs an owner.
 
-**Later on 19 December** (branch `handover-remaining`): whole calls on localhost for the 10 demo customers
+**Later on 19 December** (branch `handover-remaining`, two rounds; see [section 9](#9-what-changed-later-on-19-december)): whole calls on localhost for the 10 demo customers
 (`python -m evals.calls`), with what they showed fixed. Callers sent to a person now wait in a queue on the supervisor page.
 The supervisor page has a login. The redactor knows common names and places, and `create_ticket` takes a retry key. See
 [section 9](#9-what-changed-later-on-19-december).
@@ -235,7 +235,7 @@ Recordings are ignored by git, so share them another way, and only with the spea
 
 - [ ] The raised-voice check scores 89% against 90%, so it is switched off. Improve it or delete it
 - [x] "I'm transferring you to an agent" puts the caller in a queue on the supervisor page (later on 19 December)
-- [ ] A supervisor types and Uzma speaks the words. Real voice between supervisor and caller comes with the phone line
+- [ ] A supervisor types and Uzma speaks the words, on the web and now on the phone line too. The supervisor's own voice needs the phone system
 - [ ] Replace the guesses on the Savings page with Pronet's real costs
 - [ ] A native speaker should review the Urdu sentences
 
@@ -244,8 +244,9 @@ your spending limit needs to be increased". Someone who manages billing for occu
 `python -m pytest` yourself before each push. The Docker build hasn't been checked since the supervisor page was added.
 
 **4. Put the demo online.** The plan is Oracle Cloud's Always Free ARM server (2 OCPU, 12 GB), for the demo only. Check the
-current free limits first. The supervisor login is done. Still to do: a login for the call page, `DEMO_DOMAIN` for HTTPS in the
-`Caddyfile`, a Docker build (not checked since the supervisor page; `auth.py` is now copied in) and the delay on that server.
+current free limits first. Done: logins for both pages, a Caddyfile with security headers that never serves `/phone`, and a
+secure cookie for a public `DEMO_DOMAIN`. Still to do: a Docker build (no Docker here; a test now checks that the image copies
+every module the server imports) and the delay on that server.
 **Nothing is deployed yet, and Rizwan decides when.**
 
 **5. Later: a Claude engine.** `ClaudeEngine` in `voice/engines.py` is where it goes, behind the redactor. It costs money per
@@ -253,26 +254,31 @@ call, so it needs approval. Fix the redactor's gaps first.
 
 ## 8. Integration (owner: Kashaf)
 
-Nothing here has been started. The bank items come from the plan and need confirming with Pronet and each bank.
+Started later on 19 December, all tested against pretend systems only: the phone bridge (`phone/`), the bank adapter
+(`bank/http.py`, `bank/CONTRACT.md`) and the guard in front of the bank (`bank/guard.py`). The bank items come from the plan
+and need confirming with Pronet and each bank.
 
 ### Phone line
 
-- [ ] SIP trunk into Asterisk or FreeSWITCH, connected to `Orchestrator`. The web page's API shows the calls to make
-- [ ] Keypad tones sent as digits, so a PIN never reaches speech to text or a recording
-- [ ] Live 8 kHz audio. Today the caller holds a button, so detecting when they stop talking is new work
-- [ ] Barge-in: stop speaking when the caller starts
-- [ ] Transfer to an Avaya queue with a short summary, and take the call back afterwards. `Orchestrator._end` marks the handoff
-- [ ] Send the caller to the bank's existing IVR if the agent fails
+- [x] Asterisk connected to `Orchestrator` through AudioSocket (`phone/bridge.py`, dialplan in `phone/asterisk/`). Still to do:
+      the SIP trunk, and a test on a real Asterisk
+- [x] Keypad tones sent as digits. While the PIN is asked, audio is dropped as it arrives. Check that your Asterisk sends
+      digits over AudioSocket
+- [x] Live 8 kHz audio, with end-of-speech detection that learns the line's noise
+- [x] Barge-in. Measure echo on real lines before relying on it
+- [ ] Transfer to an Avaya queue with a short summary. Done: Asterisk is told `queue` and can fetch a masked one-line summary.
+      Still to do: the Avaya side, and taking the call back afterwards
+- [x] Send the caller to the bank's existing IVR if the agent fails
 
 ### Core banking
 
-- [ ] A real class with the operations in `BankAdapter` (`bank/base.py`): `verify_pin`, `get_balance`,
-      `list_transactions`, `block_card`, `create_ticket`, `get_background`
-- [ ] Read-only operations first. Add the ones that change something later
-- [ ] Mutual TLS with certificates from the bank
+- [x] A real class with the operations in `BankAdapter`: `bank/http.py`, against the API proposed in `bank/CONTRACT.md`.
+      Map it to the bank's real API once Pronet names it
+- [x] Read-only operations first: changes need `BANK_CHANGES=1`
+- [x] Mutual TLS with certificates from the bank. Python 3.13 checks them strictly: the bank's CA needs key usage extensions
 - [ ] Short-lived tokens for one customer and one call. The demo bank already works this way, so copy its tests
 - [x] A key on every change so a retry can't do it twice. `block_card` and `create_ticket` both have one
-- [ ] Timeouts, a circuit breaker and rate limits
+- [x] Timeouts, a circuit breaker and rate limits (`bank/guard.py`, settings in `.env`)
 - [ ] PINs checked by the bank's own service, never stored here
 
 ### Production voice
@@ -318,3 +324,17 @@ Nothing here has been started. The bank items come from the plan and need confir
 Not done, because this PC couldn't download the speech models (huggingface.co was blocked): spoken "haan" and "nahi",
 the raised-voice check, `evals.demo_gate`, `evals.listen` and a full `evals.run`. REPORT.md and `voice/features.json` are
 therefore unchanged. Run them on a PC with the models before merging.
+
+### Second round, later on 19 December
+
+| What | How it was checked |
+|---|---|
+| `bank/guard.py`: a timeout on every bank operation, a circuit breaker and a rate limit. Wrong PINs never trip it | `evals/bank_guard` 24/24, `tests/test_bank_guard.py` |
+| `phone/`: Asterisk AudioSocket bridge. Keypad PIN with audio dropped while it's asked, end of speech, barge-in, queue or old IVR afterwards, typed supervisor words spoken, a masked summary for the queue | `evals/phone` 42/42 from a pretend Asterisk over TCP, run three times. **Not tried on a real Asterisk** |
+| `bank/http.py`: the real-bank adapter over mutual TLS, read-only until switched on; `bank/gateway_demo.py` serves the proposed API | `tests/test_http_bank.py` over real mutual TLS. All 156 localhost calls through it: 155/156, the same as the demo bank |
+| The call page needs a login once logins are set (`OPEN_CALL_PAGE=1` leaves it open); secure cookie behind Caddy; Caddy headers | `evals/login` 40/40 |
+| Bugs found on the way: a steady hum kept the phone line "talking" for ever; a checked PIN read as not checked in the queue summary; two more tests that failed when the random call id held a checked number; `phone/` missing from the Docker image | Regression tests for each |
+
+Still not done, and why: spoken "haan"/"nahi" and the raised-voice check (no speech models here); a Docker build (no Docker
+here); call state in Redis so two copies can run; the SIP trunk, Avaya, the bank's real API, production voice and the
+compliance items (they need Pronet, the bank or Microsoft).
