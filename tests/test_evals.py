@@ -35,3 +35,11 @@ def test_a_pin_in_the_trace_is_still_found(monkeypatch):
     call = Call("03000000001")
     call.log("note", text="4821")
     assert "4821" in run.without_call_id(call)
+
+
+def test_the_demo_gate_reaches_the_supervisor_page(monkeypatch):
+    """Found on 20 December on the laptop: after the login, the gate's test client got 401 from /desk."""
+    from evals import demo_gate
+    from voice.engines import RulesEngine
+    monkeypatch.setattr(demo_gate, "engine", RulesEngine)
+    assert demo_gate.fresh().get("/desk").status_code == 200

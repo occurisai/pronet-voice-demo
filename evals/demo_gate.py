@@ -65,7 +65,8 @@ class Caller:
 
 
 def fresh(voice: Voice | None = None, bank: MockBank | None = None) -> TestClient:
-    return TestClient(create_app(bank or MockBank(), voice, engine()))
+    # From this computer, as a supervisor without a login would be; the test client's own name isn't let in.
+    return TestClient(create_app(bank or MockBank(), voice, engine()), client=("127.0.0.1", 50000))
 
 
 def every_customer() -> None:
@@ -122,7 +123,9 @@ def step_three() -> None:
 
 def supervisor() -> None:
     web = fresh()
-    if not web.get("/desk").json()["takeover"]:
+    desk = web.get("/desk")
+    assert desk.status_code == 200, f"the supervisor page refused the gate: {desk.status_code}"
+    if not desk.json()["takeover"]:
         return  # switched off, so it isn't shown
     caller = Caller(web, AYESHA)
     caller.say("mera balance batao")
