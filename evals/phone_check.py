@@ -89,6 +89,7 @@ def phone_case(kind: str, steps: str, expected: str) -> str:
         web.post("/phone/calls", data={"uuid": call_id, "caller": number})
     heard = asyncio.run(asterisk(port, call_id, [p for p in parts if not p.startswith("number:")], ears, web))
     next_step = web.get(f"/phone/calls/{call_id}/next").text
+    heard["summary"] = web.get(f"/phone/calls/{call_id}/summary").text
     calls = app.state.phone_calls()
     trace = calls[0].trace if calls else []
     serving.cancel()
@@ -205,6 +206,8 @@ def check(expected: str, trace: list[dict], heard: dict, next_step: str, ears: F
                 ok = any(e["event"] == "phone" and e.get("what") == "barge_in" for e in trace)
             case "supervisor":
                 ok = heard.get("supervisor_spoke", False)
+            case "summary":  # summary:WORD, the summary for the queue holds WORD
+                ok = value.replace("_", " ").lower() in heard.get("summary", "").lower()
             case "spoke":
                 ok = heard["frames"] > 0
             case _:

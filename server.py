@@ -310,6 +310,11 @@ def add_phone(app: FastAPI, agent: Orchestrator, calls: dict[str, Call], lock: t
     def next_step(call_id: str):
         return PlainTextResponse(bridge.next_step(call_id))
 
+    @app.get("/phone/calls/{call_id}/summary", include_in_schema=False, dependencies=[Depends(from_asterisk)])
+    def call_summary(call_id: str):
+        """A masked line for the bank's agent, to show when the call reaches them from the queue."""
+        return PlainTextResponse(bridge.summary(call_id))
+
     if port:
         host = os.getenv("PHONE_HOST") or "127.0.0.1"
         threading.Thread(target=lambda: asyncio.run(bridge.serve(host, int(port))), daemon=True, name="phone").start()

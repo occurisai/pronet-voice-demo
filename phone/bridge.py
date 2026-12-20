@@ -100,6 +100,7 @@ class PhoneBridge:
         self.settings = settings or PhoneSettings.from_env()
         self._waiting: dict[str, tuple[str, float]] = {}  # AudioSocket id -> caller number, before the audio starts
         self._next: OrderedDict[str, str] = OrderedDict()
+        self._calls: OrderedDict[str, Call] = OrderedDict()  # AudioSocket id -> the agent's call, for the summary
         self._lock = threading.Lock()
         self._server: asyncio.AbstractServer | None = None
 
@@ -123,6 +124,19 @@ class PhoneBridge:
     def next_step(self, call_id: str) -> str:
         with self._lock:
             return self._next.get(call_id, "hangup")
+
+    def summary(self, call_id: str) -> str:
+        """One masked line for the person who takes the call from the queue: why, what for, which language, verified."""
+        from voice.insights import summary
+        with self._lock:
+            call = self._calls.get(call_id)
+        if call is None or not call.trace:
+            return ""
+        row = summary(call.trace)
+        verified = any(e["event"] == "pin_check" and e.get("result") == "verified" for e in call.trace)
+        language = {"en": "English", "ur": "Urdu", "roman_ur": "Urdu"}.get(row["language"], row["language"])
+        wanted = ", ".join(r.replace("_", " ") for r in row["requests"]) or "nothing clear"
+        return f"{row['why_a_person'] or 'Sent to a person'}. Wanted: {wanted}. {language}. PIN {'checked' if verified else 'not checked'}."
 
     def _done(self, key: str, step: str) -> None:
         self._next[key] = step
@@ -186,6 +200,10 @@ class Line:
         loop = asyncio.get_running_loop()
         call, reply = await loop.run_in_executor(None, self.bridge.agent.start, self.number)
         self.call = call
+        with self.bridge._lock:
+            self.bridge._calls[self.key] = call
+            while len(self.bridge._calls) > KEEP:
+                self.bridge._calls.popitem(last=False)
         call.log("phone", what="answered")
         self.bridge.register(call)
         await self.say([reply])

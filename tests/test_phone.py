@@ -93,3 +93,22 @@ def test_without_phone_settings_there_is_no_phone_route():
     from server import create_app
     web = TestClient(create_app(MockBank()), client=("127.0.0.1", 5000))
     assert web.get("/phone/calls/x/next").status_code == 404
+
+
+def test_the_queue_summary_is_masked(monkeypatch):
+    """The line the bank's agent sees names the reason and the request, never the PIN, the balance or the number."""
+    from bank.generate import PERSONAS
+    from evals import phone_check
+
+    seen = {}
+    real_check = phone_check.check
+
+    def keep(expected, trace, heard, next_step, ears):
+        seen.update(heard)
+        return real_check(expected, trace, heard, next_step, ears)
+    monkeypatch.setattr(phone_check, "check", keep)
+    assert phone_case("summary", "say:what is my balance; keys:#pin; say:I want to talk to a real person",
+                      "next:queue summary:pin_checked") == ""
+    line = seen["summary"]
+    persona = PERSONAS[0]
+    assert line and persona["pin"] not in line and f"{persona['balance']:,}" not in line and "0300" not in line

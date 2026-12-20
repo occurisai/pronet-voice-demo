@@ -46,3 +46,12 @@ broken | brokenvoice; say:balance | next:ivr
 broken | brokenvoice; keys:1 | next:ivr
 supervisor | say:hello; supervisor:Main aap ki madad karti hoon | supervisor
 supervisor | say:balance; supervisor:I am here to help | supervisor
+# Later on 19 December: the masked summary the bank's agent sees when the call reaches the queue.
+# The first held-out pair found a bug (a checked PIN read as not checked); it became tuning ("summary fixed 1" and "2", each alone in its group)
+# and the "summary" group got a new held-out pair, scored once.
+summary fixed 1 | say:what is my balance; keys:#pin; say:I want to talk to a real person | next:queue summary:balance summary:english summary:pin_checked
+summary fixed 2 | say:block my card; keys:#pin; say:connect me to an agent | next:queue summary:card_block summary:pin_checked
+summary | say:mujhe kisi insaan se baat karni hai | next:queue summary:asked_for_a_person summary:urdu summary:not_checked
+summary | say:transactions; keys:#pin; say:mujhe kisi insaan se baat karni hai | next:queue summary:transactions summary:pin_checked
+summary | say:yeh kya bakwas hai mere paise kat gaye | next:queue summary:upset_caller
+summary | say:naya card chahiye; keys:#pin; say:customer service representative se baat karwa dein | next:queue summary:replacement_card summary:pin_checked summary:urdu
