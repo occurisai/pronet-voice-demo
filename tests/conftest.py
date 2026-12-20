@@ -16,7 +16,8 @@ BILAL, BILAL_PIN = "03000000002", "7305"
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
     for name in ("CLAUDE_ENGINE_ENABLED", "ANTHROPIC_API_KEY", "MOCK_BANK_DOWN", "BANK_NAME", "AGENT_NAME", "NUMBER_STYLE",
-                 "SUPERVISOR_LOGINS", "SESSION_SECRET", "SESSION_HOURS", "LOGIN_TRIES", "LOGIN_PAUSE_MINUTES"):
+                 "SUPERVISOR_LOGINS", "SESSION_SECRET", "SESSION_HOURS", "LOGIN_TRIES", "LOGIN_PAUSE_MINUTES",
+                 "BANK_TIMEOUT_SECONDS", "BANK_FAILURES_TO_OPEN", "BANK_OPEN_SECONDS", "BANK_CALLS_PER_SECOND"):
         monkeypatch.delenv(name, raising=False)
 
 

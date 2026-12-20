@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from auth import Logins
+from bank.guard import GuardedBank
 from bank.mock import MockBank
 from desk import add_desk
 from voice.azure import AzureVoice, load_env
@@ -70,7 +71,7 @@ def build_orchestrator(bank: MockBank, engine: IntentEngine | None = None,
     speaker = Speaker(bank_name=os.getenv("BANK_NAME") or "Demo Bank",
                       agent_name=os.getenv("AGENT_NAME") or "Ayesha",
                       number_style=os.getenv("NUMBER_STYLE") or "lakh")
-    return Orchestrator(bank, Barrier(Redactor(bank.customer_names()), engine or make_engine(), features.several_requests),
+    return Orchestrator(GuardedBank.from_env(bank), Barrier(Redactor(bank.customer_names()), engine or make_engine(), features.several_requests),
                         speaker, features)
 
 
