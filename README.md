@@ -5,8 +5,10 @@ transactions, block their card, ask for a new one, or check an open request, aft
 
 New to the project? Start with [HANDOVER.md](HANDOVER.md).
 
-The [supervisor page](http://localhost:8000/supervisor) shows live calls with one-click takeover, scores each call against rules,
-and has analytics and a savings calculator. Its 500 past calls and its starting costs are made up.
+The [supervisor page](http://localhost:8000/supervisor) shows live calls with one-click takeover, and callers the agent sent to a
+person waiting in a queue. It scores each call against rules, and has analytics and a savings calculator. Its 500 past calls
+and its starting costs are made up. It needs a login: run `python -m auth add NAME` and put the line in `SUPERVISOR_LOGINS` in
+`.env`. Without one it opens only on this computer.
 
 It handles several requests in one sentence, remembers open requests from earlier calls, and brings up a declined card or a
 failed transfer by itself. Upset callers and callers who ask for a person are handed over. It repeats or slows down when
@@ -77,7 +79,8 @@ letters, because PowerShell can't show right-to-left text properly. Add `--scrip
 | `POST /calls/{call_id}/keypad` | `{"digits": "4821"}` (the whole PIN at once) |
 | `GET /calls/{call_id}/trace` | |
 | `WS /calls/{call_id}/live` | what a supervisor says to the caller. Closing it hangs up |
-| `WS /supervisor/live` | every live call, masked |
+| `WS /supervisor/live` | every live call, masked, waiting callers first. Needs a login |
+| `POST /login`, `POST /logout` | the supervisor login form: `name`, `password` |
 | `POST /calls/{call_id}/takeover`, `/handback` | |
 | `POST /calls/{call_id}/say` | `{"text": "How can I help?"}` |
 

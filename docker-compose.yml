@@ -5,11 +5,29 @@ services:
       - path: .env
         required: false
     ports:
-      - "127.0.0.1:8000:8000"
+      # One copy gets 8000; with --scale app=2 the second gets 8001
+      - "127.0.0.1:8000-8001:8000"
+      # For a phone line, set PHONE_PORT=9092 and PHONE_HOST=0.0.0.0 in .env, and publish the port to the Asterisk
+      # server's network only (never the internet), for example:
+      # - "10.0.0.2:9092:9092"
     volumes:
       - models:/models  # downloaded once, kept between restarts
     read_only: true
     tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # Shared call state, only to run more than one copy of app: `docker compose --profile scale up -d --scale app=2`,
+  # with REDIS_URL=redis://:PASSWORD@redis:6379/0 and REDIS_PASSWORD in .env. Never publish its port.
+  redis:
+    image: redis:7-alpine
+    profiles: [scale]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    # Refuses to start without a password. Read when the service starts, so a plain `docker compose up` doesn't need it.
+    command: ["sh", "-c", "test -n \"$$REDIS_PASSWORD\" || { echo 'set REDIS_PASSWORD in .env'; exit 1; }; exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save '' --appendonly no"]
+    read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped

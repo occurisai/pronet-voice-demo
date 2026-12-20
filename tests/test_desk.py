@@ -19,7 +19,7 @@ HOME = {"origin": "http://testserver"}
 @pytest.fixture
 def web(bank, monkeypatch):
     monkeypatch.setattr(server, "load_features", lambda: Features())
-    with TestClient(create_app(bank)) as client:
+    with TestClient(create_app(bank), client=("127.0.0.1", 50000)) as client:  # this computer, so no login is needed
         yield client
 
 
@@ -107,8 +107,53 @@ def test_savings_refuse_impossible_numbers(web):
 
 def test_sections_that_are_off_do_not_exist(bank, monkeypatch):
     monkeypatch.setattr(server, "load_features", lambda: Features(*[False] * 11))
-    web = TestClient(create_app(bank))
+    web = TestClient(create_app(bank), client=("127.0.0.1", 50000))
     call = start(web)
     assert web.get("/desk").json()["takeover"] is False
     assert web.post(f"/calls/{call}/takeover").status_code == 404
     assert [web.get(f"/desk/{name}").status_code for name in ("calls", "analytics", "savings")] == [404] * 3
+
+
+# ---- the queue for a person (19 December)
+
+def test_a_caller_sent_to_a_person_waits_at_the_top_of_the_list(web):
+    other, waiting = start(web), start(web)
+    say(web, waiting, "I want to talk to a real person")
+    with web.websocket_connect("/supervisor/live", headers=HOME) as desk:
+        cards = desk.receive_json()["calls"]
+    assert [c["call_id"] for c in cards][:1] == [waiting] and other in [c["call_id"] for c in cards]
+    first = cards[0]
+    assert first["step"] == "waiting" and first["why"] == "Asked for a person" and first["waiting_since"]
+    assert "Waiting for a person" in first["attention"]
+
+
+def test_a_waiting_caller_gets_no_bank_answers_until_a_person_takes_and_returns_the_call(web):
+    call = start(web)
+    say(web, call, "what is my balance")
+    web.post(f"/calls/{call}/keypad", json={"digits": AYESHA_PIN})
+    say(web, call, "connect me to an agent")
+    assert "in the queue" in say(web, call, "what is my balance")["text"]
+    trace = web.get(f"/calls/{call}/trace").json()
+    assert sum(e["event"] == "bank" and e.get("operation") == "get_balance" for e in trace) == 1
+    assert web.post(f"/calls/{call}/takeover").json() == {"step": "person"}
+    assert web.post(f"/calls/{call}/handback").json() == {"step": "request"}  # the PIN is asked again
+    assert say(web, call, "what is my balance")["step"] == "pin"
+
+
+def test_the_longest_wait_comes_first():
+    from desk import queue_first
+    cards = [dict(call_id="new", started="09:05", waiting_since=None), dict(call_id="b", started="09:01", waiting_since="09:04"),
+             dict(call_id="a", started="09:02", waiting_since="09:03"), dict(call_id="old", started="09:00", waiting_since=None)]
+    assert [c["call_id"] for c in queue_first(cards)] == ["a", "b", "new", "old"]
+
+
+def test_leaving_the_queue_is_scored_as_no_person():
+    from voice.quality import score
+    base = [dict(event="call_started", caller="***0001", at="2026-12-20T09:00:00+00:00"),
+            dict(event="wish", wish="person", at="2026-12-20T09:00:01+00:00"),
+            dict(event="queued", reason="handoff_person", at="2026-12-20T09:00:02+00:00")]
+    answered = base + [dict(event="taken_over", at="2026-12-20T09:01:00+00:00"),
+                       dict(event="call_ended", outcome="hung_up", at="2026-12-20T09:03:00+00:00")]
+    left = base + [dict(event="call_ended", outcome="left_queue", at="2026-12-20T09:05:00+00:00")]
+    assert score(answered)["failed"] == []
+    assert "Caller got no answer and no person" in score(left)["failed"]

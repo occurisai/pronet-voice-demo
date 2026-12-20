@@ -1,0 +1,83 @@
+# Unseen common questions, written on 20 December 2026 after the FAQ rules were tuned, scored once. Every line is held out.
+# Same format as faq/.
+account_opening | roman_ur | assalam alaikum, aap ke paas account kaise khulega
+account_opening | en | can I open a current account over the phone
+account_opening | ur | مجھے آپ کے بینک میں نیا کھاتہ کھولنا ہے
+cheque_book | roman_ur | cheque book kab tak milegi
+cheque_book | en | please send me a cheque book
+branch_timings | roman_ur | kya bank aaj khula hai
+branch_timings | en | until what time is the branch open
+branch_timings | ur | بینک کتنے بجے بند ہوتا ہے؟
+locations | roman_ur | sabse qareeb ATM kahan hai
+locations | en | is there a branch near Gulberg
+internet_banking | roman_ur | internet banking kaise activate karte hain
+internet_banking | en | how do I download your banking app
+password_reset | en | my app password isn't working, I forgot it
+password_reset | roman_ur | online banking ka password reset karna hai
+card_activation | en | I just got my debit card, how do I activate it
+card_unblock | roman_ur | mera card block ho gaya tha, isay unblock karwana hai
+card_pin | roman_ur | ATM pin badalna hai
+card_pin | en | how can I set a new PIN for my card
+international_use | en | can I shop online from foreign websites with my card
+limits | roman_ur | ek din mein kitna nikal sakta hoon
+limits | en | what's the limit on my debit card
+charges | roman_ur | SMS alert ke kitne charges hain
+charges | en | why was a service charge taken this month
+loans | en | do you offer home financing
+transfers | roman_ur | Raast se paise kaise bhejte hain
+transfers | en | how do I transfer money to another bank
+bills | roman_ur | gas ka bill app se jama ho sakta hai
+bills | en | can I pay my mobile bill from my account
+update_details | roman_ur | mujhe apna address update karwana hai
+update_details | en | I have a new phone number, how do I update it
+account_closure | en | how can I close my current account
+dormant | roman_ur | mera account inactive ho gaya hai dobara chalu kaise hoga
+complaints | en | how can I make a complaint about poor service
+helpline | en | what's the call centre number
+zakat | roman_ur | zakat kat gayi hai, isay kaise rokun
+fraud_call | roman_ur | kisi ne call karke kaha bank se bol raha hoon aur OTP manga
+fraud_call | en | a man phoned me and asked for my ATM PIN
+none | en | can you tell me my account balance
+none | roman_ur | mere card ko block kar dein
+none | roman_ur | pichle hafte ke transactions dikhayein
+none | en | I'd like to speak to a manager
+none | roman_ur | haan ji
+none | en | no thank you, that's all
+none | roman_ur | mera naya card kab tak aayega
+none | en | tell me a joke
+none | roman_ur | kya aap mujhe sun sakti hain
+none | ur | مجھے اپنے اکاؤنٹ کا بیلنس بتائیں
+# Second unseen set, written on 20 December after the first set's seven failures moved to faq/ and were fixed. Scored once.
+account_opening | en | what's the process for opening an account
+account_opening | roman_ur | mujhe biwi ke liye joint account khulwana hai
+documents | en | what ID do I need to bring to open an account
+documents | roman_ur | khaata kholne ke liye kaghzat kaunse chahiye honge
+cheque_book | roman_ur | chequebook ki darkhwast kaise karun
+branch_timings | en | are you open on Sunday
+locations | roman_ur | Johar Town mein aap ki branch hai
+locations | en | where can I find your ATM near me
+internet_banking | roman_ur | app pe register kaise karna hai
+password_reset | en | I can't log in to the app, I've forgotten my password
+card_activation | roman_ur | naye card ko activate karwana hai
+card_unblock | en | can you unblock my debit card
+card_pin | en | I want to change my card PIN
+international_use | en | will my debit card work in Saudi Arabia for umrah
+limits | en | how much money can I withdraw from an ATM per day
+charges | roman_ur | is account ki annual fee kya hai
+profit_rates | roman_ur | fixed deposit pe kitna munafa milta hai
+loans | en | can I get a loan against my salary
+transfers | roman_ur | doosre bank mein raqam bhejni hai kaise karun
+bills | en | how do I pay electricity bills online
+update_details | roman_ur | mera email address change karna hai
+account_closure | roman_ur | mujhe apna khata band karna hai
+dormant | en | my account was frozen for not using it, how do I reactivate it
+complaints | roman_ur | branch ke staff ke baare mein shikayat darj karni hai
+helpline | en | give me your helpline number
+zakat | en | can I get an exemption from zakat
+fraud_call | en | I received an SMS asking for my password, is it from the bank
+none | roman_ur | mera balance batayein please
+none | en | block my card, I think it was stolen
+none | roman_ur | last teen transactions chahiye
+none | en | thank you, goodbye
+none | roman_ur | ji bilkul
+none | en | what's the time right now

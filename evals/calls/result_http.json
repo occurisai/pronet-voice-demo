@@ -1,0 +1,16 @@
+{
+ "total": 156,
+ "passed": 155,
+ "held_out": 66,
+ "held_out_passed": 65,
+ "pass_mark": 0.95,
+ "failures": [
+  {
+   "line": 70,
+   "group": "upset",
+   "held_out": true,
+   "steps": "this is a disaster, I can't believe my money is gone",
+   "problem": "failed end:handoff; said which_money; ended open"
+  }
+ ]
+}

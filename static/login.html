@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in, Demo Bank supervisor</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #eef1ee; color: #18231f; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  form { background: #fff; border: 1px solid #d3dbd6; border-radius: 10px; padding: 24px; width: min(360px, 92vw); display: grid; gap: 12px; }
+  h1 { font-size: 1.15rem; margin: 0; }
+  label { display: grid; gap: 4px; font-size: .92rem; }
+  input { font: inherit; padding: 9px 10px; border: 1px solid #8b9a93; border-radius: 8px; }
+  button { font: inherit; padding: 10px; border-radius: 8px; border: 0; background: #0f5c46; color: #fff; font-weight: 600; cursor: pointer; }
+  :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+  .bad { color: #b3261e; margin: 0; }
+  .soft { color: #5a6a63; font-size: .88rem; margin: 0; }
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+  <h1>Sign in</h1>
+  <p id="failed" class="bad" role="alert" hidden>That name and password didn't match, or there were too many tries. Please wait and try again.</p>
+  <input type="hidden" name="next" id="next" value="/supervisor">
+  <label>Name <input name="name" autocomplete="username" required maxlength="64" autofocus></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+  <button>Sign in</button>
+  <p class="soft">Every customer and call here is made up.</p>
+</form>
+<script>
+  const asked = new URLSearchParams(location.search);
+  if (asked.has("failed")) document.getElementById("failed").hidden = false;
+  if (asked.get("next") === "/") document.getElementById("next").value = "/";
+</script>
+</body>
+</html>

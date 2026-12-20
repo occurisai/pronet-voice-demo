@@ -209,6 +209,7 @@ function refresh() {
 function prompt() {
   if (step === "ended") return "The call has ended.";
   if (step === "person") return "You're talking to a person now.";
+  if (step === "waiting") return "Waiting for a person. Stay on the line.";
   if (step === "pin") return "Enter the 4-digit PIN on the keypad.";
   if (step === "confirm_block") return "Say yes or no, or press 1 for yes, 2 for no.";
   if (step === "menu") return "Press 1 to 5, or say what you would like.";

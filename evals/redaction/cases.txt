@@ -61,3 +61,49 @@ amount | roman_ur | derh lakh bheje thay | derh;lakh
 amount | ur | پچاس ہزار روپے کٹ گئے | پچاس;ہزار
 amount | ur | ڈیڑھ لاکھ بھیجے تھے | ڈیڑھ;لاکھ
 amount | ur | ۲۵۰۰۰ روپے بھیجیں | 25000
+# Names that aren't on the bank's list, addresses and unusual number spellings. Written on 19 December 2026,
+# before the redactor knew about them. All made up.
+other name | en | my name is Usman Tariq and I want my balance | usman;tariq
+other name | en | hi, this is Saima Batool calling about my card | saima;batool
+other name | en | I am Rehan Akhtar, block my card | rehan;akhtar
+other name | en | Mr Shahid Latif here, what is my balance | shahid;latif
+other name | en | my wife Farzana needs to know the balance | farzana
+other name | en | speaking is Junaid Iqbal, block my card please | junaid;iqbal
+other name | roman_ur | mera naam Sadia Parveen hai balance batayein | sadia;parveen
+other name | roman_ur | main Waqar Hussain bol raha hoon, card block karna hai | waqar
+other name | roman_ur | Tahir sahab ka account hai mera | tahir
+other name | roman_ur | ji main Rukhsana bol rahi hoon mera balance bata dein | rukhsana
+other name | roman_ur | mera naam Muhammad Asif hai, card kho gaya | asif
+other name | roman_ur | Shazia baji ne kaha tha balance check karo | shazia
+other name | ur | میرا نام عرفان ملک ہے، بیلنس بتائیں | عرفان
+other name | ur | میں نسرین بول رہی ہوں، کارڈ بلاک کرنا ہے | نسرین
+other name | ur | جی میں طارق محمود بات کر رہا ہوں | طارق;محمود
+other name | ur | شبانہ باجی کا کارڈ نہیں، میرا کارڈ بلاک کریں | شبانہ
+address | en | my address is house 12 street 4 Gulshan-e-Iqbal Karachi | gulshan;iqbal;karachi
+address | en | I live in Model Town, Lahore, send the card there | model town;lahore
+address | en | send the new card to my home on Satellite Town Road Rawalpindi | satellite;rawalpindi
+address | en | deliver it to flat B, Clifton Block, Karachi please | clifton;karachi
+address | roman_ur | mera pata hai makan number 5 gali 3 Samanabad Lahore | samanabad;lahore
+address | roman_ur | main Johar Town mein rehta hoon wahan card bhej dein | johar town
+address | roman_ur | naya card mere ghar Shadman Colony bhejna | shadman
+address | roman_ur | mera address North Nazimabad block H hai | nazimabad
+address | ur | میرا پتہ گلبرگ تھری لاہور ہے | گلبرگ;لاہور
+address | ur | میں ماڈل ٹاؤن میں رہتا ہوں | ماڈل ٹاؤن
+spelling | roman_ur | mera pin chaar paanj do ek hai | chaar;paanj
+spelling | roman_ur | pin hai aat nau teen char | aat;teen;char
+spelling | roman_ur | balance pachpan hajaar hai kya | pachpan;hajaar
+spelling | roman_ur | mujhe teyees hazaar chahiye the | teyees;hazaar
+spelling | roman_ur | mera pin ikattees bayalees hai | ikattees;bayalees
+spelling | roman_ur | kya do lac chhiyasath hazaar aaye | chhiyasath;lac
+spelling | roman_ur | pin chhey saat ath panch hai | chhey;saat;ath;panch
+spelling | roman_ur | sattar hajar rupay kat gaye | sattar;hajar
+spelling | en | my pin is fower ate too won | fower;ate
+spelling | en | it was twenty-two thousand, five hundred | twenty;thousand;five
+# Failures of the first unseen set (redaction_fresh), used to fix the redactor on 19 December
+other name | en | I'm calling for my mother Zahida, she lost her card | zahida
+address | roman_ur | card Wah Cantt bhej dein | wah;cantt
+spelling | roman_ur | do lakh pachattar hazar ki transaction thi | pachattar;hazar
+# Failures of the second unseen set, used to fix the redactor on 20 December
+other name | en | this is Adeel Khokhar, I want my transactions | adeel;khokhar
+spelling | roman_ur | pin satasi baaees hai | satasi;baaees
+spelling | roman_ur | teen lac bayaasi hazaar balance hai | bayaasi;lac

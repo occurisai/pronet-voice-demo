@@ -1,0 +1,42 @@
+# Common Pakistani names and places, for the redactor. Lower case, Roman and Urdu script, one or more per line.
+# Left out on purpose because they are also everyday words: zara, noor, gul, mehr, eman, iman, dar, lone, bano, rani.
+[names]
+muhammad mohammad mohammed ahmed ahmad ali hassan hasan hussain husain usman osman umar omar bilal hamza zain saad fahad
+faisal imran kamran adnan asif arif atif kashif khalid tariq shahid zahid sajid majid wajid rashid rehan raihan rizwan
+irfan imtiaz junaid waqar waqas usama osama naveed javed javaid pervaiz parvez nadeem saleem naeem kaleem waseem tahir
+zafar azhar mazhar athar akhtar anwar sarwar asghar akbar babar jahangir shahzad shehzad farhan furqan nouman noman
+salman sulaiman suleman talha haris hammad danish shoaib sohail sohaib qasim hashim nasir yasir amir aamir abid zubair
+ghulam mumtaz riaz ijaz aijaz ejaz fayyaz niaz ilyas idrees yousaf yousuf yusuf younis younus ishaq ismail ibrahim
+mustafa murtaza mujtaba haider abbas jafar raza rafiq shafiq tauseef touseef ammar asad saqib shakeel jamil jameel
+khurram sheraz wahab waleed zeeshan zaheer mubashir mudassar muzammil arshad irshad iqbal latif hanif sharif hafeez
+aziz hameed hamid majeed rasheed saeed qadeer nazir bashir munir zahoor mehmood mahmood masood maqsood mansoor shaukat
+liaquat inayat nawaz shahbaz sikandar umair uzair owais awais fawad ahsan mohsin hasnain taimoor taimur jawad
+maryam mariam amna aamna bushra iqra hina sobia tahira rabia nazia lubna samina shabana rukhsana farzana nasreen
+parveen perveen shazia saima sadia batool bilqees kausar zubaida razia naila nighat robina rubina yasmin yasmeen sumera
+asifa mehwish sidra aqsa anam hafsa khadija fatima fatimah zainab sana hira ayesha aisha areeba laiba mahnoor alishba
+noreen shaista tasneem ghazala rehana shagufta musarrat begum bibi kiran saba fiza uzma asma amina nadia rabia
+khan malik butt bhatti chaudhry chaudhary chohan chauhan qureshi siddiqui sheikh shaikh mirza raja rana awan gondal
+cheema gill warraich jutt abbasi rizvi naqvi zaidi jafri bukhari gilani hashmi ansari farooqi usmani alvi kazmi shah
+syed sayed baig mughal durrani afridi yousafzai khattak marwat niazi leghari mazari bugti jamali memon soomro junejo
+chandio bhutto abro lashari laghari talpur arain rajput dogar tarar virk sandhu sial kiyani kayani janjua minhas satti
+wani mir pirzada paracha sethi chishti hussaini
+محمد احمد علی حسن حسین عثمان عمر بلال حمزہ زین سعد فہد فیصل عمران کامران عدنان آصف عارف عاطف کاشف خالد طارق شاہد
+زاہد ساجد ماجد راشد ریحان رضوان عرفان امتیاز جنید وقار وقاص اسامہ نوید جاوید پرویز ندیم سلیم نعیم وسیم طاہر ظفر اظہر
+اختر انور سرور اصغر اکبر بابر شہزاد فرحان سلمان طلحہ حارث دانش شعیب سہیل قاسم ناصر یاسر عامر زبیر غلام ممتاز ریاض
+اعجاز الیاس یوسف یونس اسماعیل ابراہیم مصطفی حیدر عباس رضا رفیق شفیق اسد ثاقب شکیل جمیل خرم شیراز ذیشان ارشد اقبال
+لطیف حنیف شریف حفیظ عزیز حمید مجید رشید سعید نذیر بشیر منیر محمود مسعود منصور شوکت نواز شہباز عمیر اویس فواد احسن
+محسن تیمور جواد
+مریم آمنہ بشریٰ بشری اقرا حنا ثوبیہ طاہرہ رابعہ نازیہ لبنیٰ لبنی ثمینہ شبانہ رخسانہ فرزانہ نسرین پروین شازیہ صائمہ
+سعدیہ بتول بلقیس زبیدہ رضیہ نائلہ نگہت روبینہ یاسمین سمیرا مہوش سدرہ اقصیٰ اقصی انعم حفصہ خدیجہ فاطمہ زینب ثنا حرا
+عائشہ نورین شائستہ تسنیم غزالہ ریحانہ شگفتہ مسرت بیگم کرن صبا فضا عظمیٰ اسما آمنہ نادیہ
+خان ملک بٹ بھٹی چوہدری قریشی صدیقی شیخ مرزا راجہ رانا اعوان عباسی رضوی نقوی زیدی بخاری گیلانی ہاشمی انصاری فاروقی
+شاہ سید بیگ مغل آفریدی نیازی میمن سومرو بھٹو ارائیں راجپوت کیانی جنجوعہ
+[places]
+karachi lahore islamabad rawalpindi pindi faisalabad multan peshawar quetta hyderabad gujranwala sialkot sargodha
+bahawalpur sukkur larkana sheikhupura jhelum gujrat sahiwal okara kasur mardan abbottabad mingora nawabshah mirpur
+muzaffarabad gilgit skardu chitral attock chakwal vehari khanewal
+gulshan gulberg clifton defence dha bahria johar samanabad shadman cantt saddar korangi malir lyari orangi nazimabad
+gulistan wapda valencia raiwind ichra anarkali mozang township satellite
+کراچی لاہور اسلام آباد راولپنڈی پنڈی فیصل آباد ملتان پشاور کوئٹہ حیدرآباد گوجرانوالہ سیالکوٹ سرگودھا بہاولپور سکھر
+لاڑکانہ جہلم گجرات ساہیوال اوکاڑہ قصور مردان ایبٹ آباد
+گلشن گلبرگ کلفٹن ڈیفنس بحریہ جوہر ماڈل گارڈن سمن آباد شادمان صدر کینٹ کورنگی ملیر لیاری اورنگی ناظم آباد

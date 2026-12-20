@@ -1,0 +1,194 @@
+{
+ "fraud_call": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "documents": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "account_opening": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "cheque_book": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "branch_timings": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "locations": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "password_reset": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "internet_banking": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "card_unblock": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "card_activation": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "card_pin": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "international_use": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "limits": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "charges": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "profit_rates": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "loans": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "transfers": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "bills": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "update_details": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "account_closure": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "dormant": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "complaints": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "helpline": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ },
+ "zakat": {
+  "status": "pending",
+  "en": "",
+  "ur": "",
+  "roman": "",
+  "approved_by": "",
+  "approved_on": ""
+ }
+}

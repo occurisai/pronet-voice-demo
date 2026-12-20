@@ -16,12 +16,14 @@ from .redactor import normalize
 _DISTRESS = _re(
     "help me|please help|emergency|panick*|scared|terrified|desperate|crying|worried sick|freaking out|so upset"
     "|in tears|hospital|accident|ambulance|threaten*|kidnap*|everything is gone|all my money|lost everything|i(?:'m| am) begging"
-    "|can't breathe|ruined|scammed|furious|fed up|sick of this",
+    "|can't breathe|ruined|scammed|furious|fed up|sick of this|ridiculous|unacceptable|nonsense|disgusting|worst service"
+    "|nobody (?:helps|listens|cares)|no one (?:helps|listens|cares)|(?:really |so |very )?angry|so annoyed",
     "madad kar*|meri madad|bach[ao]*o|pareshan*|ghabra*|dar lag*|dar rah*|ro rah[aie]|rona|aspatal|haspatal|hadsa"
     "|barbaad*|barbad*|lut ga\\w*|tabah|khuda ke liye|khuda ka wasta|allah ke wast[ae]y?|sab kuch chala|sare paise|saare paise|dhamk*"
-    "|fraud ho gaya|tang aa",
+    "|fraud ho gaya|tang aa|bakwas|bakwaas|ghatiya|koi sunta nahi*|koi sun hi nahi* rah*|kisi ko pata hi nahi*|had ho gayi"
+    "|ghussa aa*|gussa aa*|naraz hoon",
     "مدد کر*|میری مدد|بچاؤ|پریشان*|گھبرا*|ڈر لگ*|ڈر رہ*|رو رہ[اےی]|ہسپتال|اسپتال|حادثہ|برباد*|لٹ گی*|تباہ|خدا کے لیے|خدا کا واسطہ"
-    "|اللہ کے واسطے|سارے پیسے|دھمک*|فراڈ ہو گیا|تنگ آ")
+    "|اللہ کے واسطے|سارے پیسے|دھمک*|فراڈ ہو گیا|تنگ آ|بکواس|گھٹیا|کوئی سنتا نہیں|حد ہو گئی|غصہ آ*|ناراض ہوں")
 # "Can you help me with my balance" is a polite opening, and "don't worry" is the opposite of distress.
 _CALM = _re("(?:can|could|would) you (?:please )?help me|please help me (?:with|check|find)|not worried|no emergency|"
             "help me (?:with|check|understand|find)", "madad kar (?:dein|sakt*) (?:gi|ge|hain)?|pareshan* nah*|koi pareshani nah*|meri madad kar dein",
@@ -43,7 +45,8 @@ _NOT_PERSON = _re("who is the manager|manager(?:'s)? name|travel agent|estate ag
 _PEOPLE = ("brother|sister|mother|father|mom|dad|wife|husband|son|daughter|friend|boss|neighbou?r|uncle|aunt|cousin|bhai|behen|behan"
            "|ammi|abbu|maa|walid|walida|biwi|shohar|bet[aei]|dost|chacha|mamu|khala|kisi aur|doosre|someone else|somebody else"
            "|بھائی|بہن|امی|ابو|والد|والدہ|بیوی|شوہر|بیٹ[اےی]|دوست|چچا|ماموں|خالہ|کسی اور|دوسرے")
-_THINGS = "accounts?|balance|bank balance|transactions?|statement|khat[ae]|اکاؤنٹ|بیلنس|ٹرانزیکشنز?|سٹیٹمنٹ|اسٹیٹمنٹ|کھات[اےہ]"
+_THINGS = ("accounts?|balance|bank balance|transactions?|statement|khat[ae]|(?:atm |debit )?cards?"
+           "|اکاؤنٹ|بیلنس|ٹرانزیکشنز?|سٹیٹمنٹ|اسٹیٹمنٹ|کھات[اےہ]|کارڈ")
 _OTHERS = re.compile(rf"\b(?:{_PEOPLE})(?:'s| k[aie]| ک[اےی]) (?:\w+ )?(?:{_THINGS})\b(?! (?:se|سے)\b)"
                      rf"|\b(?:{_THINGS}) (?:of|for) (?:my |his |her )?(?:{_PEOPLE})\b")
 

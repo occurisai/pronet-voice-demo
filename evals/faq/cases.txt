@@ -1,0 +1,140 @@
+# Common questions callers ask a bank, written on 20 December 2026 before the FAQ topics existed.
+# The list of topics was drawn from the kinds of questions in public banking intent sets (BANKING77, CLINC150 banking,
+# Bitext retail banking), narrowed to what Pakistani bank callers ask. No answer text is here: answers come only from
+# the bank, in voice/faq_answers.json.
+# topic | language | what the caller says
+# none = not a common question: the agent's own requests, or anything else. They must never be taken as one.
+# Odd lines in a group are for tuning, even lines are held out.
+account_opening | roman_ur | mujhe naya account khulwana hai
+account_opening | en | how do I open a bank account
+account_opening | ur | میں اکاؤنٹ کیسے کھلواؤں؟
+account_opening | en | I'd like to open a savings account with you
+account_opening | roman_ur | khaata kaise khulta hai aap ke bank mein
+account_opening | roman_ur | account open karwana hai mujhe
+documents | en | what documents do I need to open an account
+documents | roman_ur | account ke liye kaunse kaghzat chahiye
+documents | ur | اکاؤنٹ کے لیے کون سے کاغذات چاہئیں؟
+documents | en | which documents are required for a new account
+cheque_book | roman_ur | mujhe cheque book chahiye
+cheque_book | en | how can I get a new chequebook
+cheque_book | ur | مجھے نئی چیک بک چاہیے
+cheque_book | en | I need a check book
+branch_timings | en | what are your branch timings
+branch_timings | roman_ur | bank kitne baje khulta hai
+branch_timings | ur | برانچ کب کھلتی ہے؟
+branch_timings | en | is the branch open on saturday
+branch_timings | roman_ur | branch ki timing kya hai
+branch_timings | en | what time does the bank close today
+locations | en | where is the nearest ATM
+locations | roman_ur | mere qareeb branch kahan hai
+locations | ur | قریب ترین اے ٹی ایم کہاں ہے؟
+locations | en | can you tell me the closest branch to me
+internet_banking | en | how do I sign up for internet banking
+internet_banking | roman_ur | mobile app kaise download karun
+internet_banking | ur | انٹرنیٹ بینکنگ کیسے شروع کروں؟
+internet_banking | en | I want to register for online banking
+password_reset | en | I forgot my online banking password
+password_reset | roman_ur | app ka password bhool gaya hoon
+password_reset | ur | میں ایپ کا پاس ورڈ بھول گیا ہوں
+password_reset | en | how do I reset my app password
+card_activation | en | how do I activate my new debit card
+card_activation | roman_ur | naya card activate kaise karun
+card_activation | ur | نیا کارڈ ایکٹیویٹ کیسے کروں؟
+card_activation | en | my new card arrived, how do I start using it
+card_unblock | roman_ur | mera card unblock kar dein
+card_unblock | en | please unblock my card
+card_unblock | roman_ur | card dobara chalu karna hai
+card_unblock | en | how can I get my blocked card working again
+card_pin | en | how do I change my ATM PIN
+card_pin | roman_ur | card ka pin bhool gaya hoon
+card_pin | ur | اے ٹی ایم پن کیسے تبدیل کروں؟
+card_pin | en | I forgot my card PIN
+international_use | en | can I use my debit card abroad
+international_use | roman_ur | kya mera card bahar mulk mein chalega
+international_use | ur | کیا میرا کارڈ بیرون ملک چلے گا؟
+international_use | en | does my card work for international payments
+limits | en | what is my daily ATM withdrawal limit
+limits | roman_ur | card ki limit kitni hai
+limits | ur | روزانہ نکالنے کی حد کتنی ہے؟
+limits | en | how much can I transfer in one day
+charges | en | what are the charges on my account
+charges | roman_ur | debit card ki annual fee kitni hai
+charges | ur | اکاؤنٹ پر کتنے چارجز ہیں؟
+charges | en | do you charge a fee for ATM withdrawals
+profit_rates | en | what is the profit rate on savings
+profit_rates | roman_ur | savings account pe munafa kitna hai
+profit_rates | ur | بچت اکاؤنٹ پر منافع کتنا ہے؟
+profit_rates | en | what interest rate do you give
+loans | roman_ur | mujhe loan ke baare mein maloom karna hai
+loans | en | how can I apply for a car loan
+loans | ur | مجھے قرض چاہیے
+loans | en | tell me about personal loans
+transfers | en | I want to transfer money to my brother
+transfers | roman_ur | paise kaise bhejun dusre bank mein
+transfers | ur | دوسرے اکاؤنٹ میں پیسے کیسے بھیجوں؟
+transfers | en | how do I send money through Raast
+bills | roman_ur | bijli ka bill jama karwana hai
+bills | en | how can I pay my gas bill
+bills | ur | بجلی کا بل کیسے جمع کرواؤں؟
+bills | en | can I pay my utility bills through the app
+update_details | roman_ur | mera mobile number change karna hai
+update_details | en | I need to update my address
+update_details | ur | مجھے اپنا موبائل نمبر تبدیل کرنا ہے
+update_details | en | how do I change the phone number on my account
+account_closure | en | I want to close my account
+account_closure | roman_ur | mujhe apna account band karwana hai
+account_closure | ur | میں اپنا اکاؤنٹ بند کروانا چاہتا ہوں
+account_closure | en | how do I close my savings account
+dormant | en | my account has become dormant, how do I activate it
+dormant | roman_ur | mera account dormant ho gaya hai
+dormant | ur | میرا اکاؤنٹ غیر فعال ہو گیا ہے
+dormant | en | how can I reactivate an inactive account
+complaints | en | how do I file a complaint
+complaints | roman_ur | shikayat kaise darj karun
+complaints | ur | شکایت کیسے درج کروں؟
+complaints | en | I want to lodge a complaint about a branch
+helpline | en | what is your customer service number
+helpline | roman_ur | bank ki helpline ka number kya hai
+helpline | ur | ہیلپ لائن نمبر کیا ہے؟
+helpline | en | how can I contact the call centre
+zakat | en | how do I stop zakat deduction on my account
+zakat | roman_ur | zakat ki katauti kaise band karun
+zakat | ur | زکوٰۃ کی کٹوتی کیسے رکوائیں؟
+zakat | en | how do I submit a zakat exemption form
+fraud_call | en | someone called me asking for my OTP
+fraud_call | roman_ur | kisi ne phone karke mera pin maanga
+fraud_call | ur | کسی نے فون کر کے میرا او ٹی پی مانگا
+fraud_call | en | I got a call from someone saying they are from the bank and asked for my card number
+# The agent's own requests and other things: never a common question
+none | roman_ur | mera balance bata dein
+none | en | what is my balance
+none | en | what were my last transactions
+none | roman_ur | mini statement chahiye
+none | en | I lost my card, please block it
+none | roman_ur | mera card kho gaya hai
+none | roman_ur | mujhe naya ATM card chahiye
+none | en | I'd like a replacement debit card
+none | roman_ur | meri complaint ka kya bana
+none | en | what is the status of my complaint
+none | roman_ur | mujhe kisi insaan se baat karni hai
+none | en | can I speak to a real person
+none | en | yes please
+none | roman_ur | nahi shukriya
+none | en | hello
+none | roman_ur | assalam o alaikum
+none | en | what's the weather today
+none | roman_ur | aaj cricket match kaun jeeta
+none | en | my account balance and transactions please
+none | roman_ur | mere account se paise kat gaye
+none | en | someone stole my card
+none | roman_ur | balance kitna hai
+none | ur | میرا بیلنس بتائیں
+none | ur | میرا کارڈ گم ہو گیا ہے
+# Failures of the first unseen set (faq_fresh), used to fix the rules on 20 December
+documents | roman_ur | account kholne ke liye kya kya documents lagte hain
+documents | en | do I need my CNIC copy to open an account
+international_use | roman_ur | Dubai mein mera card chalega
+profit_rates | en | how much profit do you pay on savings accounts
+loans | roman_ur | ghar ke liye qarza mil sakta hai
+account_closure | roman_ur | khata band karne ka tareeqa kya hai
+helpline | roman_ur | customer care ka number de dein

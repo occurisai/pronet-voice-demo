@@ -1,0 +1,29 @@
+# Callers the agent sends to a person wait in a queue on the supervisor page. Written on 19 December 2026.
+# what is tested | what happens, separated by ; (take, back, hang, person:... as in takeover/) | what the caller hears last, and the step
+# Odd lines in a group are for tuning, even lines are held out.
+waits | mujhe kisi insaan se baat karni hai | line par rahein.*step=waiting
+waits | I want to speak to a real person | stay on the line.*step=waiting
+waits | yeh kya bakwas hai mere paise kat gaye | line par rahein.*step=waiting
+waits | I'm so scared, someone took all my money | stay on the line.*step=waiting
+waits | hmm; err; uhh; #9 | stay on the line.*step=waiting
+waits | xyz; abc; qwe; #7 | stay on the line.*step=waiting
+waits | block my card; #4821; maybe; not sure; I don't know | stay on the line.*step=waiting
+waits | card block karna hai; #4821; shayad; pata nahi; maloom nahi | line par rahein.*step=waiting
+held | talk to a person; what is my balance | in the queue.*step=waiting
+held | insaan se baat karwa dein; mera balance bata dein | qataar mein.*step=waiting
+held | talk to a person; #4821 | in the queue.*step=waiting
+held | talk to a person; my pin is 4821 | in the queue.*step=waiting
+held | what is my balance; #4821; talk to a person; my recent transactions | in the queue.*step=waiting
+held | block my card; #4821; I want a human; yes | in the queue.*step=waiting
+answered | talk to a person; take | joining the call.*step=person
+answered | numainde se baat karni hai; take | team ki aik rukn.*step=person
+answered | talk to a person; take; person:Hello, how can I help? | how can I help.*step=person
+answered | talk to a person; take; I lost my card | silence step=person
+back | talk to a person; take; back | back to help.*step=request
+back | what is my balance; #4821; talk to a person; take; back; what is my balance | enter your PIN.*step=pin
+back | talk to a person; take; back; what is my balance; #4821 | 1,84,250
+back | block my card; #4821; I want a human; take; back; block my card | enter your PIN.*step=pin
+gives up | talk to a person; hang | silence step=ended
+gives up | insaan se baat karni hai; hang | silence step=ended
+gives up | talk to a person; hang; take | CallEnded step=ended
+gives up | talk to a person; take; hang; person:hi | CallEnded step=ended

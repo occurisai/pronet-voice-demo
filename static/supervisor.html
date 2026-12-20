@@ -68,6 +68,7 @@
   <h1>Demo Bank supervisor</h1>
   <p>Every customer and call here is made up.</p>
   <p id="not-ready" hidden><strong>Not ready for Zia.</strong> Some features haven't passed their tests yet.</p>
+  <form method="post" action="/logout" style="margin-left: auto"><button style="padding: 4px 10px">Sign out</button></form>
 </header>
 <nav role="tablist" aria-label="Sections">
   <button role="tab" data-tab="takeover">Live calls</button>
@@ -82,6 +83,7 @@
     <div class="two">
       <section class="panel">
         <h2>Calls right now</h2>
+        <p class="soft">Callers the agent sent to a person wait at the top until someone takes them.</p>
         <div id="live" class="list"></div>
         <p id="live-status" class="soft" role="status">Connecting…</p>
       </section>
@@ -136,14 +138,17 @@
 const $ = id => document.getElementById(id);
 const make = (tag, text = "", className = "") => Object.assign(document.createElement(tag), {textContent: text, className});
 const get = async (url, options) => {
-  const response = await fetch(url, options), body = await response.json();
+  const response = await fetch(url, options);
+  if (response.status === 401) { location.href = "/login"; throw new Error("please sign in"); }
+  const body = await response.json();
   if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "that number isn't allowed");
   return body;
 };
 const post = (url, body = {}) => get(url, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
 const LANGUAGES = {en: "English", ur: "Urdu", roman_ur: "Roman Urdu"};
 const REQUESTS = {balance: "Balance", transactions: "Transactions", card_block: "Block a card", replacement_card: "New card", ticket_status: "Open request"};
-const OUTCOMES = {completed: "Finished", handoff: "Sent to a person", locked: "Locked, wrong PINs", hung_up: "Caller hung up"};
+const OUTCOMES = {completed: "Finished", handoff: "Sent to a person", locked: "Locked, wrong PINs", hung_up: "Caller hung up",
+                  left_queue: "Left the queue unanswered"};
 const NAMES = {caller: "Caller", agent: "Agent", person: "Supervisor"};
 const time = at => new Date(at).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit", second: "2-digit"});
 const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
@@ -171,11 +176,14 @@ function drawLive() {
     const pick = make("button", `Caller ${c.caller}`, "pick");
     pick.setAttribute("aria-pressed", c.call_id === chosen);
     pick.append(make("span", `${LANGUAGES[c.language]}, since ${time(c.started)}${c.step === "person" ? ", with you" : ""}`, "soft"));
+    if (c.waiting_since) pick.append(make("span", `Waiting ${clock((Date.now() - new Date(c.waiting_since)) / 1000)}: ${c.why || "sent to a person"}`, "bad"));
     if (c.attention.length) pick.append(make("span", `⚠ ${c.attention.join(", ")}`, "bad"));
     pick.onclick = () => { chosen = c.call_id; $("talk").replaceChildren(); drawLive(); };
     return pick;
   }));
-  if (socket?.readyState === 1) $("live-status").textContent = calls.length ? "" : "No calls right now. Start one on the call page.";
+  const waiting = calls.filter(c => c.waiting_since).length;
+  if (socket?.readyState === 1) $("live-status").textContent = calls.length
+    ? (waiting ? `${waiting} waiting for a person, longest wait first.` : "") : "No calls right now. Start one on the call page.";
   const c = calls.find(c => c.call_id === chosen), mine = c?.step === "person";
   $("who").textContent = c ? `Caller ${c.caller}` : chosen ? "That call has ended" : "Choose a call";
   if (c) drawCall($("talk"), c.lines);
@@ -184,6 +192,7 @@ function drawLive() {
   $("words").disabled = $("say").querySelector("button").disabled = !mine;
   $("words").placeholder = mine ? "Type what to say" : "Take over to talk to the caller";
 }
+setInterval(() => { if (calls.some(c => c.waiting_since)) drawLive(); }, 1000);
 let socket = null;
 function connect() {
   socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/supervisor/live`);

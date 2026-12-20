@@ -1,0 +1,30 @@
+# How the guard in front of the bank behaves when the bank misbehaves. Written on 19 December 2026.
+# Settings for these cases: timeout 0.05 s, 3 failures in a row pause the bank for 30 s, 5 calls a second.
+# what is tested | what the bank does on each call, or wait:SECONDS on the clock | what each call gets
+# Bank: ok, slow (longer than the timeout), down (says it's unavailable), crash (an unexpected error), wrongpin, locked,
+# expired (session). burst:N is N calls at the same moment. Results: ok, unavailable, crash, wrongpin, locked, expired.
+# Odd lines in a group are for tuning, even lines are held out.
+normal | ok ok ok | ok ok ok
+normal | ok wait:1 ok wait:1 ok | ok ok ok
+slow bank | slow | unavailable
+slow bank | ok slow ok | ok unavailable ok
+failing bank pauses | down down down ok | unavailable unavailable unavailable unavailable
+failing bank pauses | slow slow slow ok | unavailable unavailable unavailable unavailable
+failing bank pauses | crash crash crash ok | crash crash crash unavailable
+failing bank pauses | down slow crash ok | unavailable unavailable crash unavailable
+not in a row | down down ok down down ok | unavailable unavailable ok unavailable unavailable ok
+not in a row | slow ok slow ok slow ok | unavailable ok unavailable ok unavailable ok
+comes back | down down down wait:31 ok ok | unavailable unavailable unavailable ok ok
+comes back | slow slow slow wait:31 ok | unavailable unavailable unavailable ok
+still broken | down down down wait:31 down ok | unavailable unavailable unavailable unavailable unavailable
+still broken | down down down wait:31 slow wait:10 ok | unavailable unavailable unavailable unavailable unavailable
+still broken | down down down wait:31 down wait:31 ok | unavailable unavailable unavailable unavailable ok
+still broken | down down down wait:29 ok | unavailable unavailable unavailable unavailable
+callers mistakes | wrongpin wrongpin wrongpin wrongpin ok | wrongpin wrongpin wrongpin wrongpin ok
+callers mistakes | locked locked locked ok | locked locked locked ok
+callers mistakes | expired expired expired ok | expired expired expired ok
+callers mistakes | down down wrongpin down ok | unavailable unavailable wrongpin unavailable ok
+busy | burst:5 | ok ok ok ok ok
+busy | burst:7 | ok ok ok ok ok unavailable unavailable
+busy | burst:5 wait:1 burst:5 | ok ok ok ok ok ok ok ok ok ok
+busy | burst:6 wait:0.2 ok | ok ok ok ok ok unavailable ok

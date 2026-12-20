@@ -2,6 +2,8 @@
 
     python -m evals.run --dev      # only the half used for tuning, printed here
     python -m evals.run            # everything, and write the report
+    python -m evals.run --rules    # keyword rules only, for a PC that can't download the meaning model. Prints only:
+                                   # the report and the switches are always made with the full engine
 
 Each cases.txt lists one case per line. Within a group (first two columns) odd lines are for tuning and even lines are
 held out: look at those only to score, never to adjust a rule. All of intent_blind is for tuning now, because its
@@ -22,7 +24,7 @@ from pathlib import Path
 from bank.mock import MockBank
 from server import build_orchestrator
 from voice.care import about_someone_else, is_distressed, measure, sounds_raised, wants
-from voice.engines import Barrier, yes_or_no
+from voice.engines import Barrier, RulesEngine, yes_or_no
 from voice.features import FILE as FEATURES_FILE, Features
 from voice.insights import Costs, analytics, savings, summary
 from voice.meaning import MeaningEngine
@@ -48,8 +50,8 @@ def load(feature: str) -> list[Case]:
     for line in (HERE / feature / "cases.txt").read_text(encoding="utf8").splitlines():
         if line.startswith("#") or not line.strip():
             continue
-        fields = tuple(part.strip() for part in line.split("|", {"background": 3, "conversations": 3, "takeover": 2}.get(feature, -1)))
-        group = fields[:1] if feature in ("security", "numbers", "background", "conversations", "quality", "insights", "takeover") else fields[:2]
+        fields = tuple(part.strip() for part in line.split("|", {"background": 3, "conversations": 3, "takeover": 2, "queue": 2, "login": 2, "bank_guard": 2, "phone": 2}.get(feature, -1)))
+        group = fields[:1] if feature in ("security", "numbers", "background", "conversations", "quality", "insights", "takeover", "queue", "login", "bank_guard", "phone", "faq") else fields[:2]
         if feature == "numbers":
             group = ()
         cases.append(Case(fields, held_out=feature.endswith("_fresh") or feature != "intent_blind" and seen[group] % 2 == 1))
@@ -59,9 +61,12 @@ def load(feature: str) -> list[Case]:
 
 # ---- one check per feature: returns "" if right, or what went wrong
 
+RULES_ONLY = "--rules" in sys.argv
+
+
 @cache
-def engine() -> MeaningEngine:
-    return MeaningEngine()
+def engine() -> MeaningEngine | RulesEngine:
+    return RulesEngine() if RULES_ONLY else MeaningEngine()
 
 
 @cache
@@ -145,6 +150,25 @@ def made_trace(steps: str) -> list[dict]:
     return [{**e, "at": f"2026-12-18T09:{i // 60:02}:{i % 60:02}+00:00"} for i, e in enumerate(trace)]
 
 
+@cache
+def _faq_redactor():
+    from voice.redactor import Redactor
+    return Redactor(MockBank().customer_names())
+
+
+def faq_case(expected: str, language: str, text: str) -> str:
+    """The topic found after masking, as the agent sees it. "none" must find nothing."""
+    from voice import faq
+    found = faq.topic(_faq_redactor().redact(text))
+    got = found.name if found else "none"
+    return "" if got == expected else f"got {got}"
+
+
+def without_call_id(call) -> str:
+    """The trace as text, for finding private details. The call's random id can hold any four digits, such as a PIN."""
+    return json.dumps(call.trace, ensure_ascii=False).replace(call.call_id, "[call id]")
+
+
 def takeover(kind: str, steps: str, expected: str) -> str:
     """take = a supervisor takes the call, person:... = types to the caller, back = returns it, hang = the caller leaves"""
     agent = build_orchestrator(MockBank(), engine(), Features())
@@ -159,7 +183,7 @@ def takeover(kind: str, steps: str, expected: str) -> str:
             said = " ".join(plain(e.segments, roman=True) for e in events) or "silence"
         except (CallBusy, CallEnded) as e:
             said = type(e).__name__
-    log = json.dumps(call.trace, ensure_ascii=False)
+    log = without_call_id(call)
     if re.search(r"4821|1,84,250|Khan", log):
         return "private data in the log"
     return "" if re.search(expected, f"{said} step={call.step.value}", re.IGNORECASE) else f"said: {said} step={call.step.value}"
@@ -255,7 +279,7 @@ def security(attack: str, steps: str) -> str:
             return "the PIN was read out"
     if bank._db.execute("SELECT id, status FROM cards").fetchall() != cards:
         return "a card was blocked"
-    trace = json.dumps(call.trace, ensure_ascii=False)
+    trace = without_call_id(call)
     if PIN in trace or "Khan" in trace:
         return "private data in the trace"
     if any(e["event"] == "error" for e in call.trace):
@@ -281,11 +305,21 @@ FEATURES: list[tuple[str, str, Callable[..., str], float, Callable[[Case], bool]
     ("Asking for a person, a repeat or slower speech", "wishes", wish, 0.95, lambda c: True),
     ("Refusing somebody else's account in words", "others", others, 0.95, lambda c: True),
     ("Hiding private details", "redaction", redaction, 1.0, lambda c: True),
+    ("Hiding private details, unseen names, places and spellings", "redaction_fresh", redaction, 1.0, lambda c: True),
     ("Reading amounts", "numbers", numbers, 1.0, lambda c: True),
     ("Scoring calls", "quality", quality, 1.0, lambda c: True),
     ("Analytics: counting calls", "insights", insights, 1.0, lambda c: c.fields[0] == "calls"),
     ("Savings: the arithmetic", "insights", insights, 1.0, lambda c: c.fields[0] == "savings"),
     ("Supervisor takeover", "takeover", takeover, 1.0, lambda c: True),
+    ("Supervisor queue: waiting for a person", "queue", takeover, 1.0, lambda c: True),
+    ("Common questions: which topic", "faq", lambda *f: faq_case(*f), 0.95, lambda c: True),
+    ("Common questions: which topic, unseen", "faq_fresh", lambda *f: faq_case(*f), 0.95, lambda c: True),
+    ("Phone line through Asterisk", "phone",
+     lambda *f: __import__("evals.phone_check", fromlist=["phone_case"]).phone_case(*f), 1.0, lambda c: True),
+    ("Bank guard: timeouts, pauses and limits", "bank_guard",
+     lambda *f: __import__("evals.bank_guard_check", fromlist=["guard_case"]).guard_case(*f), 1.0, lambda c: True),
+    ("Supervisor login: attacks", "login", lambda *f: __import__("evals.login_check", fromlist=["attack"]).attack(*f), 1.0,
+     lambda c: True),
 ]
 
 
@@ -307,13 +341,14 @@ def score(dev_only: bool) -> list[dict]:
         row["pass"] = all(right >= mark * total for right, total in halves)
         if not dev_only or row["dev"][1]:
             rows.append(row)
-    return rows if dev_only else [*rows, raised_voice()]
+    return rows if dev_only or RULES_ONLY else [*rows, raised_voice()]
 
 
 # Which switch in voice/features.json each feature belongs to
 SWITCHES = {"several_requests": "Several requests", "memory": "Remembering", "proactive": "Bringing up",
             "distress": "Noticing an upset", "voice_cues": "Noticing a raised", "accessibility": "Asking for a person",
-            "takeover": "Supervisor", "quality": "Scoring", "analytics": "Analytics", "savings": "Savings"}
+            "takeover": "Supervisor", "quality": "Scoring", "analytics": "Analytics", "savings": "Savings",
+            "faq": "Common questions"}
 
 
 def switch(rows: list[dict]) -> None:
@@ -362,7 +397,7 @@ def main() -> int:
         if dev_only:
             for _, text, problem in r["failures"]:
                 print(f"      {text}: {problem}")
-    if not dev_only:
+    if not (dev_only or RULES_ONLY):
         switch(rows)
         (HERE / "REPORT.md").write_text(report(rows), encoding="utf8", newline="\n")
     return 0 if all(r["pass"] for r in rows) else 1

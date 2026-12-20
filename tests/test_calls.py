@@ -10,7 +10,7 @@ from server import create_app
 from voice.orchestrator import CallBusy, CallEnded, Step
 from voice.replies import plain
 
-from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN, ROOT, card_status, tickets
+from .conftest import AYESHA, AYESHA_PIN, BILAL, BILAL_PIN, ROOT, card_status, queued, tickets
 
 BALANCE = "Rs 1,84,250"
 BALANCE_SPOKEN = "one lakh eighty-four thousand two hundred fifty rupees"
@@ -161,7 +161,7 @@ def test_ask_again_then_rephrase_with_keypad_then_handoff(agent):
     menu = reply(agent.turn(call, "tell me a joke"))
     assert "press 1 for your balance, 2 for recent transactions, 3 to block your card, 4 for a new card, or 5 for an agent" in menu
     assert "agent" in reply(agent.turn(call, "sing a song"))
-    assert events(call, "call_ended")[0]["outcome"] == "handoff"
+    assert queued(call, "handoff")
 
 
 def test_urdu_caller_is_asked_again_in_urdu(agent):
@@ -211,7 +211,7 @@ def test_bank_outage_gives_a_safe_message(agent, bank, down_after_pin):
         reply(agent.keypad(call, AYESHA_PIN))
     bank.outage = True
     answer = reply(agent.turn(call, "balance") if down_after_pin else agent.keypad(call, AYESHA_PIN))
-    assert "can't reach the bank" in answer and "Rs" not in answer and call.step is Step.ended
+    assert "can't reach the bank" in answer and "Rs" not in answer and queued(call, "bank_down")
 
 
 def test_unexpected_error_hands_off(agent, bank, monkeypatch):
@@ -364,6 +364,7 @@ def test_trace_has_no_customer_data(agent, caplog):
     reply(agent.turn(call, "transactions"))
     reply(agent.turn(call, "no"))
     for log in (json.dumps(call.trace), caplog.text):
+        log = log.replace(call.call_id, "[call id]")  # a random id can hold any digits, such as the PIN's
         for secret in ("4821", "9999", "00990100001714", AYESHA, "12345", "yesha", "184250", "1,84,250", "eighty-four"):
             assert secret not in log
     assert events(call, "pin_check")[-1]["account"] == "***1714"
@@ -448,3 +449,19 @@ def test_cli_says_so_when_the_pin_is_empty_or_wrong():
     assert "Main ne koi PIN nahi suna, barah-e-karam 4 digits darj karein." in run.stdout
     assert "Yeh PIN durust nahi. Dobara koshish karein, aap ke paas 2 koshishein baaqi hain." in run.stdout
     assert "aap ke paas 1 koshish baaqi hai." in run.stdout
+
+
+def test_the_docker_image_has_every_module_the_server_imports():
+    """auth.py was nearly left out of the image on 19 December, which would have crashed the container at start."""
+    import ast
+    copied = " ".join(line for line in (ROOT / "Dockerfile").read_text().splitlines() if line.startswith("COPY"))
+    for source in ("server.py", "desk.py"):
+        for node in ast.walk(ast.parse((ROOT / source).read_text(encoding="utf8"))):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+                for name in names:
+                    top = name.split(".")[0]
+                    if (ROOT / f"{top}.py").exists():
+                        assert f"{top}.py" in copied, f"{top}.py is imported by {source} but not copied into the image"
+                    elif (ROOT / top).is_dir():
+                        assert f"{top}/" in copied, f"{top}/ is imported by {source} but not copied into the image"

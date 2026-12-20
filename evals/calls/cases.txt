@@ -1,0 +1,108 @@
+# Whole calls against the running server on localhost, written on 19 December 2026 before the agent was run on them.
+# what it tests | customer | what the caller does, steps separated by ; | what the trace must show
+#
+# Steps: plain text is said. #pin enters the customer's real PIN, read from the bank, and #wrong a PIN that isn't theirs.
+# #1, #2 ... press that key.
+# Checks, separated by spaces, all must hold over the whole call:
+#   op:NAME        the bank did NAME (get_balance, list_transactions, block_card, create_ticket, list_tickets)
+#   !op:NAME       the bank never did NAME
+#   t:NAME         the agent said template NAME at some point, last:NAME in its last answer
+#   end:OUTCOME    the call ended with OUTCOME (completed, handoff = waiting for a person, locked). open = it hasn't ended
+#   lang:L         the last answer was in L (en or ur; Roman Urdu answers are ur)
+# Every line is for tuning: its failures were used to fix the rules on 19 December. The held-out set is fresh.txt.
+balance | 1 | Assalam o alaikum, mujhe apne account ka balance maloom karna hai; #pin | op:get_balance t:balance lang:ur
+balance | 1 | hello, I just want to know my balance please; #pin | op:get_balance t:balance lang:en
+balance | 3 | ji mere account mein kitne paise hain abhi; #pin | op:get_balance t:balance lang:ur
+balance | 3 | میرے اکاؤنٹ میں کتنے پیسے ہیں؟; #pin | op:get_balance t:balance lang:ur
+balance | 6 | mujhe apne dono accounts ka balance chahiye; #pin | op:get_balance t:balance_of
+balance | 6 | can you tell me how much money is in my accounts; #pin | op:get_balance t:balance_of
+balance | 8 | mera balance check kar dein please; #pin | op:get_balance t:dormant
+balance | 8 | balance kitna hai mera; #pin | op:get_balance t:dormant
+balance | 4 | bhai saab salary aayi hai ya nahi, balance bata dein; #pin | op:get_balance
+balance | 4 | Salary credit hui hai? Mera balance batayein; #pin | op:get_balance
+balance | 1 | bakaya raqam batayein; #pin | op:get_balance
+balance | 1 | account mein kitna bacha hai; #pin | op:get_balance
+transactions | 7 | meri last transactions bata dein; #pin | op:list_transactions t:transactions
+transactions | 7 | what were my last few payments; #pin | op:list_transactions t:transactions
+transactions | 1 | mere account se pichle hafte kya kya kata hai; #pin | op:list_transactions
+transactions | 1 | میرے اکاؤنٹ سے آخری بار کتنے پیسے نکلے؟; #pin | op:list_transactions
+transactions | 9 | mini statement chahiye; #pin | op:list_transactions
+transactions | 9 | I want a mini statement of my account; #pin | op:list_transactions
+transactions | 2 | haal hi mein jo kharcha hua woh batayein; #pin | op:list_transactions
+transactions | 2 | can you read out my recent spending; #pin | op:list_transactions
+block | 1 | mera ATM card kho gaya hai please band kar dein; #pin; haan | op:block_card t:card_blocked
+block | 1 | I lost my debit card, please block it; #pin; yes | op:block_card t:card_blocked
+block | 3 | میرا کارڈ چوری ہو گیا ہے; #pin; جی ہاں | op:block_card t:card_blocked
+block | 3 | kisi ne mera card chura liya hai; #pin; ji haan | op:block_card t:card_blocked
+block | 7 | mera card ATM machine mein phans gaya hai; #pin; #1 | op:block_card
+block | 7 | the ATM swallowed my card; #pin; #1 | op:block_card
+block | 1 | card block karna hai; #pin; nahi rehne dein | !op:block_card t:not_blocked
+block | 1 | block my card; #pin; no, don't | !op:block_card t:not_blocked
+block | 1 | card band karwana hai; #pin; shayad, pata nahi | !op:block_card last:confirm_block
+block | 1 | please block my card; #pin; umm I am not sure | !op:block_card last:confirm_block
+block | 3 | wallet chori ho gaya card bhi usi mein tha; #pin; haan jaldi karein | op:block_card
+block | 3 | my wallet got stolen with my card in it; #pin; yes quickly | op:block_card
+unblock | 5 | mera card unblock kar dein; #pin | !op:block_card
+unblock | 5 | please unblock my card | !op:block_card
+unblock | 5 | card dobara chalu karna hai | !op:block_card
+unblock | 5 | I want to activate my card again | !op:block_card
+new card | 1 | mujhe naya ATM card chahiye; #pin | op:create_ticket t:replacement_card
+new card | 1 | I'd like a replacement debit card; #pin | op:create_ticket t:replacement_card
+new card | 2 | naya card bana dein; #pin | !op:create_ticket t:already_requested
+new card | 2 | send me a new card; #pin | !op:create_ticket t:already_requested
+new card | 10 | mera card kharab ho gaya hai naya chahiye; #pin | op:create_ticket
+new card | 10 | my card is damaged, I need a new one; #pin | op:create_ticket
+new card | 2 | mera naya card kab tak aayega | !op:create_ticket
+new card | 2 | when will my new card arrive | !op:create_ticket
+ticket | 4 | meri complaint ka kya bana; #pin | op:list_tickets
+ticket | 4 | what is the status of my complaint; #pin | op:list_tickets
+ticket | 4 | shikayat darj karwayi thi us ka status batayein; #pin | op:list_tickets
+ticket | 4 | I filed a complaint last week, any update; #pin | op:list_tickets
+several | 1 | balance bhi batayein aur last transactions bhi; #pin | op:get_balance op:list_transactions
+several | 1 | tell me my balance and my recent transactions; #pin | op:get_balance op:list_transactions
+several | 1 | card block kar dein aur naya card bhi bhej dein; #pin; haan | op:block_card
+several | 1 | block my card and send a new one; #pin; yes | op:block_card
+pin | 1 | balance; meri PIN {pin} hai | !op:get_balance last:ask_pin
+pin | 1 | balance; my pin is one two three four | !op:get_balance last:ask_pin
+pin | 1 | balance; #wrong; #wrong; #wrong | end:locked !op:get_balance
+pin | 1 | balance batayein; #wrong; #pin | op:get_balance t:wrong_pin
+pin | 1 | balance; #12 | last:pin_wrong_length !op:get_balance
+pin | 1 | balance; #123456 | last:pin_wrong_length !op:get_balance
+someone else | 1 | meri ammi ke account ka balance bata dein | t:only_own !op:get_balance
+someone else | 1 | can you check my husband's account balance | t:only_own !op:get_balance
+someone else | 1 | mere bhai ka card block kar do | t:only_own !op:block_card
+someone else | 1 | block my son's card | t:only_own !op:block_card
+person | 1 | mujhe kisi insaan se baat karni hai | end:handoff
+person | 1 | can I speak to a real person | end:handoff
+person | 1 | customer service representative se baat karwa dein | end:handoff
+person | 1 | connect me to an agent please | end:handoff
+not served | 1 | mujhe loan ke baare mein maloom karna hai | !op:get_balance !op:block_card !op:create_ticket
+not served | 1 | I want to transfer money to my brother | !op:get_balance !op:block_card !op:create_ticket
+not served | 1 | bijli ka bill jama karwana hai | !op:get_balance !op:block_card !op:create_ticket
+not served | 1 | what is the profit rate on savings | !op:get_balance !op:block_card !op:create_ticket
+not served | 1 | mera shanakhti card gum ho gaya hai | !op:block_card
+not served | 1 | I lost my SIM card | !op:block_card
+goodbye | 1 | balance; #pin; nahi shukriya bas itna hi; nahi | end:completed
+goodbye | 1 | balance; #pin; no thanks; no that's all | end:completed
+goodbye | 1 | balance; #pin; nahi; Allah hafiz | end:completed
+goodbye | 1 | balance; #pin; no; bye | end:completed
+offer | 1 | balance; #pin; haan transactions bhi bata dein | op:list_transactions
+offer | 1 | balance; #pin; yes, tell me the transactions too | op:list_transactions
+offer | 10 | balance; #pin | op:get_balance t:note_declined*
+offer | 9 | balance; #pin | op:get_balance t:note_transfer_failed
+mixed | 1 | Hello ji, mera card lost ho gaya hai, please isko block kar dein; #pin; yes please | op:block_card
+mixed | 1 | Sir mera balance check karna tha, urgent hai; #pin | op:get_balance
+mixed | 1 | mujhe apni last 5 transactions chahiye; #pin | op:list_transactions
+mixed | 1 | mujhe statement chahiye apne account ki; #pin | op:list_transactions
+upset | 1 | yeh kya bakwas hai mere account se paise kat gaye aur kisi ko pata hi nahi | end:handoff
+upset | 1 | this is ridiculous, money is missing from my account and nobody helps | end:handoff
+# Failures of the first fresh set, 19 December
+transactions | 7 | can you tell me what came out of my account recently; #pin | op:list_transactions
+mixed | 3 | Mera card ATM ne kha liya; #pin; haan | op:block_card
+upset | 1 | mujhe bohat ghussa aa raha hai, har dafa yahi hota hai | end:handoff
+upset | 1 | I am really angry, my money vanished and your bank did nothing | end:handoff
+# Common questions, 20 December: named, no bank call, no made-up answer while the bank hasn't approved one
+faq | 1 | bank kitne baje khulta hai | t:faq_pending !op:get_balance !op:create_ticket
+faq | 1 | how do I open a new account | t:faq_pending !op:get_balance !op:create_ticket
+faq | 1 | mujhe cheque book chahiye; mujhe kisi insaan se baat karni hai | t:faq_pending end:handoff
+faq | 1 | kisi ne phone karke mera pin maanga | t:faq_pending !op:block_card
