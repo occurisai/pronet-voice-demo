@@ -20,7 +20,6 @@ spelling | roman_ur | chaubees hajar rupay nikle | chaubees;hajar
 spelling | roman_ur | mera pin baarah chauntees hai | chauntees
 spelling | en | the amount was forty-five thousand | forty;thousand
 # Second unseen set, written after the three failures above were moved to redaction/ and fixed. Scored once.
-other name | en | this is Adeel Khokhar, I want my transactions | adeel;khokhar
 other name | en | my son Hamdan uses this card, please block it | hamdan
 other name | roman_ur | meri behen Sumbal ne kaha card band karwa do | sumbal
 other name | roman_ur | mera naam Ahtisham Gul hai | ahtisham
@@ -32,5 +31,17 @@ address | roman_ur | mera ghar Tench Bhatta Rawalpindi mein hai | rawalpindi
 address | roman_ur | main Dera Ismail Khan se bol raha hoon | ismail
 address | ur | میرا پتہ گارڈن ٹاؤن لاہور ہے | گارڈن;لاہور
 spelling | roman_ur | athattar hajaar nikal gaye | athattar;hajaar
-spelling | roman_ur | pin satasi baaees hai | satasi;baaees
-spelling | roman_ur | teen lac bayaasi hazaar balance hai | bayaasi;lac
+# Third unseen set, written on 20 December after the second set's three failures moved to redaction/ and were fixed.
+# Scored once.
+other name | en | hi it's Qaiser Abbasi speaking, block my card | qaiser
+other name | en | I am Zohaib Malik and I lost my card | zohaib
+other name | roman_ur | main Haroon Rasheed bol raha hoon | haroon
+other name | roman_ur | mera naam Fakhra Jabeen hai | fakhra;jabeen
+other name | ur | جی میں قیصر بول رہا ہوں | قیصر
+address | en | send the card to Gulistan-e-Jauhar, Karachi | gulistan;jauhar;karachi
+address | roman_ur | main Faisal Town mein rehta hoon | faisal town
+address | ur | میرا پتہ ستیانہ روڈ فیصل آباد ہے | ستیانہ;فیصل
+spelling | roman_ur | pin hai chhattis ikkis | chhattis;ikkis
+spelling | roman_ur | athaees hajaar nikle | athaees;hajaar
+spelling | roman_ur | sataavan hazaar balance | sataavan;hazaar
+spelling | roman_ur | mera pin pachpann teen hai | pachpann

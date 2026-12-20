@@ -87,6 +87,24 @@ def _spellings(word: str) -> set[str]:
 
 # Long words only, so a short variant can't turn into an everyday word.
 _NUMBERS |= {v for w in list(_NUMBERS) if w.isascii() and len(w) >= 6 for v in _spellings(w) if len(v) >= 5}
+
+
+def _canon(word: str) -> str:
+    """One spelling for the many ways Roman Urdu writes a number: long vowels short, double letters single."""
+    word = word.replace("chh", "ch").replace("aa", "a").replace("ee", "i").replace("ii", "i").replace("oo", "u")
+    word = re.sub(r"([bcdfghjklmnpqrstvwxyz])\1", r"\1", word).replace("w", "v")
+    return word
+
+
+# Long words only, so a short spelling can't be mistaken for an everyday word.
+_BY_CANON = {_canon(w): w for w in sorted(_NUMBERS) if w.isascii() and len(w) >= 5}
+
+
+def _respell(text: str) -> str:
+    """Write a number word spelt an unusual way ("baaees", "bayaasi") as one the lists know."""
+    return re.sub(r"\b[a-z]{5,}\b", lambda m: _BY_CANON.get(_canon(m[0]), m[0]) if m[0] not in _NUMBERS else m[0], text)
+
+
 # Also everyday words ("kar do", "کر دو", "bara" = big), so they only count next to another number.
 _AMBIGUOUS = _words("""
 one a oh to too for and aur ek aik do no nau so sau sat che bara tera sola bees sawa saath chey
@@ -168,6 +186,8 @@ _BEFORE = re.compile(rf"\b{_HONORIFIC_BEFORE}\s+((?:{_WORD}\s*){{1,2}})")
 _AFTER = re.compile(rf"(?:^|\s)({_WORD})\s+{_HONORIFIC_AFTER}(?=\s|$|[,.?])")
 _FAMILY = re.compile(rf"\b(?:my|mere|meri|mera)\s+(?:mother|father|wife|husband|son|daughter|brother|sister|ammi|abbu|amma|abba"
                      rf"|walida|walid|biwi|beti|beta|bhai|behen|behan|shohar)\s+({_WORD})")
+# "This is Adeel Khokhar": a word just before a known name, after the caller says who they are, is a name too.
+_INTRO_BEFORE_NAME = re.compile(rf"\b(?:this is|i am|i'm|it's|main|mera naam)\s+({_WORD})(?=\s+\[NAME\])")
 _ADDRESS = re.compile(r"\b(?:my address is|my address|address is|address hai|mera address|mera pata|میرا پتہ|میرا ایڈریس|ایڈریس)"
                       r"\s+((?:\S+\s*){1,8})")
 _PLACE_SHAPE = re.compile(rf"\b(?:{_WORD})?abad\b|\b({_WORD})[\s-]+(?:town|colony|nagar|road|bazar|bazaar|chowk|mohalla|scheme|society|cantt|cantonment|ٹاؤن|کالونی|روڈ|بازار|چوک|محلہ|سوسائٹی)\b"
@@ -208,6 +228,7 @@ def find_people_and_places(text: str) -> str:
     # By shape first, so "Wah Cantt" goes as a whole before "cantt" alone is known.
     text = _PLACE_SHAPE.sub(lambda m: "[PLACE]" if not (m[1] and m[1] in _STOP) else m[0], text)
     text = _known(text)
+    text = _INTRO_BEFORE_NAME.sub(lambda m: m[0] if m[1] in _STOP else m[0][:m.start(1) - m.start(0)] + "[NAME]", text)
     text = _ADDRESS.sub(lambda m: m[0][:m.start(1) - m.start(0)] + _address(m[1]), text)
     text = _PLACE_WORDS.sub("[PLACE]", text)
     return re.sub(r"\[(NAME|PLACE)\](?:[\s,-]+\[\1\])+", r"[\1]", text)
@@ -243,6 +264,7 @@ class Redactor:
     def redact(self, text: str) -> str:
         text = normalize(text)
         text = self._names.sub("[NAME]", text)
+        text = _respell(text)
         text = _DIGITS.sub(_label, text)
         text = find_people_and_places(text)
         text = re.sub(rf"\S*[a-z]+({_MARK})", r"\1", text)  # letters glued to a number, such as an IBAN prefix

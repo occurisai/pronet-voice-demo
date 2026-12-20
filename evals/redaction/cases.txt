@@ -103,3 +103,7 @@ spelling | en | it was twenty-two thousand, five hundred | twenty;thousand;five
 other name | en | I'm calling for my mother Zahida, she lost her card | zahida
 address | roman_ur | card Wah Cantt bhej dein | wah;cantt
 spelling | roman_ur | do lakh pachattar hazar ki transaction thi | pachattar;hazar
+# Failures of the second unseen set, used to fix the redactor on 20 December
+other name | en | this is Adeel Khokhar, I want my transactions | adeel;khokhar
+spelling | roman_ur | pin satasi baaees hai | satasi;baaees
+spelling | roman_ur | teen lac bayaasi hazaar balance hai | bayaasi;lac

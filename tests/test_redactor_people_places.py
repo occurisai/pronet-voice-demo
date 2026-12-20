@@ -52,3 +52,18 @@ def test_requests_are_still_understood_with_names_and_places_removed():
 
 def test_a_place_mark_is_not_a_number_mark():
     assert find_people_and_places("main lahore mein hoon") == "main [PLACE] mein hoon"
+
+
+@pytest.mark.parametrize("text, gone", [
+    ("pin satasi baaees hai", ["baaees"]),
+    ("teen lac bayaasi hazaar balance hai", ["bayaasi"]),
+    ("This is Adeel Khokhar, I want my transactions", ["adeel"]),
+])
+def test_found_by_the_second_unseen_set(redact, text, gone):
+    out = redact(text)
+    assert not [g for g in gone if g in out], out
+
+
+@pytest.mark.parametrize("text", ["this is ridiculous", "i am worried about my card", "main pareshan hoon"])
+def test_a_word_after_this_is_is_only_a_name_next_to_one(redact, text):
+    assert "[NAME]" not in redact(text)
