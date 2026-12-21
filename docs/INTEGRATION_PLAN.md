@@ -12,7 +12,7 @@ Anything marked **(confirm)** depends on an answer from Pronet or the bank.
 | `verify_pin(caller_number, pin)` | Counts wrong tries | Returns a `Grant`: a short-lived token for one customer's accounts |
 | `get_balance`, `list_transactions`, `get_background` | No | The token and an account it covers |
 | `block_card` | Yes | Also an idempotency key, so a retry blocks once |
-| `create_ticket` | Yes | **Gap:** has no idempotency key yet |
+| `create_ticket` | Yes | Also an idempotency key, added 21 December |
 
 Refusals are typed: `WrongPin`, `PinLocked`, `SessionExpired`, `AccessDenied`, `BankUnavailable`. They never carry customer data.
 
@@ -44,7 +44,7 @@ Asterisk or FreeSWITCH: start with Asterisk, unless Pronet already runs FreeSWIT
 | Step | Work | Done when |
 |---|---|---|
 | 2.1 | Write the contract tests once, from `tests/test_bank.py`, so any adapter must pass them | The demo bank passes them |
-| 2.2 | Add a timeout (2 to 3 s) and an idempotency key to `create_ticket` | Tests cover a slow bank and a retried request |
+| 2.2 | Add a timeout (2 to 3 s) to every bank call. (`create_ticket` got its idempotency key on 21 December) | Tests cover a slow bank and a retried request |
 | 2.3 | `HttpBank` against a fake HTTP bank we run: mutual TLS, a token per call, limited retries on reads only, a circuit breaker | Contract tests pass over HTTP |
 | 2.4 | Connect to the bank's test system, **balance only** **(confirm: core system, API or middleware)** | Balances match the bank's own screen |
 | 2.5 | Transactions, then card block, each with the bank's approval | Signed off one at a time |

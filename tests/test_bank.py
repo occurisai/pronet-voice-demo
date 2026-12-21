@@ -11,7 +11,7 @@ OPERATIONS = [
     lambda b, token, account: b.get_balance(token, account),
     lambda b, token, account: b.list_transactions(token, account),
     lambda b, token, account: b.block_card(token, account, "key"),
-    lambda b, token, account: b.create_ticket(token, account, "help"),
+    lambda b, token, account: b.create_ticket(token, account, "help", "key"),
 ]
 
 
@@ -94,8 +94,17 @@ def test_block_card_is_idempotent(bank):
 
 def test_create_ticket(bank):
     grant = bank.verify_pin(AYESHA, AYESHA_PIN)
-    reference = bank.create_ticket(grant.token, grant.account, "help")
+    reference = bank.create_ticket(grant.token, grant.account, "help", "key-1")
     assert tickets(bank) == [(reference, "help")]
+
+
+def test_retried_ticket_is_created_once(bank):
+    grant = bank.verify_pin(AYESHA, AYESHA_PIN)
+    first = bank.create_ticket(grant.token, grant.account, "help", "key-1")
+    assert bank.create_ticket(grant.token, grant.account, "help", "key-1") == first
+    assert tickets(bank) == [(first, "help")]
+    second = bank.create_ticket(grant.token, grant.account, "help", "key-2")
+    assert second != first and len(tickets(bank)) == 2
 
 
 def test_changes_do_not_leak_between_banks(bank):

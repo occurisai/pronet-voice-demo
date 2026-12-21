@@ -351,7 +351,8 @@ class Orchestrator:
             call.log("bank", operation="list_tickets", result="ok")
             answer = self._reply(call, "already_requested", reference=code(waiting))
         else:
-            reference = self._bank.create_ticket(token, account, "replacement card")
+            key = hashlib.sha256(f"replacement_card|{account}|{call.call_id}".encode()).hexdigest()[:16]
+            reference = self._bank.create_ticket(token, account, "replacement card", key)
             call.log("bank", operation="create_ticket", result="ok", reference=reference)
             call.references.append(f"new card {reference}")
             answer = self._reply(call, "replacement_card", reference=code(reference))
