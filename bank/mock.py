@@ -31,6 +31,7 @@ class MockBank:
         self._failed_pins: dict[str, int] = {}
         self._grants: dict[str, tuple[int, float]] = {}  # token -> customer id, expiry
         self._blocks: dict[tuple[str, str], CardBlock] = {}
+        self._tickets: dict[tuple[str, str], str] = {}  # a retried request gets its first ticket
         self._lock = threading.Lock()  # parallel calls must not get extra PIN guesses or double-block
 
     def customer_names(self) -> list[str]:
@@ -87,13 +88,15 @@ class MockBank:
                 self._blocks[account, idempotency_key] = CardBlock(card["last4"], card["block_reference"])
             return self._blocks[account, idempotency_key]
 
-    def create_ticket(self, token: str, account: str, summary: str) -> str:
+    def create_ticket(self, token: str, account: str, summary: str, idempotency_key: str) -> str:
         with self._lock:
             self._authorize(token, account)
-            reference = _reference("TK")
-            self._db.execute("INSERT INTO tickets VALUES (?, ?, ?, 'open', ?)",
-                             (reference, account, summary, date.today().isoformat()))
-            return reference
+            if (account, idempotency_key) not in self._tickets:
+                reference = _reference("TK")
+                self._db.execute("INSERT INTO tickets VALUES (?, ?, ?, 'open', ?)",
+                                 (reference, account, summary, date.today().isoformat()))
+                self._tickets[account, idempotency_key] = reference
+            return self._tickets[account, idempotency_key]
 
     def get_background(self, token: str, account: str) -> Background:
         with self._lock:

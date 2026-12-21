@@ -12,3 +12,6 @@ evals/voice-samples/
 evals/speech/real/*
 !evals/speech/real/README.md
 !evals/speech/real/phrases.csv
+
+# The recorded voice of a real person stays on this PC
+voice_server/voices/

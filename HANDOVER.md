@@ -19,7 +19,7 @@ enters a PIN on the keypad and hears the answer. Every customer, account and PIN
 
 - Every feature has an eval set in `evals/` and a pass mark. Half of most sets is held out from tuning.
 - `python -m evals.run` switches off any step 3 or step 4 feature that misses its mark, in `voice/features.json`.
-- The call page says "Not ready for Zia" until everything shown passes, including speech and the demo gate.
+- The call page says "Demo version. Some features are still being tested." until everything shown passes, including speech and the demo gate.
 
 The full plan is at https://claude.ai/artifact/9awgK6o72uFmiEhKNBsTg6. It is private, so ask Rizwan for access.
 
@@ -72,6 +72,8 @@ models.
 | Keep a test call | With `python -m evals.record` running, tick "Save this call for testing" before pressing Call |
 | Type a call in the terminal | `python cli.py` |
 | Docker | `docker compose up --build` |
+| A cloned voice (a team member's own, with their agreement) | See [The cloned voice](#the-cloned-voice) below |
+| Get ready for the meeting with Pronet | [docs/DEMO_DAY.md](docs/DEMO_DAY.md) |
 
 **Settings** go in `.env`, which git ignores. `.env.example` explains each one: `BANK_NAME`, `AGENT_NAME`, `NUMBER_STYLE`,
 `VOICE`, `WHISPER_SIZE`, `TTS_PROVIDER`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `MOCK_BANK_DOWN`,
@@ -80,6 +82,22 @@ models.
 **Get your own free Azure key.** Don't share one. In the [Azure portal](https://portal.azure.com), create a Speech resource
 with the tier **Free F0**, open "Keys and Endpoint", and put KEY 1 and the region in your `.env`. The free tier covers
 500,000 characters a month. Without a key, the robotic MMS voice speaks.
+
+### The cloned voice
+
+`voice_server/server.py` copies one person's voice from a 20-second recording, on this machine, with OmniVoice. It needs
+its own Python environment; the setup is at the top of that file. Then:
+
+1. Start it, open http://localhost:8030, and record the script shown there in a quiet room. It cleans the recording
+   (fan noise, breath, harsh "s") and saves it as soon as you stop.
+2. Run `python -m evals.prepare_voice`. It makes every fixed sentence, listens to each with both speech models, makes it
+   again up to three times if a word or number is wrong, and lists the doubtful ones in `check-by-ear.txt` in the voices folder. On a
+   processor this takes 2 to 3 hours, so leave the laptop plugged in and awake.
+3. Set `TTS_PROVIDER=cloned` in `.env` and restart `python server.py`.
+
+**OmniVoice's weights are licensed for non-commercial use (CC-BY-NC).** Use it to show what a custom voice sounds like,
+never in a paid product. Only clone a voice whose owner agreed. Recordings are ignored by git; keep them out of synced
+folders with `VOICES_DIR`.
 
 ### Test customers
 

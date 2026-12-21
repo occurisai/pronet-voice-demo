@@ -27,6 +27,7 @@ from desk import add_desk
 from voice.azure import AzureVoice, load_env
 from voice.engines import Barrier, IntentEngine, make_engine
 from voice.care import Sound, measure
+from voice.cloned import ClonedVoice
 from voice.features import Features, load_features
 from voice.meaning import MeaningEngine
 from voice.orchestrator import Call, CallBusy, CallEnded, Event, Orchestrator, Step
@@ -99,7 +100,7 @@ def listen(call: Call, recording: bytes, stt: SpeechToText) -> list[str]:
         return []  # anything said here may be a PIN, so it isn't even transcribed
     started = time.perf_counter()
     try:
-        readings = stt.transcribe(recording, answer=call.step is Step.confirm_block)
+        readings = stt.transcribe(recording, answer=call.step in (Step.confirm_block, Step.anything_else))  # both follow a yes or no question
     except Exception as e:  # noqa: BLE001 - treated like a caller who wasn't understood
         call.log("error", error=f"speech_to_text:{type(e).__name__}")
         return []
@@ -225,7 +226,8 @@ def create_app(bank: MockBank | None = None, voice: Voice | None = None,
             readings = listen(call, bytes(recording), voice.stt)
             if readings:
                 agent.hear(call, sound_of(bytes(recording)))
-            return stream(call, agent.turn(call, *readings), voice, heard=readings[0] if readings else "",
+            return stream(call, agent.turn(call, *readings), voice,
+                          heard=agent.safe_to_show(readings[0]) if readings else "",
                           done=save_trace)
         return await run_in_threadpool(answer)
 
@@ -246,13 +248,16 @@ def load_voice() -> Voice:
     log.info("Loading the voices. The first start downloads them and takes a few minutes.")
     tts = MmsVoice()
     tts.warm_up()
-    if (provider := os.getenv("TTS_PROVIDER") or "azure") == "azure":
+    if (provider := os.getenv("TTS_PROVIDER") or "azure") in ("azure", "cloned"):
         key, region = os.getenv("AZURE_SPEECH_KEY") or "", os.getenv("AZURE_SPEECH_REGION") or ""
         if not (key and region):
             log.warning("No Azure key in .env, so the MMS voice speaks.")
         tts = AzureVoice(key, region, tts)
+        if provider == "cloned":
+            tts = ClonedVoice(tts)
+            log.info("Cloned voice: %s replies prepared.", tts.warm_up(Speaker().fixed_replies()))
     elif provider != "mms":
-        raise ValueError("TTS_PROVIDER must be azure or mms")
+        raise ValueError("TTS_PROVIDER must be azure, cloned or mms")
     stt = Whisper(os.getenv("WHISPER_SIZE") or "small", second=Whisper(URDU_EARS))
     stt.warm_up()
     return Voice(stt, tts)

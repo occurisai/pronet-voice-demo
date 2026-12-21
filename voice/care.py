@@ -36,7 +36,7 @@ _PERSON = _re("(?:real|actual) (?:person|human)|human|agent|representative|opera
               "|customer service", "insaan|numaind[ae]*|namaind[ae]*|(?:kisi|asli) (?:bande|aadmi|shakhs|officer|afsar|se baat)|bande se",
               "انسان|نمائند*|مینیجر|آپریٹر|کسی (?:بندے|آدمی|افسر|سے بات)")
 # Asking about a manager or an agent isn't asking for one.
-_NOT_PERSON = _re("who is the manager|manager(?:'s)? name|travel agent|estate agent|are you (?:a )?(?:human|real)*", "manager ka naam|aap insaan",
+_NOT_PERSON = _re("who is the manager|manager(?:'s)? name|travel agent|estate agent|are you (?:a )?(?:human|real)*|am i (?:talking|speaking) to|is this (?:a )?(?:real|human)", "manager ka naam|aap insaan",
                   "مینیجر کا نام|آپ انسان|کیا آپ")
 
 
@@ -62,6 +62,31 @@ def wants(text: str) -> Literal["person", "slower", "repeat", ""]:
     if _PERSON.search(text) and not _NOT_PERSON.search(text):
         return "person"
     return "slower" if _SLOWER.search(text) else "repeat" if _REPEAT.search(text) else ""
+
+
+_SALAAM = _re("a?s+al+a+m*", "salam|salaam|adaab", "السلام|اسلام علیکم|سلام|آداب")
+_HELLO = _re("hello|hi|hey|helo|good (?:morning|afternoon|evening)|can you hear me|anyone there", "kaise hain|kaisi hain|aap kaise*|kya haal",
+             "ہیلو|ہیلوں|ہائے|کیسے ہیں|کیسی ہیں|کیا حال")
+_WHO = _re("who are you|what are you|your name|(?:are|r) you (?:a |an )?(?:robot|bot|computer|machine|ai|human|real|recording)*|is this (?:a )?(?:robot|bot|recording|ai)|am i (?:talking|speaking) to (?:a |an )?(?:real |actual )*(?:robot|bot|computer|machine|ai|human|person|someone real)"
+           "|am i (?:talking|speaking) to (?:a |an )?(?:robot|bot|computer|machine|ai|human)",
+           "kaun (?:ho|hain|bol*)|aap ka naam|tumhara naam|(?:aap|tum|kya) (?:kya )?(?:aap |tum )?(?:insaan|robot|computer|machine|ai)",
+           "کون (?:ہو|ہیں|بول*)|آپ کا نام|تمہارا نام|(?:آپ|تم) (?:انسان|روبوٹ|کمپیوٹر|مشین)")
+_ABLE = _re("what can you do|how can you help|what (?:services|else can)", "kya kya kar sakt*|kya kar sakt*", "کیا کیا کر سکت*|کیا کر سکت*")
+_THANKS = _re("thanks|thank you|thankyou|great|perfect|nice", "shukriya|shukria|meherbani|mehrbani|jazakallah", "شکریہ|مہربانی|جزاک اللہ|تھینک یو|تھینکس")
+# Real banking requests this agent doesn't do. Saying so beats asking the caller to repeat a clear sentence.
+_CANNOT = _re("send|transfer|pay|bills?|loans?|financing|branch*|timings?|opening hours|interest|profit rate|cheque*|check ?book|insurance|open (?:an? )?(?:new )?account"
+              "|exchange rate|dollar rate|credit card|(?:change|reset|forgot) (?:my )?pin|update my|complain*|raast|easypaisa|jazzcash|top ?up|email",
+              "(?:paise|paisay|raqam|rupay|rupaye) (?:bhej|transfer)*|bhej*|qarz*|shikayat|khulta|khulti|kholna|band hota|bijli|munafa",
+              "بھیج*|ٹرانسفر|قرض*|لون|برانچ|شکایت|چیک بک|منافع|بجلی|بل|ڈالر")
+
+
+def small_talk(text: str) -> Literal["salaam", "hello", "who", "able", "thanks", "cannot", ""]:
+    """What a caller says that isn't a request this agent can do, but still deserves a proper answer."""
+    text = normalize(text)
+    for kind, pattern in (("who", _WHO), ("able", _ABLE), ("cannot", _CANNOT), ("salaam", _SALAAM), ("hello", _HELLO), ("thanks", _THANKS)):
+        if pattern.search(text):
+            return kind
+    return ""
 
 
 @dataclass(frozen=True)

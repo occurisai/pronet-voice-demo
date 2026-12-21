@@ -234,6 +234,11 @@ class Barrier:
         wanted.sort(key=lambda intent: intent != "card_block")  # first, because it protects the customer
         return wanted if len(wanted) > 1 or changed else None
 
+    def safe_to_show(self, text: str) -> str:
+        """What to put on the screen: the caller's own words, or the cleaned ones if they held a number or a name."""
+        clean = self.mask(text)
+        return clean if "[" in clean else text
+
     def _understand(self, text: str) -> Understanding:
         try:
             sent = self._redactor.redact(text)

@@ -32,6 +32,36 @@ REPLIES = {
         "ur": "جی، بتائیے آپ کیا چاہتے ہیں؟",
         "roman": "Ji, bataiye aap kya chahte hain?",
     },
+    "salaam": {
+        "en": "Walaikum assalam! How can I help you?",
+        "ur": "وعلیکم السلام! جی بتائیے، میں آپ کی کیا مدد کر سکتی ہوں؟",
+        "roman": "Walaikum assalam! Ji bataiye, main aap ki kya madad kar sakti hoon?",
+    },
+    "hello": {
+        "en": "Hello, I can hear you. How can I help you?",
+        "ur": "جی، میں آپ کو سن رہی ہوں۔ بتائیے، کیا مدد کر سکتی ہوں؟",
+        "roman": "Ji, main aap ko sun rahi hoon. Bataiye, kya madad kar sakti hoon?",
+    },
+    "who": {  # always the truth: callers have a right to know they aren't talking to a person
+        "en": "I'm an automated AI assistant, not a person. I can help with your balance, recent transactions and your card, or connect you to an agent. What would you like?",
+        "ur": "میں ایک اے آئی اسسٹنٹ ہوں، انسان نہیں۔ میں بیلنس، حالیہ ٹرانزیکشنز اور کارڈ میں مدد کر سکتی ہوں، یا آپ کو نمائندے سے ملا سکتی ہوں۔ بتائیے آپ کیا چاہتے ہیں؟",
+        "roman": "Main aik AI assistant hoon, insaan nahi. Main balance, haaliya transactions aur card mein madad kar sakti hoon, ya aap ko numainde se mila sakti hoon. Bataiye aap kya chahte hain?",
+    },
+    "able": {
+        "en": "I can tell you your balance and recent transactions, block your card, or request a new one. What would you like?",
+        "ur": "میں آپ کا بیلنس اور حالیہ ٹرانزیکشنز بتا سکتی ہوں، کارڈ بلاک کر سکتی ہوں، یا نئے کارڈ کی درخواست درج کر سکتی ہوں۔ بتائیے آپ کیا چاہتے ہیں؟",
+        "roman": "Main aap ka balance aur haaliya transactions bata sakti hoon, card block kar sakti hoon, ya naye card ki darkhwast darj kar sakti hoon. Bataiye aap kya chahte hain?",
+    },
+    "cannot": {
+        "en": "I can't do that on this call yet. I can help with your balance, recent transactions and your card. Or say agent, and I'll connect you to a person.",
+        "ur": "یہ کام میں ابھی نہیں کر سکتی۔ میں بیلنس، حالیہ ٹرانزیکشنز اور کارڈ میں مدد کر سکتی ہوں۔ یا نمائندہ کہیں، تو میں آپ کو نمائندے سے ملا دوں گی۔",
+        "roman": "Yeh kaam main abhi nahi kar sakti. Main balance, haaliya transactions aur card mein madad kar sakti hoon. Ya numainda kahein, to main aap ko numainde se mila doon gi.",
+    },
+    "thanks": {
+        "en": "You're welcome. Anything else I can help with?",
+        "ur": "خوشی ہوئی۔ کیا میں کسی اور کام میں مدد کر سکتی ہوں؟",
+        "roman": "Khushi hui. Kya main kisi aur kaam mein madad kar sakti hoon?",
+    },
     "say_again": {
         "en": "Sorry, could you say that again?",
         "ur": "معاف کیجیے، دوبارہ بتائیے؟",
@@ -403,6 +433,11 @@ class Speaker:
         """One Urdu sentence, then an English line by itself, because the caller hasn't spoken yet."""
         return [*self.say("greeting", "ur", bank=Segment("en", self.bank_name), agent=Segment("en", self.agent_name)),
                 Segment("en", "You can also speak in English.", own_line=True)]
+
+    def fixed_replies(self) -> list[list[Segment]]:
+        """Every reply without a value in it, in both languages, to prepare before the first call."""
+        return [self.greeting(), *(self.say(key, lang) for key, texts in REPLIES.items() for lang in ("ur", "en")
+                                   if lang in texts and "{" not in texts[lang])]
 
     def money(self, rupees: int) -> Segment:
         return Segment("en", f"{number_words(rupees, self.number_style)} rupee{'' if abs(rupees) == 1 else 's'}",

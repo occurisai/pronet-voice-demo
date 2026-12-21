@@ -24,7 +24,7 @@ from typing import Any
 
 from bank.base import Background, BankAdapter, BankUnavailable, Grant, PinLocked, SessionExpired, Ticket, WrongPin
 
-from .care import Sound, about_someone_else, is_distressed, sounds_raised, wants
+from .care import Sound, about_someone_else, is_distressed, small_talk, sounds_raised, wants
 from .engines import Barrier, RulesEngine, about, heard_yes_or_no, is_goodbye, is_urgent, language_of
 from .features import Features
 from .replies import Segment, Speaker, code, join, number
@@ -44,6 +44,16 @@ class Step(str, Enum):
     anything_else = "anything_else"
     person = "person"  # a supervisor took the call, and the agent stays quiet
     ended = "ended"
+
+
+# Why a person is taking over, in words for that person.
+HANDOFF_REASON = {
+    "handoff_person": "The caller asked for a person",
+    "handoff_care": "The caller sounds upset",
+    "handoff": "The agent couldn't understand or finish the request",
+    "bank_down": "The bank system didn't answer",
+    "block_not_confirmed": "The card block could NOT be confirmed. Check the card first",
+}
 
 
 class CallEnded(Exception):
@@ -88,6 +98,8 @@ class Call:
     last: list[Segment] = field(default_factory=list, repr=False)  # to say again when asked
     outbox: list[dict] = field(default_factory=list, repr=False)  # what a supervisor said, for the caller's page
     trace: list[dict] = field(default_factory=list, repr=False)
+    said: list[str] = field(default_factory=list, repr=False)  # cleaned sentences, for a person who takes over
+    references: list[str] = field(default_factory=list)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def log(self, event: str, **details: object) -> None:
@@ -129,6 +141,9 @@ class Orchestrator:
         """What the caller said. Speech can have several possible transcripts, most likely first."""
         return self._guarded(call, self._turn, list(readings) or [""])
 
+    def safe_to_show(self, text: str) -> str:
+        return self._barrier.safe_to_show(text)
+
     # ---- a supervisor on the line
 
     def take_over(self, call: Call) -> Event:
@@ -160,8 +175,7 @@ class Orchestrator:
     def hang_up(self, call: Call) -> None:
         try:
             with self._quiet(call):
-                call.step, call.grant, call.caller_number = Step.ended, None, ""
-                call.log("call_ended", outcome="hung_up")
+                self._close(call, "hung_up")
         except (CallEnded, CallBusy):
             pass
 
@@ -208,12 +222,14 @@ class Orchestrator:
         result = heard.result
         call.log("understood", engine=heard.engine, sent_to_engine=heard.sent, **result.model_dump(),
                  **({"problem": heard.problem} if heard.problem else {}))
+        if heard.sent:
+            call.said.append(heard.sent[:120])
         if about_someone_else(text):
             call.offer, call.step = None, Step.request
             return self._reply(call, "only_own")
         known = result.intent != "unknown" and result.confidence >= MIN_CONFIDENCE
-        if known and call.offer and heard_yes_or_no(readings, strict=False) != "unclear":
-            # "Yes, I would like to know" answers the offer. A guess from its meaning must not turn it into a new request.
+        if known and call.step is Step.anything_else and heard_yes_or_no(readings, strict=False) != "unclear":
+            # "Yes, I would like to know" answers the question just asked. A guess from its meaning must not turn it into a new request.
             known = RulesEngine().classify(heard.sent)["intent"] != "unknown"
         if care := self._care(call, readings, sure=known and result.confidence >= 0.7,
                               blocking=known and result.intent == "card_block"):
@@ -239,7 +255,18 @@ class Orchestrator:
                 return self._reply(call, "ask_request")
             if answer == "no":
                 return self._reply(call, "anything_else") if offer else self._end(call, "goodbye", "completed")
-        return self._not_understood(call, about(heard.sent))
+        return self._small_talk(call, readings) or self._not_understood(call, about(heard.sent))
+
+    def _small_talk(self, call: Call, readings: list[str]) -> Reply | None:
+        """A greeting, "are you a robot?", or something this agent doesn't do. None of these counts as a failure."""
+        kind = next((k for k in map(small_talk, readings) if k), "")
+        if not kind or (kind == "cannot" and any(about(text) == "card" for text in readings)):
+            return None
+        call.log("small_talk", kind=kind)
+        call.offer = None
+        if kind == "salaam" and call.language == "en":
+            call.language = "ur"
+        return self._reply(call, kind)
 
     @staticmethod
     def _follow_language(call: Call, text: str) -> None:
@@ -324,8 +351,10 @@ class Orchestrator:
             call.log("bank", operation="list_tickets", result="ok")
             answer = self._reply(call, "already_requested", reference=code(waiting))
         else:
-            reference = self._bank.create_ticket(token, account, "replacement card")
+            key = hashlib.sha256(f"replacement_card|{account}|{call.call_id}".encode()).hexdigest()[:16]
+            reference = self._bank.create_ticket(token, account, "replacement card", key)
             call.log("bank", operation="create_ticket", result="ok", reference=reference)
+            call.references.append(f"new card {reference}")
             answer = self._reply(call, "replacement_card", reference=code(reference))
         return (yield from self._answered(call, answer))
 
@@ -364,6 +393,7 @@ class Orchestrator:
             call.log("bank", operation="block_card", result="failed", error=type(e).__name__)
             return self._end(call, "block_not_confirmed", "handoff")
         call.log("bank", operation="block_card", result="ok", card=f"***{done.card_last4}", reference=done.reference)
+        call.references.append(f"card block {done.reference}")
         return (yield from self._answered(call, self._reply(call, "card_blocked", last4=code(done.card_last4),
                                                             reference=code(done.reference))))
 
@@ -452,6 +482,8 @@ class Orchestrator:
             return self._ticket(call, open_ticket)
         if self.features.memory and known.blocked_on and not any(t.summary == "replacement card" for t in known.tickets):
             call.offer = "replacement_card"
+            if "card_block" in call.done:  # blocked a moment ago in this call, so a date would sound odd
+                return self._reply(call, "offer_replacement_card")
             return self._reply(call, "note_blocked", day=self._speaker.day(known.blocked_on))
         return []
 
@@ -475,9 +507,25 @@ class Orchestrator:
 
     def _end(self, call: Call, key: str, outcome: str) -> Reply:
         reply = self._reply(call, key)
+        if outcome == "handoff":
+            self._summarise(call, key)
+        self._close(call, outcome)
+        return reply
+
+    @staticmethod
+    def _close(call: Call, outcome: str) -> None:
         call.step, call.grant, call.intent, call.offer, call.caller_number = Step.ended, None, None, None, ""
         call.log("call_ended", outcome=outcome)
-        return reply
+
+    @staticmethod
+    def _summarise(call: Call, key: str) -> None:
+        """What the person taking over needs, so the caller doesn't start again. Cleaned and masked like the rest."""
+        call.log("handoff_summary", reason=HANDOFF_REASON.get(key, HANDOFF_REASON["handoff"]),
+                 urgent=call.distressed or key == "block_not_confirmed",
+                 caller=f"***{call.caller_number[-4:]}", verified=call.grant is not None,
+                 language={"en": "English"}.get(call.language, "Urdu"),
+                 wanted=call.intent or "", done=sorted(call.done), references=list(call.references),
+                 said=call.said[-3:])
 
     def _reply(self, call: Call, key: str, **values: Segment | Reply) -> Reply:
         call.log("reply", template=key, language=call.language)  # the template only, never the filled-in text

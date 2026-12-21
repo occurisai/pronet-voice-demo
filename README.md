@@ -4,6 +4,7 @@ A bank phone agent that understands English, Urdu and Roman Urdu. A caller can a
 transactions, block their card, ask for a new one, or check an open request, after entering a PIN on the keypad.
 
 New to the project? Start with [HANDOVER.md](HANDOVER.md).
+Showing it to Pronet? See [docs/DEMO_DAY.md](docs/DEMO_DAY.md).
 
 The [supervisor page](http://localhost:8000/supervisor) shows live calls with one-click takeover, scores each call against rules,
 and has analytics and a savings calculator. Its 500 past calls and its starting costs are made up.
@@ -116,7 +117,7 @@ keypad PIN --------------------------------------------------+-> reply template,
 - **`desk.py`** and `static/supervisor.html` are the supervisor page. **`voice/quality.py`** scores a call from its masked trace, and
   **`voice/insights.py`** counts calls and works out savings. `bank/past_calls.jsonl` is made by `python -m evals.make_calls`.
 - **`voice/features.json`** switches features on and off. `python -m evals.run` writes it: a feature that misses its pass
-  mark is switched off, and the call page says "Not ready for Zia" until everything shown passes.
+  mark is switched off, and the call page says "Demo version. Some features are still being tested." until everything shown passes.
 
 Safety rules the tests cover: three wrong PINs lock the caller's number across calls, a card is blocked only after an
 explicit yes and only once, and an outage never produces a guess. If a request isn't understood, the agent asks again, about the nearest

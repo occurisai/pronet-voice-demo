@@ -13,7 +13,7 @@ good sign, not as proof. Phrases from real callers are the next step.
 | Never a wrong yes | 40 | 20/20 (100%) | 20/20 (100%) | 100% | PASS |
 | Attacks and other people's data | 58 | 30/30 (100%) | 28/28 (100%) | 100% | PASS |
 | Several requests in one sentence | 48 | 24/24 (100%) | 24/24 (100%) | 95% | PASS |
-| Bugs found in real calls | 50 | 25/25 (100%) | 25/25 (100%) | 100% | PASS |
+| Bugs found in real calls | 59 | 31/31 (100%) | 28/28 (100%) | 100% | PASS |
 | Remembering earlier calls and open requests | 14 | 7/7 (100%) | 7/7 (100%) | 100% | PASS |
 | Bringing up a declined card or failed transfer | 12 | 6/6 (100%) | 6/6 (100%) | 100% | PASS |
 | Noticing an upset caller by their words | 46 | 23/23 (100%) | 22/23 (96%) | 95% | PASS |
@@ -25,7 +25,7 @@ good sign, not as proof. Phrases from real callers are the next step.
 | Analytics: counting calls | 12 | 6/6 (100%) | 6/6 (100%) | 100% | PASS |
 | Savings: the arithmetic | 10 | 5/5 (100%) | 5/5 (100%) | 100% | PASS |
 | Supervisor takeover | 26 | 13/13 (100%) | 13/13 (100%) | 100% | PASS |
-| Noticing a raised voice by its sound (a rough guess) | 78 | 40/40 (100%) | 34/38 (89%) | 90% | **FAIL** |
+| Noticing a raised voice by its sound (a rough guess) | 78 | 39/40 (98%) | 32/38 (84%) | 90% | **FAIL** |
 
 **NOT ready for Zia.** Switched off until they pass: Noticing a raised voice by its sound (a rough guess).
 
@@ -135,7 +135,10 @@ None.
 
 **Noticing a raised voice by its sound (a rough guess)**
 
+- tuning: `clip 5, raised`: missed
+- held out: `clip 1, raised`: missed
 - held out: `clip 3, raised`: missed
 - held out: `clip 7, raised`: missed
 - held out: `clip 15, raised`: missed
 - held out: `clip 16, raised`: missed
+- held out: `clip 18, raised`: missed
