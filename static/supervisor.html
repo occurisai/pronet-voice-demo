@@ -150,12 +150,15 @@ const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(
 const percent = x => `${(100 * x).toFixed(1).replace(".0", "")}%`;
 const rupees = x => `${x < 0 ? "-" : ""}Rs ${Math.abs(x).toLocaleString("en-IN")}`;
 
+// Masking lower-cases what callers and supervisors say. Put back sentence capitals for reading; Urdu is unchanged.
+const sentences = text => text.replace(/(^|[.?!]\s+)([a-z])/g, (_, gap, c) => gap + c.toUpperCase()).replace(/\bi\b/g, "I");
+
 function drawCall(box, lines) {
   const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
   box.replaceChildren(...lines.map(({who, text, at}) => {
     const line = make("p", "", who);
     if (NAMES[who]) line.append(make("b", `${NAMES[who]}, ${time(at)}`));
-    const words = make("bdi", text);
+    const words = make("bdi", who === "agent" ? text : sentences(text));
     words.dir = "auto";
     line.append(words);
     return line;
