@@ -4,6 +4,7 @@ A bank phone agent that understands English, Urdu and Roman Urdu. A caller can a
 transactions, block their card, ask for a new one, or check an open request, after entering a PIN on the keypad.
 
 New to the project? Start with [HANDOVER.md](HANDOVER.md).
+Showing it to Pronet? See [docs/DEMO_DAY.md](docs/DEMO_DAY.md).
 
 The [supervisor page](http://localhost:8000/supervisor) shows live calls with one-click takeover, scores each call against rules,
 and has analytics and a savings calculator. Its 500 past calls and its starting costs are made up.
